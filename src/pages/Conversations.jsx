@@ -10,8 +10,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { C } from '../config';
-import { fetchUsers, createUser, deleteUser } from '../store';
-import { hashPin } from '../utils';
+import { fetchUsers, createStaff, deleteUser } from '../store';
 import StaffTrend from '../components/StaffTrend';
 import PeriodPicker from '../components/PeriodPicker';
 import {
@@ -801,7 +800,7 @@ function RoomOwnerSection({ staff, assignees, onChanged }) {
   const people = (assignees && assignees.length ? assignees : staff);   // 담당 후보 = 대표 + 직원
   const [rooms, setRooms] = useState([]);
   const [busy, setBusy] = useState('');
-  const [ns, setNs] = useState({ name: '', username: '', password: '' });
+  const [ns, setNs] = useState({ name: '', email: '' });
   const [smsg, setSmsg] = useState('');
 
   const load = useCallback(async () => {
@@ -811,21 +810,13 @@ function RoomOwnerSection({ staff, assignees, onChanged }) {
 
   // ─── 담당 직원 추가 ───
   const addStaff = async () => {
-    if (!ns.name.trim()) return setSmsg('❌ 직원 이름을 입력해주세요');
-    if (!ns.username.trim()) return setSmsg('❌ 로그인 아이디를 입력해주세요');
-    if (ns.password.length < 4) return setSmsg('❌ 비밀번호는 4자리 이상이어야 합니다');
-    if ((staff || []).find(u => u.username === ns.username.trim())) return setSmsg('❌ 이미 사용중인 아이디입니다');
     setSmsg('추가 중...');
-    const hash = await hashPin(ns.password);
-    const user = await createUser({
-      name: ns.name.trim(), username: ns.username.trim(),
-      password_hash: hash, role: 'staff', assigned_brands: '[]',
-    });
+    const { user, error } = await createStaff(ns);
     if (user) {
-      setNs({ name: '', username: '', password: '' });
+      setNs({ name: '', email: '' });
       setSmsg('✅ 직원이 추가되었습니다');
       onChanged && onChanged();
-    } else setSmsg('❌ 추가 실패');
+    } else setSmsg('❌ ' + error);
   };
 
   // ─── 담당 직원 삭제 ───
@@ -876,10 +867,8 @@ function RoomOwnerSection({ staff, assignees, onChanged }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           <input placeholder="이름" value={ns.name} onChange={e => setNs({ ...ns, name: e.target.value })}
             style={{ ...selStyle, width: 90 }} />
-          <input placeholder="로그인 아이디" value={ns.username} onChange={e => setNs({ ...ns, username: e.target.value })}
-            style={{ ...selStyle, width: 120 }} />
-          <input placeholder="비밀번호(4자리+)" type="password" value={ns.password} onChange={e => setNs({ ...ns, password: e.target.value })}
-            style={{ ...selStyle, width: 120 }} />
+          <input placeholder="회사 구글 주소" type="email" value={ns.email} onChange={e => setNs({ ...ns, email: e.target.value })}
+            style={{ ...selStyle, width: 220 }} />
           <button style={btn} onClick={addStaff}>직원 추가</button>
           {smsg && <span style={{ fontSize: 12, color: smsg.startsWith('✅') ? C.ok : smsg.startsWith('❌') ? C.no : C.txd }}>{smsg}</span>}
         </div>

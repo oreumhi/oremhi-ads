@@ -1,0 +1,21 @@
+// ============================================
+// 관제 화면, 오늘의 작업: 서버 함수 부르기
+//   표(ops)는 밖에서 열리지 않는다. 누가 볼 수 있고 바꿀 수 있는지는 전부 서버가 확인한다.
+//   화면에서 버튼을 감추는 것은 편의일 뿐, 막는 것이 아니다.
+// ============================================
+import { sb } from './store';
+
+async function call(name, args) {
+  if (!sb) throw Object.assign(new Error('서버에 연결되어 있지 않아요'), { kind: 'off' });
+  const { data, error } = await sb.rpc(name, args);
+  if (!error) return data;
+  const gate = error.code === '42501' || error.code === 'PGRST301' || error.code === 'PGRST202' || /permission denied|app_private|JWT/i.test(error.message || '');
+  const ours = /[가-힣]/.test(error.message || '');
+  throw Object.assign(new Error(ours ? error.message : gate ? '회사 구글 계정으로 로그인하면 열려요' : '서버가 답하지 않아요. 잠시 뒤 다시 눌러 주세요'), { kind: gate && !ours ? 'gate' : 'fail' });
+}
+
+export const wallToday = () => call('wall_today');
+export const wallLive = () => call('wall_live');
+export const workList = () => call('work_list');
+export const cardApprove = (id, approval, reason) => call('card_approve', { p_id: id, p_approval: approval, p_reason: reason || null });
+export const cardStatus = (id, status, memo) => call('card_status', { p_id: id, p_status: status, p_memo: memo || null });

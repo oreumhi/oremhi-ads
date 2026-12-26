@@ -26,7 +26,7 @@ const timedFetch = (input, init = {}) => {
   const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
   return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer));
 };
-export const sb = hasSB ? createClient(url, key, { global: { fetch: timedFetch } }) : null;
+export const sb = hasSB ? createClient(url, key, { auth: { flowType: 'pkce' }, global: { fetch: timedFetch } }) : null;
 
 // ─── 기본 CRUD ───
 
@@ -270,37 +270,65 @@ export async function deleteMappingsByBrand(brand, ownerId) {
 // 사용자 관리
 // ═══════════════════════════════════════════
 
-export async function fetchUsers() { return await fetchAll('users'); }
-
-// ※ 2026-09-11 — 서버가 느릴 때 '사용자 0명'으로 오해하지 않도록
-//   users는 4명뿐인데도 서버가 밀리면 22초가 걸리거나 실패합니다.
-//   실패를 빈 배열로 돌려주면 앱이 "가입자가 없다"고 판단해 관리자 초기설정 화면을 띄웁니다.
-//   → 실패는 null로 구분해서 돌려주고, 서버가 느릴 수 있으니 간격을 두고 3번까지 시도합니다.
-//   (정렬·페이징도 뺐습니다. 4줄짜리 표에 굳이 필요 없습니다)
-export async function fetchUsersOrNull() {
-  if (!sb) return [];
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
-    const { data, error } = await sb.from('users').select('*');
-    if (!error) return data || [];
-    console.warn('[사용자 조회] 실패 — 재시도', attempt + 1, error.message);
-  }
-  return null;   // null = 못 불러옴(≠ 사용자 없음)
+// 비밀번호 칸은 읽지 않는다(DB에서도 막혀 있어 '*'로 부르면 거절된다)
+const USER_COLS = 'id,username,name,role,assigned_brands,created_at';
+export async function fetchUsers() {
+  if (!sb) return await fetchAll('users');
+  const { data, error } = await sb.from('users').select(USER_COLS).order('created_at', { ascending: true });
+  if (error) { console.error('[users] 조회:', error.message); return []; }
+  return data || [];
 }
-export async function createUser(user) { return await insertItem('users', { ...user, id: uid() }); }
 export async function deleteUser(id) { return await deleteItem('users', id); }
 export async function updateUser(id, updates) { return await updateItem('users', id, updates); }
 
-export async function authenticateUser(username, passwordHash) {
-  if (sb) {
-    const { data, error } = await sb.from('users').select('*').eq('username', username).eq('password_hash', passwordHash).single();
-    if (error || !data) return null;
-    return data;
+// 직원 추가: 회사 구글 주소를 명단에 넣으면 그 계정으로 로그인할 수 있다. 결과는 { user } 또는 { error }
+export async function createStaff({ name, email, assigned_brands = '[]' }) {
+  const mail = (email || '').trim().toLowerCase();
+  if (!(name || '').trim()) return { error: '직원 이름을 입력해주세요' };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return { error: '회사 구글 주소를 입력해주세요' };
+  const { data: user, error } = await sb.from('users')
+    .insert({ id: uid(), username: mail.split('@')[0], name: name.trim(), role: 'staff', assigned_brands }).select(USER_COLS).single();
+  if (error) return { error: error.code === '23505' ? '이미 등록된 직원입니다' : '직원 추가 실패' };
+  const { error: e2 } = await sb.rpc('member_save', { p_user_id: user.id, p_email: mail });
+  if (e2) { await deleteItem('users', user.id); return { error: e2.code === '23505' ? '이미 등록된 구글 주소입니다' : '직원 추가 실패' }; }
+  return { user };
+}
+export async function saveStaffEmail(userId, email) {
+  const { error } = await sb.rpc('member_save', { p_user_id: userId, p_email: (email || '').trim().toLowerCase() });
+  if (error) console.error('[명단] 저장:', error.message);
+  return !error;
+}
+
+// ═══════════════════════════════════════════
+// 로그인 (회사 구글 계정)
+//   로그인은 이 브라우저에 저장되고 저절로 이어진다. 누구인지는 서버(my_profile)가 답한다.
+// ═══════════════════════════════════════════
+export async function signInWithGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google', options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } },
+  });
+  return !error;
+}
+// 관제 화면 노트북처럼 사람이 아닌 화면용 계정(보기 전용)
+export async function signInScreen(email, password) {
+  const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+  return !error;
+}
+export async function signOut() { await sb.auth.signOut({ scope: 'local' }); }   // 이 기기만 로그아웃
+
+// { state: 'out' } 로그인 전 / 'unknown' 명단에 없음 / 'slow' 서버 응답 없음 / 'in' + user
+export async function whoAmI() {
+  if (!sb) return { state: 'slow' };
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return { state: 'out' };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
+    const { data, error } = await sb.rpc('my_profile');
+    if (!error) return data ? { state: 'in', user: data } : { state: 'unknown', email: session.user?.email || '' };
+    if (error.code === 'PGRST301' || error.code === 'PGRST303') { await signOut(); return { state: 'out' }; }   // 로그인 표가 만료됨
+    console.warn('[로그인 확인] 실패, 재시도', attempt + 1, error.message);
   }
-  try {
-    const users = JSON.parse(localStorage.getItem('oha_users') || '[]');
-    return users.find(u => u.username === username && u.password_hash === passwordHash) || null;
-  } catch { return null; }
+  return { state: 'slow' };
 }
 
 // ═══════════════════════════════════════════
@@ -311,29 +339,25 @@ export async function fetchShareLinks() { return await fetchAll('share_links'); 
 export async function createShareLink(link) { return await insertItem('share_links', { ...link, id: uid() }); }
 export async function deleteShareLink(id) { return await deleteItem('share_links', id); }
 
+// 광고주 화면은 로그인이 없으므로, 코드와 비밀번호를 서버가 확인하고 그 브랜드 자료만 내어 준다
 export async function authenticateShareLink(code, passwordHash) {
-  if (sb) {
-    const { data, error } = await sb.from('share_links').select('*').eq('code', code).eq('password_hash', passwordHash).eq('active', true).single();
-    if (error || !data) return null;
-    return data;
-  }
-  try {
-    const links = JSON.parse(localStorage.getItem('oha_share_links') || '[]');
-    return links.find(l => l.code === code && l.password_hash === passwordHash && l.active !== false) || null;
-  } catch { return null; }
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('share_login', { p_code: code, p_hash: passwordHash });
+  return error || !data ? null : { brand: data };
 }
-
 export async function findShareLinkByCode(code) {
-  if (sb) {
-    const { data, error } = await sb.from('share_links').select('brand, active').eq('code', code).eq('active', true).single();
-    if (error || !data) return null;
-    return data;
-  }
-  try {
-    const links = JSON.parse(localStorage.getItem('oha_share_links') || '[]');
-    const link = links.find(l => l.code === code && l.active !== false);
-    return link ? { brand: link.brand, active: link.active } : null;
-  } catch { return null; }
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('share_info', { p_code: code });
+  return error || !data ? null : { brand: data };
+}
+async function fetchShareData(share, rangeDays) {
+  const key = { p_code: share.code, p_hash: share.hash };
+  const page = (p, size) => ({ p_offset: p * size, p_limit: size });
+  const [adData, mappings] = await Promise.all([
+    fetchPagedParallel((p, size) => sb.rpc('share_rows', { ...key, p_gran: tableForRange(rangeDays), p_from: getCutoffDate(rangeDays), ...page(p, size) })),
+    fetchPagedParallel((p, size) => sb.rpc('share_mappings', { ...key, ...page(p, size) })),
+  ]);
+  return [adData, mappings];
 }
 
 // ═══════════════════════════════════════════
@@ -440,8 +464,10 @@ export function useStore(currentUser) {
     }
     try {
       let adData, mappings;
-      if (isAdmin || isStaff || currentUser.role === 'share') {
-        // 전체 데이터 로드 — 직원/공유 모드는 화면에서 allowedBrands(담당 브랜드)로 필터됨.
+      if (currentUser.role === 'share') {
+        [adData, mappings] = await fetchShareData(currentUser.share, rangeDays);
+      } else if (isAdmin || isStaff || currentUser.role === 'viewer') {
+        // 전체 데이터 로드 — 직원은 화면에서 allowedBrands(담당 브랜드)로 필터됨.
         // (수집 데이터는 관리자 소유라, 직원을 소유자 기준으로 격리하면 아무것도 안 보이는 문제가 있었음)
         [adData, mappings] = await Promise.all([
           fetchAdDataByRange(rangeDays),

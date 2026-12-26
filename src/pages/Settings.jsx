@@ -12,7 +12,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { C } from '../config';
 import { fmt, hashPin, uid } from '../utils';
-import { fetchUsers, createUser, deleteUser, updateUser, fetchShareLinks, createShareLink, deleteShareLink, countAdData, syncStaffAssignments } from '../store';
+import { fetchUsers, createStaff, deleteUser, updateUser, fetchShareLinks, createShareLink, deleteShareLink, countAdData, syncStaffAssignments } from '../store';
 import BrandTargets from '../components/BrandTargets';
 import BrandManager from '../components/BrandManager';
 
@@ -21,7 +21,7 @@ export default function Settings({ data, clearAdData, currentUser, isAdmin, allo
 
   // ─── 직원 관리 상태 ───
   const [users, setUsers] = useState([]);
-  const [newStaff, setNewStaff] = useState({ name: '', username: '', password: '' });
+  const [newStaff, setNewStaff] = useState({ name: '', email: '' });
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [editingUserId, setEditingUserId] = useState(null);
   const [editBrands, setEditBrands] = useState([]);
@@ -47,28 +47,16 @@ export default function Settings({ data, clearAdData, currentUser, isAdmin, allo
 
   // ─── 직원 추가 ───
   const handleAddStaff = async () => {
-    if (!newStaff.name.trim()) return setMsg('❌ 직원 이름을 입력해주세요');
-    if (!newStaff.username.trim()) return setMsg('❌ 아이디를 입력해주세요');
-    if (newStaff.password.length < 4) return setMsg('❌ 비밀번호는 4자리 이상이어야 합니다');
-    if (users.find(u => u.username === newStaff.username.trim())) return setMsg('❌ 이미 사용중인 아이디입니다');
-
-    const hash = await hashPin(newStaff.password);
-    const user = await createUser({
-      name: newStaff.name.trim(),
-      username: newStaff.username.trim(),
-      password_hash: hash,
-      role: 'staff',
-      assigned_brands: JSON.stringify(selectedBrands),
-    });
+    const { user, error } = await createStaff({ ...newStaff, assigned_brands: JSON.stringify(selectedBrands) });
     if (user) {
       setUsers(prev => [...prev, user]);
-      setNewStaff({ name: '', username: '', password: '' });
+      setNewStaff({ name: '', email: '' });
       const hadBrands = selectedBrands.length > 0;
       setSelectedBrands([]);
       if (hadBrands) await runSync('✅ 직원 생성 →');
-      else setMsg('✅ 직원 계정이 생성되었습니다 (브랜드는 나중에 배정 가능)');
+      else setMsg('✅ 직원이 등록되었습니다. 이제 회사 구글 계정으로 들어올 수 있습니다 (브랜드는 나중에 배정 가능)');
     } else {
-      setMsg('❌ 계정 생성 실패');
+      setMsg('❌ ' + error);
     }
   };
 
@@ -267,11 +255,9 @@ export default function Settings({ data, clearAdData, currentUser, isAdmin, allo
           {/* 새 직원 추가 */}
           <div style={{ padding: 14, background: C.sf2, borderRadius: 10 }}>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>새 직원 추가</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8, marginBottom: 10 }}>
               <input style={inp} placeholder="이름" value={newStaff.name} onChange={e => setNewStaff(p => ({ ...p, name: e.target.value }))} />
-              {/* 크롬 자동완성 원천 차단: password 타입 미사용(글자만 ●로 가림) → 로그인 폼으로 인식 안 됨 */}
-              <input style={inp} placeholder="아이디" autoComplete="one-time-code" name="st_uid_x" value={newStaff.username} onChange={e => setNewStaff(p => ({ ...p, username: e.target.value }))} />
-              <input style={{ ...inp, WebkitTextSecurity: 'disc' }} type="text" placeholder="비밀번호 (4자리+)" autoComplete="one-time-code" name="st_pw_x" value={newStaff.password} onChange={e => setNewStaff(p => ({ ...p, password: e.target.value }))} />
+              <input style={inp} type="email" placeholder="회사 구글 주소" value={newStaff.email} onChange={e => setNewStaff(p => ({ ...p, email: e.target.value }))} />
             </div>
             <div style={{ fontSize: 12, color: C.txd, marginBottom: 6 }}>담당 브랜드 선택:</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>

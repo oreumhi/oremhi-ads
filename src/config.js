@@ -16,6 +16,8 @@ export const C = {
 // 탭
 export const TABS = [
   { id: 'home',      label: '홈', icon: '🏠' },
+  { id: 'wall',      label: '관제 화면', icon: '🖥️' },
+  { id: 'work',      label: '오늘의 작업', icon: '✅' },
   { id: 'dashboard', label: '성과 보기', icon: '📊' },
   { id: 'overview',  label: '종합 요약', icon: '📈' },
   { id: 'upload',    label: '보고서 업로드', icon: '📤' },

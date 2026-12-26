@@ -1,13 +1,12 @@
 // ============================================
-// 담당 직원 관리 (공용) — 추가 · 이름 수정 · 비밀번호 재설정 · 삭제
+// 담당 직원 관리 (공용) — 추가 · 이름 수정 · 구글 주소 변경 · 삭제
 //   순위 체크 · 후기 체크 등 담당 지정이 있는 페이지 상단에서 사용.
 //   접힌 상태가 기본. 변경 시 onChanged()로 부모 목록 갱신.
 // ============================================
 
 import React, { useState } from 'react';
 import { C } from '../config';
-import { hashPin } from '../utils';
-import { fetchUsers, createUser, deleteUser, updateUser } from '../store';
+import { createStaff, saveStaffEmail, deleteUser, updateUser } from '../store';
 
 const card = { background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 12, padding: 18, marginBottom: 16 };
 const th = { textAlign: 'left', padding: '8px 10px', fontSize: 12, color: C.txd, borderBottom: `1px solid ${C.bd}`, whiteSpace: 'nowrap' };
@@ -19,7 +18,7 @@ const inp = { background: C.sf3, border: `1px solid ${C.bd}`, borderRadius: 6, c
 export default function StaffManager({ staff, onChanged }) {
   const [open, setOpen] = useState(false);
   const [names, setNames] = useState({});
-  const [nf, setNf] = useState({ name: '', username: '', password: '' });
+  const [nf, setNf] = useState({ name: '', email: '' });
   const [msg, setMsg] = useState('');
 
   const nameOf = (u) => (names[u.id] !== undefined ? names[u.id] : u.name);
@@ -30,12 +29,10 @@ export default function StaffManager({ staff, onChanged }) {
     if (await updateUser(u.id, { name: n })) { setMsg(`✅ 이름을 '${n}'(으)로 변경했습니다`); onChanged && onChanged(); }
     else setMsg('❌ 이름 변경 실패');
   };
-  const resetPw = async (u) => {
-    const pw = window.prompt(`'${u.name}'의 새 비밀번호 (4자리 이상):`);
-    if (pw === null) return;
-    if (pw.length < 4) { setMsg('❌ 비밀번호는 4자리 이상이어야 합니다'); return; }
-    if (await updateUser(u.id, { password_hash: await hashPin(pw) })) setMsg(`✅ '${u.name}' 비밀번호를 변경했습니다`);
-    else setMsg('❌ 비밀번호 변경 실패');
+  const changeEmail = async (u) => {
+    const email = window.prompt(`'${u.name}'의 회사 구글 주소:`);
+    if (email === null) return;
+    setMsg(await saveStaffEmail(u.id, email) ? `✅ '${u.name}'의 구글 주소를 바꿨습니다` : '❌ 주소를 확인하세요');
   };
   const remove = async (u) => {
     if (!window.confirm(`'${u.name}' 직원 계정을 삭제할까요?\n(이 직원에게 지정된 담당 항목은 '미지정'으로 표시됩니다)`)) return;
@@ -43,24 +40,16 @@ export default function StaffManager({ staff, onChanged }) {
     else setMsg('❌ 삭제 실패');
   };
   const add = async () => {
-    if (!nf.name.trim()) { setMsg('❌ 이름을 입력하세요'); return; }
-    if (!nf.username.trim()) { setMsg('❌ 로그인 아이디를 입력하세요'); return; }
-    if (nf.password.length < 4) { setMsg('❌ 비밀번호는 4자리 이상이어야 합니다'); return; }
-    const all = await fetchUsers();
-    if ((all || []).find(u => u.username === nf.username.trim())) { setMsg('❌ 이미 사용중인 아이디입니다'); return; }
-    const user = await createUser({
-      name: nf.name.trim(), username: nf.username.trim(),
-      password_hash: await hashPin(nf.password), role: 'staff', assigned_brands: '[]',
-    });
-    if (user) { setNf({ name: '', username: '', password: '' }); setMsg(`✅ '${user.name}' 직원을 추가했습니다`); onChanged && onChanged(); }
-    else setMsg('❌ 추가 실패');
+    const { user, error } = await createStaff(nf);
+    if (user) { setNf({ name: '', email: '' }); setMsg(`✅ '${user.name}' 직원을 추가했습니다`); onChanged && onChanged(); }
+    else setMsg('❌ ' + error);
   };
 
   return (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }} onClick={() => setOpen(o => !o)}>
         <div style={{ fontSize: 14, fontWeight: 700 }}>👥 담당 직원 관리
-          <span style={{ fontSize: 12, color: C.txd, fontWeight: 400, marginLeft: 8 }}>추가 · 이름 수정 · 비밀번호 · 삭제 — 현재 {(staff || []).length}명</span>
+          <span style={{ fontSize: 12, color: C.txd, fontWeight: 400, marginLeft: 8 }}>추가 · 이름 수정 · 구글 주소 · 삭제 — 현재 {(staff || []).length}명</span>
         </div>
         <span style={{ fontSize: 12, color: C.txd }}>{open ? '▲ 접기' : '▼ 펼치기'}</span>
       </div>
@@ -78,7 +67,7 @@ export default function StaffManager({ staff, onChanged }) {
                   </td>
                   <td style={{ ...td, color: C.txd }}>{u.username}</td>
                   <td style={td}>
-                    <button style={btnGhost} onClick={() => resetPw(u)}>비밀번호 변경</button>
+                    <button style={btnGhost} onClick={() => changeEmail(u)}>구글 주소 변경</button>
                     <button style={{ ...btnGhost, color: C.no, marginLeft: 6 }} onClick={() => remove(u)}>삭제</button>
                   </td>
                 </tr>
@@ -90,9 +79,7 @@ export default function StaffManager({ staff, onChanged }) {
             <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>새 직원 추가</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               <input placeholder="이름 (예: 홍길동)" value={nf.name} onChange={e => setNf({ ...nf, name: e.target.value })} style={{ ...inp, width: 120 }} />
-              {/* 크롬 자동완성 원천 차단: password 타입을 쓰지 않고 글자만 ●로 가림 → 로그인 폼으로 인식 안 됨 */}
-              <input placeholder="로그인 아이디" autoComplete="one-time-code" name="sm_uid_x" value={nf.username} onChange={e => setNf({ ...nf, username: e.target.value })} style={{ ...inp, width: 130 }} />
-              <input type="text" placeholder="비밀번호 (4자리+)" autoComplete="one-time-code" name="sm_pw_x" value={nf.password} onChange={e => setNf({ ...nf, password: e.target.value })} style={{ ...inp, width: 140, WebkitTextSecurity: 'disc' }} />
+              <input type="email" placeholder="회사 구글 주소" value={nf.email} onChange={e => setNf({ ...nf, email: e.target.value })} style={{ ...inp, width: 220 }} />
               <button style={btn} onClick={add}>직원 추가</button>
             </div>
           </div>
