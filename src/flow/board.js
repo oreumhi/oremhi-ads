@@ -3,7 +3,7 @@
 //   첫 화면(대표): 맨 위 세 가지(어제 매출, 가장 급한 한 가지, 정하실 것) → 나무 → 할 일이 없는 광고주
 //   동그라미를 누르면 그 옆에 말풍선이 뜬다. 승인, 안 함, 담당, 되돌리기는 거기서 한다. 쉬운 말로 쓸 것
 //   api: list() 할 일 전부, call(이름, 값) 서버 함수, status(번호, 상태, 메모) 직원 표시, wall() 관제 화면 자료
-//   opt: now() 지금 시각(시험판이 날짜를 넘길 때 씀), every 다시 읽는 간격, wait 광고 적용을 기다리는 간격, bottom 화면 아래에 가려진 높이(시험판의 도구 막대)
+//   opt: now() 지금 시각(시험판이 날짜를 넘길 때 씀), every 다시 읽는 간격, wait 광고 적용을 기다리는 간격, bottom 화면 아래에 가려진 높이(시험판의 도구 막대), toast 알림이 떠 있는 시간
 //   누가 무엇을 할 수 있는지는 서버가 정한다. 여기서 버튼을 감추는 것은 편의일 뿐이다.
 //   광고 값은 입찰가 카드를 대표가 승인할 때만 바뀐다. 바뀔 값의 표를 화면에 띄운 뒤에만 승인을 보내고,
 //   그때도 서버가 보신 표와 지금 값을 다시 맞춰 본다.
@@ -24,6 +24,7 @@ export function startBoard(host, api, opt = {}) {
   let pick = null, qi = 0, off = false, flash = [], btop = false;   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일, 말풍선을 맨 위 칸에서 열었는지
   const wide = {}, seen = new Map();                  // 3건 넘는 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
   const order = []; let orderDay = '';                // 광고주 줄의 차례. 하루 동안은 바꾸지 않는다
+  let shown = null, hide = 0;                         // 화면에 띄운 알림과 그것을 거두는 시계
   host.classList.add('fb'); if (opt.bottom) host.style.setProperty('--btm', `${opt.bottom}px`);
   const clock = opt.now || (() => new Date()), today = () => iso(clock()), plus = (n) => { const d = clock(); d.setDate(d.getDate() + n); return iso(d); };
   const typing = () => { const a = document.activeElement; return a && host.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
@@ -170,6 +171,7 @@ export function startBoard(host, api, opt = {}) {
       if (box.innerHTML) { host.append(box); const p = $('.pn'), d = $('.pn details'); if (d && dt0) d.open = true; p.scrollTop = pt; }
     }
     if (window.scrollY !== y) window.scrollTo(0, y);
+    if (toast !== shown) { shown = toast; clearTimeout(hide); if (toast && !toast.keep) { const t = toast; hide = setTimeout(() => { if (toast !== t) return; toast = shown = null; const e = $('.ts'); if (e) e.remove(); }, opt.toast || 9000); } }
     place(); glide(old); flash = [];
   }
 
@@ -184,7 +186,7 @@ export function startBoard(host, api, opt = {}) {
   async function done(t, ids, undo = true) { sel = 0; bsel = ''; if (D.admin) tab = 'main'; clear(); seen.clear(); toast = { t, ids: undo ? ids : null }; flash = ids || []; await load(); }
   /* 광고에 보낸 뒤에는 결과가 카드에 적힐 때까지 3초마다 다시 읽는다 */
   function follow(id, until, t) {
-    toast = { t }; clearTimeout(wait); let n = 0;
+    toast = { t, keep: true }; clearTimeout(wait); let n = 0;
     const go = async () => { if (gone) return; await load(true); const c = D && D.cards.find((x) => x.id === id); if (c && until(c)) { toast = { t: `${c.brand}: ${c.result && c.status !== '보류' ? c.result : c.status_reason || c.result || '끝났어요'}` }; flash = [id]; return render(); } if (++n < 20) { wait = setTimeout(go, opt.wait || 3000); } else { toast = { t: '아직 결과가 안 왔어요. 진행 중에서 확인해 주세요' }; render(); } render(); };
     wait = setTimeout(go, opt.wait || 3000);
   }
@@ -242,5 +244,5 @@ export function startBoard(host, api, opt = {}) {
   host.addEventListener('click', click); host.addEventListener('input', input); host.addEventListener('toggle', place, true); document.addEventListener('keydown', key); window.addEventListener('resize', size); if (watch) watch.observe(host);
   render(); (async () => { await Promise.all([loadWall(), load()]); ow = host.clientWidth; render(); })();
   let turn = 0; poll = setInterval(async () => { if (document.hidden) return; if (++turn % 30 === 0) await loadWall(); load(true); }, opt.every || 60000);
-  return { stop() { gone = true; clearInterval(poll); clearTimeout(wait); clearTimeout(rs); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); window.removeEventListener('resize', size); host.classList.remove('fb', 'ph'); host.style.removeProperty('--btm'); host.innerHTML = ''; }, load, wall: loadWall };
+  return { stop() { gone = true; clearInterval(poll); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); window.removeEventListener('resize', size); host.classList.remove('fb', 'ph'); host.style.removeProperty('--btm'); host.innerHTML = ''; }, load, wall: loadWall };
 }
