@@ -263,6 +263,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .bl h3 button[aria-pressed=true] b{color:#212121}
 .fb .bl h3 b{font-family:var(--num);font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
 .fb .bl.b-ask h3 b,.fb .bl.mini.b-ask{color:#f5a445}
+.fb .bl h3 b.zero{color:#a6a6a6}
 .fb .bl.mini{display:block;width:max-content;font-weight:700;color:#ededed}
 .fb .bl .no,.fb .bl .ok{font-weight:700}
 .fb .bl .ok{color:#00ff00}
@@ -566,6 +567,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .cnt button{min-width:0;border:1px solid rgba(255,255,255,.38);border-radius:8px;background:transparent;color:#c4c4c4;font-size:13px;letter-spacing:-.03em;white-space:nowrap;min-height:60px;padding:4px 0;line-height:1.25;cursor:pointer}
 .fb .cnt b{display:block;font-family:var(--num);font-size:21px;font-weight:800;letter-spacing:0;color:#fff}
 .fb .cnt .b-ask b{color:#f5a445}
+.fb .cnt b.zero{color:#a6a6a6}
 .fb .cnt button[aria-pressed=true]{border-color:#f2f2f2;background:#f2f2f2;color:#212121}
 .fb .cnt button[aria-pressed=true] b{color:#212121}
 .fb .pps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}

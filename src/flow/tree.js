@@ -147,7 +147,8 @@ function label(P, k, name, a, full) {
   else if (k === 'work' && !lens) s = who(P);
   else if (k === 'watch') { const d = a.map((r) => r.c.next).filter(Boolean).sort()[0]; s = d ? `<span>다음 확인 ${mdw(d)}</span>` : ''; }
   else if (k === 'end') { const c = (v) => a.filter((r) => r.c.out === v).length; s = [['좋아짐', 'ok'], ['그대로', ''], ['나빠짐', 'no'], ['되돌림', '']].map(([v, cl]) => (c(v) ? `<span class="${cl}">${v} ${c(v)}</span>` : '')).join(''); }
-  return `<div class="bl b-${k}"><h3>${lens && !mine ? `<span>${name} <b>${a.length}</b></span>` : `<button type="button" ${pick(P, 'band', k)}>${name} <b>${a.length}</b></button>`}</h3>${s}</div>`;
+  const n = `<b${a.length ? '' : ' class="zero"'}>${a.length}</b>`;   // 0건은 흐리게: 없는 것이 눈을 끌지 않게
+  return `<div class="bl b-${k}"><h3>${lens && !mine ? `<span>${name} ${n}</span>` : `<button type="button" ${pick(P, 'band', k)}>${name} ${n}</button>`}</h3>${s}</div>`;
 }
 /* 누가 올린 일인지: 표시의 뜻이면서 모아 보기 단추. 이름을 못 알아본 시트 줄은 따로 밝힌다 */
 function legend(P) {
@@ -251,7 +252,7 @@ export function jumpSel(P, say = '광고주로 바로 가기') {
    모아 보는 동안에는 단계와 직원마다 센 숫자(전체를 센 것)를 빼고 고르는 칸만 남긴다 */
 function phone(P, goal, add, none) {
   const stems = P.stems, lens = P.pick, idle = !!lens && lens.k === 'idle';
-  const cnt = `<div class="cnt" role="group" aria-label="단계마다 몇 건인지">${BANDS.map(([k, name]) => `<button type="button" class="b-${k}" ${pick(P, 'band', k)}><b>${P.R.filter((r) => !r.c.dec && band(r.c) === k).length}</b>${name}</button>`).join('')}</div>`;
+  const cnt = `<div class="cnt" role="group" aria-label="단계마다 몇 건인지">${BANDS.map(([k, name]) => { const c = P.R.filter((r) => !r.c.dec && band(r.c) === k).length; return `<button type="button" class="b-${k}" ${pick(P, 'band', k)}><b${c ? '' : ' class="zero"'}>${c}</b>${name}</button>`; }).join('')}</div>`;
   const jump = `<div class="jp">${lensSel(P)}${P.work.length + P.idle.length > 5 ? jumpSel(P) : ''}</div>`, d = decs(P);
   const rows = stems.map((o, i) => { const od = stems.length > 3 ? `<i class="od">${i + 1}/${stems.length}</i>` : '';
     if (o.kind === 'chk') return `<div class="pc">${head(P, o, od)}<div class="pk">${o.rows.map((x) => `<div class="nw">${lost(P, x)}</div>`).join('')}</div></div>`;
