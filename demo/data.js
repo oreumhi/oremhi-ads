@@ -122,6 +122,9 @@ export function scenario(name, now = new Date()) {
       const a = S.cards.find((c) => c.view.short === '묶음 상품 만들기'); Object.assign(a, fin(-8, '3개 묶음 등록, 광고에 넣음'), { due: d(-8), closed_at: at(0, 8) }); a.checks = [ck(7, '묶음 상품 매출', '한 주에 10건이 안 되면 내리기', seen(d(0), '좋아짐', '묶음이 한 주에 23건 팔렸어요', [54, 905], [66, 940], 7))];
       const b = S.cards.find((c) => c.view.short === '세트 입찰가 올리기'); b.checks[1] = ck(3, '3일치 매출과 광고비', 'ROAS 200%를 지키는지', seen(d(0), '좋아짐', '사흘 동안 하루 매출이 3만 원 늘었어요', [6, 215], [9, 236], 3)); b.status_at = at(-3); b.applied_at = at(-3); b.checks[0].on = d(-2); b.checks[2].on = d(4);
       S.cards = S.cards.filter((c) => !['가온식품', '마루가구'].includes(c.brand) || c.approval === '승인');
+      /* 좋아진 결과를 매출에도(나빠진 날과 같은 방식): 묶음 상품은 7일 동안 하루 12만 원, 양말 세트는 사흘 동안 하루 3만 원, 러닝화 이름은 사흘 동안 하루 21만 원 더.
+         그래서 좋아진 세 곳은 광고주 머리의 7일 금액도 늘어난 것으로 나온다(초록 줄기와 숫자가 같은 말을 한다). 한 주 합계는 다른 곳이 줄어 그대로 준다 */
+      Object.assign(shop('바른세제'), { trend: 0, mods: [{ from: d(-7), sub: -12 }] }); Object.assign(shop('새벽양말'), { trend: 0, mods: [{ from: d(-3), sub: -3 }] }); shop('라온스포츠').mods = [{ from: d(-3), sub: -21 }];
     }
     if (name === 'newbrand') {
       S.brands.push({ memo: null, brand: '해맑은치과용품', state: '이관', made_at: at(0, 8), made_by: 'boss', seen_on: null, owner_id: null, starts_on: d(1) });
