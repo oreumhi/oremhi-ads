@@ -182,6 +182,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .nz b{color:#fff}
 .fb button.nz>b,.fb .nz button{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.45)}   /* 눌리는 건수 */
 .fb button.nz:hover>b,.fb .nz button:hover{text-decoration-color:#fff}
+.fb .nz>b,.fb .nz button{white-space:nowrap}   /* 건수가 혼자 다음 줄로 넘어가지 않게 */
 .fb .nz em{font-style:normal;font-weight:600}
 .fb .nz em.up{color:#00ff00}
 .fb .nz em.dn{color:var(--fall)}
@@ -238,9 +239,6 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .gl b{position:relative;font-size:18px;letter-spacing:-.02em}
 .fb .bru{display:none;position:absolute;left:-3px;right:-5px;bottom:-5px;width:calc(100% + 8px);height:8px;fill:#00ff00;pointer-events:none}
 .fb .gl.up .bru{display:block}
-.fb.vA .bru{display:none!important}
-.fb.vA .gl .g1::before{content:'';align-self:center;width:15px;height:15px;border:3px solid #8a8a8a;border-radius:50%}
-.fb.vA .gl.up .g1::before{border:4px solid #00ff00;background:radial-gradient(circle,#00ff00 0 2.5px,transparent 3.2px);box-shadow:0 0 0 4px rgba(0,255,0,.16)}
 .fb .gl small{font-size:13px;color:#c4c4c4}
 .fb .gl .m{color:#ededed;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fb .gl .m em{font-family:var(--num);font-style:normal;font-weight:700}
@@ -269,8 +267,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .hw.rl::after{content:'';position:absolute;left:12px;bottom:0;height:10px;width:1px;background:var(--line)}
 /* 좋아진 결과가 있는 광고주: 머리 아래에서 그 할 일까지 줄기가 가는 초록이고, 줄기가 시작하는 곳(머리 아래 왼쪽)에 초록 점이 있다. 결과가 화면 밖에 있어도 위에서 보인다 */
 .fb .hw.rl.gr::after{background:#00ff00}
-.fb .hw.gr::before{content:'';position:absolute;z-index:1;left:8.5px;bottom:6px;width:8px;height:8px;border-radius:50%;background:#00ff00}
-.fb.vD .hw.rl.gr::after{background:var(--line)}
+.fb .hw.gr::before{content:'';position:absolute;z-index:1;left:8px;bottom:5.5px;width:9px;height:9px;border-radius:50%;background:#00ff00}
 .fb .hd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid #6e6e6e;border-radius:12px;background:#2a2a2a;color:#fff;padding:7px 9px 8px;line-height:1.3;cursor:pointer;font-size:1em;transition:background-color .15s,border-color .15s}
 .fb button.hd:hover{background:#333;border-color:#fff}
 .fb .hd b{font-size:16px;letter-spacing:-.02em;overflow-wrap:anywhere}
@@ -341,10 +338,10 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .ce.last>.nw:last-child::before,.fb .pk>.nw:last-child::before{bottom:calc(50% - var(--dy,0px))}
 .fb .ce .fill{flex:1;min-height:4px;width:1px;background:var(--line)}
 /* 좋아진 결과까지의 줄기는 가는 초록: 그 위를 지나가는 칸(.gr)은 통째로, 좋아진 할 일(.ge)에서는 점까지. 그 아래는 다시 흐린 줄기다 */
-.fb:not(.vD) .nw.gr::before,.fb:not(.vD) .ce .fill.gr{background:#00ff00}
-.fb:not(.vD) .nw.ge::before{background:linear-gradient(#00ff00 0 calc(50% + var(--dy,0px)),var(--line) calc(50% + var(--dy,0px)))}
-.fb:not(.vD) .ce.last>.nw.ge:last-child::before,.fb:not(.vD) .pk>.nw.ge:last-child::before{background:#00ff00}
-.fb:not(.vD) .nw.ge::after{background:#00ff00}
+.fb .nw.gr::before,.fb .ce .fill.gr{background:#00ff00}
+.fb .nw.ge::before{background:linear-gradient(#00ff00 0 calc(50% + var(--dy,0px)),var(--line) calc(50% + var(--dy,0px)))}
+.fb .ce.last>.nw.ge:last-child::before,.fb .pk>.nw.ge:last-child::before{background:#00ff00}
+.fb .nw.ge::after{background:#00ff00}
 /* 줄기 위의 점. 그 일의 상태다: 흰 점 정하실 것(대표님 차례), 회색 점 진행 중, 빈 고리 지켜보는 중, 작은 회색 끝난 일, 초록 좋아짐, 빨강 늦음·멈춤·나빠짐, 주황 담당 없음과 이름 확인 */
 .fb .nw>.nd::before{content:'';position:absolute;z-index:1;left:-21px;top:50%;width:9px;height:9px;margin-top:-4.5px;border:1px solid #f2f2f2;border-radius:50%;background:#f2f2f2}
 .fb .nw>.n-work::before{border-color:#9a9a9a;background:#9a9a9a}
@@ -641,12 +638,12 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .od{margin-left:auto;font-style:normal;font-size:13px;font-weight:400;color:#a6a6a6}
 .fb .bk{position:relative;display:block;padding:8px 0 0 16px;font-size:13.5px;font-weight:700;line-height:1.3;color:#ededed}
 .fb .bk::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--line)}
-.fb:not(.vD) .bk.gr::before{background:#00ff00}
+.fb .bk.gr::before{background:#00ff00}
 .fb .bk.b-ask{color:#fff}
 .fb .pc::before{content:'';position:absolute;left:0;top:0;bottom:0;border-left:1px solid var(--line)}
 .fb .pc::after{content:'';position:absolute;left:0;top:34px;width:20px;border-top:1px solid var(--line)}
 /* 좋아진 결과가 있는 광고주(휴대폰): 머리 아래 왼쪽, 줄기가 시작하는 곳에 초록 점 */
-.fb .pc>.hd.gr::after{content:'';position:absolute;left:16px;bottom:-4.5px;width:8px;height:8px;border-radius:50%;background:#00ff00}
+.fb .pc>.hd.gr::after{content:'';position:absolute;left:15.5px;bottom:-5px;width:9px;height:9px;border-radius:50%;background:#00ff00}
 .fb .pc:last-child::before{bottom:auto;height:34px}
 .fb .pc.add::after{border-top:1px dashed #8a8a8a}
 .fb .pc .hd{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:baseline;gap:0 10px;min-height:48px;padding:9px 15px;text-align:left}

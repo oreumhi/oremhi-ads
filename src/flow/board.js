@@ -47,7 +47,7 @@ export function startBoard(host, api, opt = {}) {
   let SH = null, shOK = !!api.sheet, pm = api.pulse ? 'on' : 'off', sig = null, okAt = null, skew = 0, reading = false, stale = false, fade = 0;   // 시트 상태, 달라졌는지 묻기(on 5초마다 · down 답이 없어 쉬는 중 · off 그 함수가 없음), 마지막으로 읽은 때
   let known = null, knownRow = null; const born = new Map(), bornRow = new Map(), NEW = opt.fresh || 18e5, nid = `fbn${++SEQ}`;   // 처음 읽은 뒤에 새로 들어온 할 일(과 이름을 못 알아본 시트 줄)과 들어온 때, 날. NEW 동안 표시가 붙는다
   const edge = (v) => (typeof v === 'function' ? v() : v || 0), btm = () => edge(opt.bottom), cut = () => edge(opt.top);
-  host.classList.add('fb'); fonts(); const LOOK = String(opt.look || '').split(/\s+/).filter((x) => /^v[A-Z]$/.test(x)); LOOK.forEach((x) => host.classList.add(x));
+  host.classList.add('fb'); fonts();
   let rise = 0;   // 처음 그릴 때 한 번만 붙였다 떼는 표시(.in): 막대가 자라고 선이 내려온다(board.css). 다시 그릴 때는 움직이지 않는다
   const clock = opt.now || (() => new Date()), today = () => iso(clock()), plus = (n) => { const d = clock(); d.setDate(d.getDate() + n); return iso(d); };
   /* 글을 쓰거나 고르는 중인지. 말풍선, 등록하기, 직원 화면의 칸은 초점이 있는 동안 내내. 나무 위의 고르는 칸과 찾기 칸은 마지막으로 만진 지 8초까지만:
@@ -290,7 +290,7 @@ export function startBoard(host, api, opt = {}) {
     const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight - btm(), fit = (y) => Math.round(Math.max(10 + top0(), Math.min(y, vh - h - 10)));
     if (keep === true && p.style.left) { p.style.top = `${fit(parseFloat(p.style.top) || 0)}px`; return; }
     const r0 = sel && V && V.R.find((x) => x.c.id === sel), all = (n) => $$('[data-b]').filter((x) => x.dataset.b === n && !p.contains(x)), mi = (n) => all(n).find((x) => x.classList.contains('lk') === btop) || all(n)[0];
-    const top = sel && btop && $('.h2 .t'), a = tip ? $(`[data-tip="${tip}"]`) : root ? $('.gl') : sel ? top || $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
+    const top = sel && btop && $('.h2 .t'), a = tip ? (tip === 'data' && $('.h1')) || $(`[data-tip="${tip}"]`) : root ? $('.gl') : sel ? top || $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
     const y0 = fit(r.top - 14);
     const hits = (x) => $$('.nd, .hw .hd, .nt, .gl').filter((e) => { if (e === a) return false; const b = e.getBoundingClientRect(); return b.width && b.left < x + w && b.right > x && b.top < y0 + h && b.bottom > y0; }).length;
     const R = r.right + 14, L = r.left - 14 - w, okR = R + w <= vw - 10, okL = L >= 10; let x = okR && okL ? (hits(L) < hits(R) ? L : R) : okR ? R : okL ? L : null, y = y0;
@@ -495,5 +495,5 @@ export function startBoard(host, api, opt = {}) {
   document.addEventListener('visibilitychange', back);
   render(); (async () => { reading = true; await Promise.all([loadWall(), read()]); if (pm === 'on' && D && D.admin) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } } reading = false; ow = host.clientWidth; render(); })();
   poll = setInterval(slow, opt.every || 60000); const tick = setInterval(beat, opt.pulse || 5000);
-  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); clearTimeout(rise); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', fold, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc', 'in', ...LOOK); clearTimeout(softT); ['--btm', '--cut', '--lz'].forEach((k) => host.style.removeProperty(k)); host.innerHTML = ''; }, load, wall: loadWall };
+  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); clearTimeout(rise); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', fold, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc', 'in'); clearTimeout(softT); ['--btm', '--cut', '--lz'].forEach((k) => host.style.removeProperty(k)); host.innerHTML = ''; }, load, wall: loadWall };
 }
