@@ -4,6 +4,7 @@
 //   진짜 화면(Layout.jsx)처럼 왼쪽 200px은 메뉴 자리로 비우고 같은 여백을 둔다. 그래서 창 폭이 같으면 나무의 폭도 진짜와 같다
 //   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다. 막대 높이만큼 본문 아래를 비워 진짜 화면의 맨 아래를 가리지 않는다. "시트에 한 줄 적기"는 구글 시트에 적은 것처럼 몇 초 뒤 새 일을 들여보낸다(상황 sheet)
 //   시험판은 시트 주소를 열지 않는다(지어낸 주소다). 대신 막대에 그렇게 적는다
+//   틀 안(&w=)에서는 틀이 창보다 커서 바깥 창이 스크롤되면 틀의 위나 아래가 가려진다. 가려진 높이를 화면에 알려 알림과 말풍선이 보이는 곳 안에 뜨게 한다(진짜 화면은 틀이 없어 늘 0이다)
 // ============================================
 import css from '../src/flow/board.css' with { type: 'text' };
 import bar from './demo.css' with { type: 'text' };
@@ -22,7 +23,11 @@ const barH = () => { const b = document.querySelector('.dbar'); return b ? b.off
 function mount(host) {
   let server, board;
   const say = (t) => { const e = (framed ? parent : window).document.querySelector('#d-msg'); if (e) e.textContent = t; };
-  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, fresh: 45000, bottom: framed ? 0 : barH, open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
+  /* 가려진 높이 [위, 아래]. 틀 없이 볼 때는 아래 도구 막대만. 틀 안에서는 바깥 창에서 잰 틀의 자리로 센다 */
+  const fe = framed ? window.frameElement : null;
+  const cut = () => { if (!fe) return [0, framed ? 0 : barH()]; const r = fe.getBoundingClientRect(), b = parent.document.querySelector('.dbar'), low = parent.innerHeight - (b ? b.offsetHeight : 0); return [Math.max(0, Math.round(-r.top - fe.clientTop)), Math.max(0, Math.round(r.bottom - fe.clientTop - low))]; };
+  if (fe) { const poke = () => window.dispatchEvent(new Event('scroll')); parent.addEventListener('scroll', poke, { passive: true }); parent.addEventListener('resize', poke); window.addEventListener('pagehide', () => { parent.removeEventListener('scroll', poke); parent.removeEventListener('resize', poke); }); }   // 바깥 창이 움직이면 화면이 자리를 다시 잡는다
+  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, top: () => cut()[0], bottom: () => cut()[1], open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
   start(scenario(sc));
   return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)), lines: () => (server.S.lines || []).length, line: () => server.line(),
     async tick() { server.tick(); await board.wall(); await board.load(); } };

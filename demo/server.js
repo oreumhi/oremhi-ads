@@ -5,7 +5,9 @@
 //   line() 구글 시트에 한 줄을 적은 것처럼: 몇 초 뒤 새 일이 들어온다(S.lines에 준비해 둔 줄을 차례로). 값을 바꾸라는 줄은 조금 뒤 승인 카드가 따라 올라온다
 //   pulse() 무엇이든 바뀌면 달라지는 짧은 글자, sheet() 시트 상태와 광고주 이름을 못 찾은 줄(진짜 서버의 flow_pulse, flow_sheet 흉내)
 //   상태 S = { now, cards, brands, people, strategies, shop, none, inbox, late, sheet, lines } 는 data.js가 만든다. S.me가 직원 번호면 그 직원이 보는 화면
+//   지어낸 숫자끼리 어긋나지 않게: Claude 글(notes)의 금액과 날수는 적어 두지 않고, 화면에 보이는 광고 자리 숫자에서 뽑아 채운다(fill)
 // ============================================
+import { dwon } from '../src/flow/model.js';
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, add = (s, n) => { const d = new Date(`${s}T00:00:00`); d.setDate(d.getDate() + n); return iso(d); };
 const bad = (m) => { throw new Error(m); }, copy = (x) => JSON.parse(JSON.stringify(x));
 const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -16,17 +18,30 @@ const dayNo = (s) => Math.round(new Date(`${s}T00:00:00`).getTime() / 864e5);
 export function sales(b, i, day, base) {
   const d = dayNo(day), w = new Date(`${day}T00:00:00`).getDay(); let m = Math.max(0.15, 1 + (b.trend || 0) * ((d - dayNo(base)) / 7));
   (b.mods || []).forEach((x) => { if (day >= x.from && (!x.to || day <= x.to)) m *= x.mul; });
-  const r = Math.round((b.base * 1e4 * WKF[w] * m * (0.88 + 0.24 * noise(i + 1, d))) / 100) * 100, k = Math.round((r / (b.roas / 100)) * (0.93 + 0.14 * noise(i + 7, d)) / 10) * 10;
+  const z = b.calm ? 0.03 : 0.24, r = Math.round((b.base * 1e4 * WKF[w] * m * (1 - z / 2 + z * noise(i + 1, d))) / 100) * 100, k = Math.round((r / (b.roas / 100)) * (0.93 + 0.14 * noise(i + 7, d)) / 10) * 10;
   const c = Math.round(k / (b.cpc || 420)), v = Math.max(r ? 1 : 0, Math.round(r / (b.aov || 38000)));
   return [c * 38, c, k, v, r];
 }
-/* 광고 자리마다 앞 7일과 최근 7일(지어낸 것). 광고주의 매출을 몫대로 나누고, 늘고 준 금액은 첫 자리가 70%, 둘째가 30%를 가져간다
+/* 광고 자리마다 앞 7일과 최근 7일(지어낸 것). 광고주의 매출을 몫대로 나누고, 늘고 준 금액은 첫 자리가 70%, 둘째가 30%를 가져간다(w로 바꿀 수 있다: 한 자리에서만 일이 난 곳은 [1, 0])
+   매출은 만 원으로 맞춘다: 화면에 보이는 앞뒤 금액의 차가 광고주의 7일 금액, 글의 금액과 1만 원도 어긋나지 않게
    why: 무엇이 달라졌는지. imp 덜 나감(노출과 클릭이 같이 줆), ctr 덜 누름, cvr 누르고 덜 삼. 화면은 이 숫자를 나눠 "어디서 왜"를 계산한다(src/wall/auto.js) */
 function spots(b, all) {
   if (!b.spots) return [];
   const sum = (a, k) => a.reduce((t, x) => t + (x ? x[k] : 0), 0), P = [0, 1, 2, 3, 4].map((k) => sum(all.slice(14, 21), k)), A4 = sum(all.slice(21), 4), d = A4 - P[4];
-  return b.spots.a.map(([t, n, sh], j) => { const r0 = P[4] * sh, r1 = Math.max(0, r0 + d * (j === 0 ? 0.7 : j === 1 ? 0.3 : 0)), q = r0 ? r1 / r0 : 1, w = b.spots.why, i0 = P[0] * sh, c0 = P[1] * sh, k0 = P[2] * sh, v0 = Math.max(1, P[3] * sh);
+  const W = b.spots.w || [0.7, 0.3], man = (x) => Math.round(x / 1e4) * 1e4;
+  return b.spots.a.map(([t, n, sh], j) => { const r0 = man(P[4] * sh), r1 = Math.max(0, r0 + man(d * (W[j] || 0))), q = r0 ? r1 / r0 : 1, w = b.spots.why, i0 = P[0] * sh, c0 = P[1] * sh, k0 = P[2] * sh, v0 = Math.max(1, P[3] * sh);
     return { t, n, s: 'log', a: [i0, w === 'imp' ? i0 * q : i0, c0, w === 'cvr' ? c0 : c0 * q, k0, w === 'cvr' ? k0 : k0 * q, v0, v0 * q, r0, r1].map(Math.round) }; });
+}
+/* Claude 글의 빈칸을 채운다: {g0} {g1} 그 광고 자리의 7일 매출이 늘고 준 금액(화면의 "가장 많이 준 자리"와 같은 숫자), {n} 그 일이 며칠째인지
+   자리 숫자가 없으면(자료가 끊긴 날) 금액을 비운다. 고치는 일이 끝나 매출이 돌아온 곳의 글은 뺀다(진짜라면 다음 날 새 글이 온다) */
+function fill(S, brands) {
+  const out = {}, today = iso(S.now);
+  Object.entries(S.notes || {}).forEach(([n, note]) => {
+    const b = S.shop.find((x) => x.name === n), w = brands.find((x) => x.name === n), m = b && (b.mods || [])[0]; if (!b || !w || (m && (b.mods || []).every((x) => x.to))) return;
+    const g = (j) => (w.g[j] ? dwon(w.g[j].a[9] - w.g[j].a[8]) : ''), days = m ? Math.max(1, dayNo(today) - dayNo(m.from)) : 0;
+    out[n] = JSON.parse(JSON.stringify(note).replace(/\{g(\d)\}/g, (_, j) => g(+j)).replace(/\{n\}/g, String(days)));
+  });
+  return out;
 }
 /* 관제 화면 자료 모양(wall_today). day까지 14일과 4주 */
 export function wallOf(S) {
@@ -37,7 +52,7 @@ export function wallOf(S) {
     return { name: b.name, own: b.own || undefined, goal: b.goal || undefined, day: all.slice(14), wk, ly: null, g: b.cut ? [] : spots(b, all), k: [] };
   });
   const at = new Date(`${add(day, 1)}T06:40:00`).toISOString();   // 매출 자료는 그 날의 다음 날 새벽에 들어온다
-  return { at, data: { v: 1, day, brands, none: S.none, fresh: { kw: day } }, live: { at: S.now.toISOString(), off: S.off || [] }, notes: S.notes || {}, notes_at: at };
+  return { at, data: { v: 1, day, brands, none: S.none, fresh: { kw: day } }, live: { at: S.now.toISOString(), off: S.off || [] }, notes: fill(S, brands), notes_at: at };
 }
 
 export function makeServer(S) {
