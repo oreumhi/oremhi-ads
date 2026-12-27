@@ -1,0 +1,250 @@
+/* 승인하기 화면. 그림의 줄 높이(tree.js)와 함께 바꿀 것. 사이트의 다른 화면에 번지지 않게 모두 .fb 안에서만 */
+.fb{position:relative;color:#e4e7ed;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;word-break:keep-all}
+.fb *{box-sizing:border-box}.fb [hidden]{display:none!important}.fb button,.fb input,.fb textarea,.fb select{font-family:inherit}.fb :focus-visible{outline:3px solid #5b8def;outline-offset:2px}
+.fb h2{margin:0;font-size:20px}.fb .form select,.fb .form textarea{width:100%;background:#131620;border:1px solid #333a52;border-radius:9px;color:#e4e7ed;font-size:16px;min-height:46px;padding:0 12px}.fb .form textarea{padding:11px 12px;line-height:1.5;resize:vertical}
+.fb .dimp{color:#a3aac0;font-size:13.5px;margin:8px 0 0}
+.fb .chip{border:1px solid #3a4156;background:transparent;color:#c4cadb;border-radius:999px;min-height:44px;padding:0 15px;font-size:14px;cursor:pointer}
+.fb .chip[aria-pressed=true]{border-color:#5b8def;background:#5b8def2a;color:#fff}
+.fb .bt{border:0;border-radius:10px;background:#232838;color:#e4e7ed;font-weight:700;font-size:15px;min-height:46px;padding:0 20px;cursor:pointer}
+.fb .bt.ok{background:#3dd9a0;color:#06281c}
+.fb .bt.go{background:transparent;box-shadow:inset 0 0 0 2px #3dd9a0;color:#3dd9a0;margin-left:auto}
+.fb .bt:disabled{opacity:.4;cursor:default}
+.fb .lnk{border:0;background:transparent;color:#8fb2ff;font-size:14px;min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.fb .br{background:#232838;border-radius:6px;padding:3px 10px;color:#fff;font-weight:600}
+.fb .big{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin-top:8px}
+.fb .ck{flex:1.35 1 400px;min-width:0;background:#1a1e2c;border-radius:12px;padding:14px 16px}
+.fb .ck h4{margin:0 0 8px;font-size:15px}
+.fb .ck.wide{flex:1 1 100%}
+.fb .cr{display:flex;align-items:center;gap:10px;margin-top:6px}
+.fb .cr b{flex:none;width:74px;font-size:14.5px;white-space:nowrap}
+.fb .cr input{flex:1;min-width:0;background:#131620;border:1px solid #333a52;border-radius:8px;color:#e4e7ed;font-size:14.5px;min-height:42px;padding:0 11px}
+.fb .cr em{flex:none;font-style:normal;font-size:12.5px;color:#f5a445}
+.fb i.m{flex:none;display:block;width:9px;height:9px;border-radius:50%;background:#a3aac0;margin:0 5px}
+.fb i.m.week{width:13px;height:13px;border-radius:3px;background:#7ab0ff;transform:rotate(45deg);margin:0 3px}
+.fb i.m.month{width:17px;height:17px;background:#3dd9a0;margin:0 1px}
+.fb i.m.etc{width:13px;height:13px;border-radius:3px;margin:0 3px}
+.fb .need{display:flex;flex-wrap:wrap;gap:8px}
+.fb .need span{border:1px dashed #4a5270;border-radius:8px;padding:8px 13px;font-size:14.5px}
+.fb .fl2{margin-top:14px}
+.fb .fl2>b,.fb .fl2 label>b,.fb .fl2>div>b{display:block;font-size:14.5px;margin-bottom:6px}
+.fb .fl2.h{display:flex;gap:16px;flex-wrap:wrap}
+.fb .fl2.h>*{flex:1 1 170px;min-width:0}
+.fb .seg{display:flex;gap:6px}
+.fb .seg.wrap{flex-wrap:wrap}
+.fb .seg button{flex:1 1 auto;min-height:46px;border:1px solid #3a4156;background:#131620;color:#c4cadb;border-radius:9px;font-size:14.5px;padding:0 10px;cursor:pointer}
+.fb .seg button[aria-pressed=true]{border-color:#3dd9a0;background:#3dd9a024;color:#fff;font-weight:700}
+.fb .tp{display:flex;align-items:center;gap:16px;width:100%;height:46px;margin:0 0 4px;border:0;border-radius:12px;background:#e5484d;color:#fff;padding:0 18px;font-size:17px;text-align:left;cursor:pointer;overflow:hidden}
+.fb .tp .c1{font-size:21px;white-space:nowrap;letter-spacing:-.02em}
+.fb .tp .c2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb .tp.ok{background:#0f3a2c;box-shadow:inset 0 0 0 2px #3dd9a0}
+.fb .lg{display:flex;align-items:center;gap:20px;height:44px;margin:0 0 4px;font-size:15px;color:#c4cadb}
+.fb .lg>span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.fb .lg b{color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
+.fb .lg span i{width:20px;height:13px;border-radius:999px;border:2.5px solid #6b7490}
+.fb .lg em{font-style:normal;font-size:14px;color:#a3aac0;margin-right:auto;white-space:nowrap}
+.fb .lg .k-ask i{border-color:#f5a445}
+.fb .lg .k-work i{border-color:#e4e7ed;background:#e4e7ed}
+.fb .lg .k-watch i{border-color:#7ab0ff;background:#7ab0ff}
+.fb .lg .k-good i{border-color:#3dd9a0;background:#3dd9a0}
+.fb .lg .k-hold i{border-style:dashed;border-color:#8b93ad}
+.fb .lg .k-off i{border-style:dotted}
+.fb .lg .bt.go{margin:0;min-height:40px;font-size:14px;padding:0 16px;white-space:nowrap}
+.fb .ts{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#fff;font-weight:600;min-width:0}
+.fb .lg .chip{white-space:nowrap;min-height:40px}
+.fb .tr{position:relative;margin:0 auto}
+.fb .tr svg{position:absolute;left:0;top:0;display:block}
+.fb .gl,.fb .st,.fb .nd{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:999px;line-height:1.2;padding:0 .5em;margin:0;color:#fff;letter-spacing:-.02em;font-size:1em}
+.fb .gl{background:#0f3a2c;border:2.5px solid #3dd9a0}
+.fb .gl b{font-size:1.2em}
+.fb .gl small{font-size:.86em;color:#c9ecdf}
+.fb .st{background:#232838;border:2.5px solid #a3aac0}
+.fb .st b{font-size:1.06em;white-space:nowrap}
+.fb .st small{font-size:.9em;color:#c4cadb;white-space:nowrap}
+.fb .nd{background:#131620;border:2.5px solid #f5a445;cursor:pointer}
+.fb .nd b,.fb .gl b,.fb .st b{width:100%}
+.fb .nd b{font-size:1em;font-weight:700}
+.fb .nd.sh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb .gl small,.fb .st small,.fb .nd small{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb .nd b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.fb .nd small{font-size:.88em;color:#c4cadb;white-space:nowrap}
+.fb .nd:hover{background:#1f2433}
+.fb .nd.big{background:#8a5410;border:3px solid #ffc36b}
+.fb .nd.big.red{background:#a8262c;border-color:#ff8a8a}
+.fb .nd.big,.fb .nd.big small{color:#fff}
+.fb .nd.big b{font-size:1.1em;font-weight:800}
+.fb .nd.big small{color:#fff;font-size:.95em;font-weight:600}
+.fb .no2{position:absolute;left:-.1em;top:-.75em;font-style:normal;font-weight:800;font-size:1em;background:#fff;color:#a8262c;border-radius:999px;min-width:1.5em;height:1.5em;line-height:1.5em}
+.fb .n-work{border-color:#e4e7ed;background:#e4e7ed;color:#10131c}
+.fb .n-watch{border-color:#7ab0ff;background:#7ab0ff;color:#10131c}
+.fb .n-good{border-color:#3dd9a0;background:#3dd9a0;color:#10131c}
+.fb .n-end{border-color:#a3aac0;background:#a3aac0;color:#10131c}
+.fb .n-no{border-color:#f58a8a;background:#f58a8a;color:#10131c}
+.fb .n-work small,.fb .n-watch small,.fb .n-good small,.fb .n-end small,.fb .n-no small{color:#10131c}
+.fb .n-work:hover,.fb .n-watch:hover,.fb .n-good:hover,.fb .n-end:hover,.fb .n-no:hover{filter:brightness(1.08);background-color:inherit}
+.fb .n-work:hover{background:#e4e7ed}
+.fb .n-watch:hover{background:#7ab0ff}
+.fb .n-good:hover{background:#3dd9a0}
+.fb .n-end:hover{background:#a3aac0}
+.fb .n-no:hover{background:#f58a8a}
+.fb .n-hold{border-style:dashed;border-color:#8b93ad;color:#c4cadb}
+.fb .n-off{border-style:dotted;border-color:#6b7490;color:#a3aac0}
+.fb .n-off b{text-decoration:line-through}
+.fb .gh,.fb .dq{border-style:dashed;border-color:#3dd9a0;color:#c9ecdf;background:transparent}
+.fb .gh small,.fb .dq small{color:#3dd9a0}
+.fb .nx{box-shadow:0 0 0 5px #ffffff59}
+.fb .nd.on{box-shadow:0 0 0 5px #fff}
+.fb .rl{position:absolute;font-size:.9em;color:#3dd9a0;white-space:nowrap}
+.fb .ds{display:flex;gap:4px;align-items:center;margin-top:4px}
+.fb .ds i{width:9px;height:9px;border-radius:50%;border:2px solid #f5a445}
+.fb .ds .r{width:13px;height:13px;background:#ff6b6b;border-color:#ff6b6b}
+.fb .ds .o{width:13px;height:13px;background:#f5a445}
+.fb .ds .d-work{border-color:#e4e7ed;background:#e4e7ed}
+.fb .ds .d-work.r{background:#ff6b6b;border-color:#ff6b6b}
+.fb .ds .d-watch{border-color:#7ab0ff;background:#7ab0ff}
+.fb .ds .d-good{border-color:#3dd9a0;background:#3dd9a0}
+.fb .ds .d-end{border-color:#a3aac0;background:#a3aac0}
+.fb .ds .d-no{border-color:#f58a8a;background:#f58a8a}
+.fb .ds .d-hold,.fb .ds .d-off{border-color:#6b7490}
+.fb .pn{position:fixed;z-index:16;top:14px;width:460px;max-height:calc(100dvh - 28px);overflow-y:auto;background:#131620;border:1px solid #6b7490;border-radius:16px;padding:14px 18px 16px;display:flex;flex-direction:column;gap:9px;box-shadow:0 14px 50px #000c}
+.fb .pn.rt{right:18px}
+.fb .pn.lf{left:var(--l,18px)}
+.fb .pn header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;color:#a3aac0;font-size:14px;padding-right:40px;min-height:30px}
+.fb .pn .cx{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:transparent;color:#c4cadb;font-size:18px;cursor:pointer}
+.fb .pn h3{margin:0;font-size:22px;line-height:1.25;outline:0}
+.fb .pn .big{margin:0;font-size:32px}
+.fb .pn .wh small{color:#a3aac0;font-size:13.5px}
+.fb .wy{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#c4cadb}
+.fb .pn .to{margin:8px 0 0;font-size:16.5px}
+.fb .pn .ck{flex:none;padding:8px 14px 12px}
+.fb .pn .cr textarea{flex:1;min-width:0;background:#0c0e14;border:1px solid #4a5270;border-radius:8px;color:#e4e7ed;font-size:14.5px;line-height:1.35;padding:5px 9px;resize:none}
+.fb .pn .ck h4{margin:0;font-size:15px;display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.fb .pn .ck .lnk{min-height:34px}
+.fb .pn .cr{align-items:flex-start;margin-top:5px;line-height:1.4}
+.fb .pn .cr i.m{margin-top:4px}
+.fb .pn .cr b{width:76px}
+.fb .pn .cr span{flex:1;min-width:0;font-size:14.5px}
+.fb .pn .cr em{font-size:12.5px}
+.fb .pn footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.fb .pn .bt{flex:1 1 0;padding:0 10px}
+.fb .pn .bt.ok{flex:2 1 0}
+.fb .pn .why2{flex:1 1 100%}
+.fb .tp em{margin-left:auto;font-style:normal;font-size:13.5px;font-weight:500;opacity:.92;white-space:nowrap}
+.fb .vs{display:flex;align-items:center;gap:16px;height:44px;margin-bottom:4px}
+.fb .vs .lg{margin:0 auto 0 0;gap:11px;font-size:13.5px;min-width:0;overflow:hidden}
+.fb .vb{display:flex;gap:4px;flex:none}
+.fb .vb button{border:1.5px solid #3a4156;background:transparent;color:#c4cadb;border-radius:999px;min-height:40px;padding:0 14px;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.fb .vb button b{color:#fff}
+.fb .vb button[aria-pressed=true]{background:#e4e7ed;border-color:#e4e7ed;color:#10131c;font-weight:700}
+.fb .vb button[aria-pressed=true] b{color:#10131c}
+.fb .vs .bt.go{margin:0;min-height:40px;font-size:14px;padding:0 14px;white-space:nowrap}
+.fb .vs .chip{min-height:40px;white-space:nowrap}
+.fb .lg .k-todo i{border-style:dashed;border-color:#a3aac0}
+.fb .lp{height:auto!important;flex-wrap:wrap;margin-top:14px;gap:8px 14px!important}
+.fb .bar{display:flex;gap:3px;width:100%;height:36px;margin:0 0 8px;padding:0;border:0;background:transparent;cursor:pointer;font-size:14.5px}
+.fb .bar span{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap;color:#10131c;font-weight:600;overflow:hidden}
+.fb .bar span:first-child{border-radius:10px 0 0 10px}
+.fb .bar span:last-child{border-radius:0 10px 10px 0}
+.fb .s-red{background:#ff6b6b}
+.fb .s-amb{background:#f5a445}
+.fb .s-new{background:#b79cff}
+.fb .s-ok{background:#3dd9a0}
+.fb .bar .s-none{background:#0c0e14;color:#c4cadb;box-shadow:inset 0 0 0 2px #6b7490}
+.fb .og{position:absolute;right:-.1em;top:-.85em;font-style:normal;font-weight:700;font-size:.82em;border-radius:999px;padding:.15em .6em;line-height:1.35;color:#10131c}
+.fb .o-boss{background:#b79cff}
+.fb .o-staff{background:#ff9ecb}
+.fb .o-client{background:#3dd9a0}
+.fb .stf{background:#ff9ecb;color:#10131c;border-radius:6px;padding:2px 8px;font-weight:700}
+.fb .n-todo{border-style:dashed;border-color:#a3aac0;color:#c4cadb}
+.fb .bd{margin-top:34px;border-top:1px solid #282d40;padding-top:18px}
+.fb .bd h2,.fb .tk h2{margin:0;font-size:20px}
+.fb .bg{margin-top:14px}
+.fb .bg h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15.5px;min-height:28px}
+.fb .bg h3 i{width:12px;height:12px;border-radius:50%}
+.fb .g-red h3 i{background:#ff6b6b}
+.fb .g-amb h3 i{background:#f5a445}
+.fb .g-new h3 i{background:#b79cff}
+.fb .g-ok h3 i{background:#3dd9a0}
+.fb .g-none h3 i{border:2px dashed #a3aac0}
+.fb .tbs{display:flex;flex-wrap:wrap;gap:8px}
+.fb .tb{flex:none;width:calc(14.28% - 7px);position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:62px;text-align:left;border:1.5px solid #3a4156;border-radius:12px;background:#131620;color:#fff;padding:8px 12px;cursor:pointer;line-height:1.3;min-width:0}
+.fb .tb b{font-size:15.5px}
+.fb .tb small{font-size:13px;color:#c4cadb;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb .tb em{position:absolute;right:8px;top:8px;font-style:normal;font-size:12.5px;font-weight:700;color:#10131c;background:#ffd0d0;border-radius:6px;padding:1px 7px}
+.fb .tb .ds{position:absolute;right:10px;top:10px;margin:0;gap:3px}
+.fb .t-red{border-color:#ff6b6b;background:#2c171c}
+.fb .t-amb{border-color:#f5a445}
+.fb .t-new{border-color:#b79cff}
+.fb .t-none{border-style:dashed;border-color:#6b7490;color:#c4cadb}
+.fb .tb:hover{filter:brightness(1.2)}
+.fb .nm2{margin:0;color:#c4cadb;font-size:14.5px;line-height:1.6}
+.fb .nm2.mt{margin:16px 0 12px;color:#a3aac0}
+.fb .tk{padding-top:4px}
+.fb .th{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.fb .tkr{display:flex;align-items:center;gap:20px;width:100%;margin-top:8px;border:1px solid #333a52;border-radius:14px;background:#131620;color:#fff;padding:12px 16px;text-align:left;cursor:pointer}
+.fb .tkr:hover{background:#1f2433}
+.fb .tw{flex:0 1 340px;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.fb .tw b{font-size:17px}
+.fb .tw small{font-size:13.5px;color:#a3aac0}
+.fb .tp4{flex:1;display:flex;position:relative}
+.fb .tp4 i{flex:1;position:relative;font-style:normal;text-align:center;font-size:14px;color:#a3aac0;padding-top:24px}
+.fb .tp4 i:before{content:"";position:absolute;left:50%;top:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:2.5px solid #6b7490;background:#131620;z-index:1}
+.fb .tp4 i:after{content:"";position:absolute;left:-50%;width:100%;top:10px;height:3px;background:#3a4156}
+.fb .tp4 i:first-child:after{display:none}
+.fb .tp4 .p:before{background:#3dd9a0;border-color:#3dd9a0}
+.fb .tp4 .p:after,.fb .tp4 .c:after{background:#3dd9a0}
+.fb .tp4 .c{color:#fff;font-weight:700}
+.fb .tp4 .c:before{border-color:#f5a445;background:#f5a445;box-shadow:0 0 0 4px #f5a44540}
+.fb .tp4 .c-work:before{border-color:#e4e7ed;background:#e4e7ed;box-shadow:0 0 0 4px #ffffff30}
+.fb .tp4 .c-good:before,.fb .tp4 .c-end:before,.fb .tp4 .c-no:before{border-color:#3dd9a0;background:#3dd9a0;box-shadow:none}
+.fb .tp4 .c-late:before{border-color:#ff6b6b;background:#ff6b6b;box-shadow:0 0 0 4px #ff6b6b40}
+.fb .qt{margin:0 0 6px;font-size:16px;color:#fff}
+.fb .nt{margin:0 0 8px;background:#3a2a10;color:#ffd08a;border-radius:8px;padding:7px 11px;font-size:14.5px}
+.fb .rgs{margin:14px 0 16px;max-width:640px}
+.fb .ip{width:100%;background:#131620;border:1px solid #333a52;border-radius:9px;color:#e4e7ed;font-size:16px;min-height:46px;padding:0 12px}
+.fb .top{display:flex;gap:6px;margin-bottom:8px;align-items:center}.fb .top button{border:0;background:transparent;color:#a3aac0;font-size:16px;font-weight:700;min-height:44px;padding:0 12px;cursor:pointer}.fb .top button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px 0 #3dd9a0}.fb .top em{margin-left:auto;font-style:normal;font-size:13px;color:#a3aac0}
+.fb .pre{margin:0 0 8px;border-radius:10px;background:#3a2a10;color:#ffd08a;padding:9px 14px;font-size:14.5px}.fb .bad{margin:0;border-radius:8px;background:#3a1518;color:#ffb3b3;padding:8px 12px;font-size:14.5px}.fb .good{margin:0;border-radius:8px;background:#0f3a2c;color:#c9ecdf;padding:8px 12px;font-size:14.5px}
+.fb .ap{border-radius:12px;background:#0c0e14;border:1px solid #333a52;padding:4px 14px}.fb .ap div{padding:9px 0;border-top:1px solid #282d40}.fb .ap div:first-child{border:0}.fb .ap small{display:block;font-size:13px;color:#a3aac0;overflow-wrap:anywhere}.fb .ap b{font-size:19px;color:#fff}.fb .ap b i{font-style:normal;color:#a3aac0;font-weight:500}.fb .ap b em{font-style:normal;color:#3dd9a0}.fb .ap .x{color:#f58a8a;font-size:13.5px}
+.fb .own{display:flex;flex-wrap:wrap;gap:6px}.fb .own button{border:1px solid #3a4156;background:#131620;color:#c4cadb;border-radius:9px;min-height:44px;padding:0 14px;font-size:14.5px;cursor:pointer}.fb .own button[aria-pressed=true]{border-color:#3dd9a0;background:#3dd9a024;color:#fff;font-weight:700}
+.fb details{border-top:1px solid #282d40;padding-top:4px}.fb summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#8fb2ff;font-size:14.5px}.fb .more{font-size:14px;line-height:1.55;display:grid;gap:8px;overflow-wrap:anywhere}.fb .more p{margin:0;white-space:pre-wrap}.fb .more b{color:#a3aac0;font-weight:600;margin-right:8px}
+.fb .bars{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:6px}.fb .bars i{flex:1;background:#3a4156;border-radius:3px 3px 0 0;min-height:2px}.fb .bars i:last-child{background:#5b8def}.fb .bk2{font-size:13px;color:#a3aac0}
+.fb .pp{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.fb .pp div{flex:1 1 180px;border:1px solid #333a52;border-radius:12px;background:#131620;padding:10px 14px}.fb .pp b{font-size:15.5px;margin-right:8px}.fb .pp span{font-size:14px;color:#c4cadb}.fb .pp .no{font-weight:700}
+.fb .my{display:grid;gap:12px;margin-top:10px}.fb .my article{border:1px solid #333a52;border-radius:14px;background:#131620;padding:16px;display:grid;gap:10px}.fb .my h3{margin:0;font-size:19px;line-height:1.35}.fb .my footer{display:flex;gap:8px;flex-wrap:wrap}.fb .my header{display:flex;flex-wrap:wrap;gap:4px 12px;color:#a3aac0;font-size:14px;align-items:center}
+.fb .regi{max-width:680px;border:1px solid #282d40;border-radius:14px;background:#131620;padding:18px}
+/* 좁은 화면(폭 820 아래). ph는 board.js가 붙임 */
+.fb.ph .bt.go{margin-left:0;width:100%}
+.fb.ph .cr{flex-wrap:wrap}
+.fb.ph .cr input{flex:1 1 100%;order:3}
+.fb.ph .cr b{flex:1}
+.fb.ph .seg{flex-wrap:wrap}
+.fb.ph .tp{height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 14px;font-size:14.5px}
+.fb.ph .tp .c1{font-size:17px}
+.fb.ph .tp .c2{max-width:100%}
+.fb.ph .tp .c2>span{display:none}
+.fb.ph .lg{height:36px;gap:9px;font-size:13.5px}
+.fb.ph .lg b{font-size:16px}
+.fb.ph .lg span i{width:16px;height:11px}
+.fb.ph .lg .chip{margin-left:auto;min-height:36px;padding:0 12px;font-size:13px}
+.fb.ph .ac{height:44px;margin-bottom:4px;display:flex;align-items:center}
+.fb.ph .ac .bt.go{margin:0;width:100%;min-height:40px;font-size:14.5px;padding:0 8px}
+.fb.ph .ac .ts{font-size:14px;width:100%;overflow:hidden}
+.fb.ph .ac .ts .lnk{margin-left:auto}
+.fb.ph .dimb{position:fixed;inset:0;z-index:21;background:#000a}
+.fb.ph .pn,.fb.ph .pn.lf,.fb.ph .pn.rt{z-index:22;left:0;right:0;top:auto;bottom:0;width:auto;max-height:calc(100dvh - 20px);border-radius:18px 18px 0 0;padding:10px 14px 14px;gap:8px}
+.fb.ph .pn h3{font-size:20px}
+.fb.ph .pn .big{font-size:27px}
+.fb.ph .pn .cr{flex-wrap:nowrap}
+.fb.ph .pn .cr b{flex:none}
+.fb.ph .vs{height:42px;gap:0}
+.fb.ph .vb{flex:1;gap:3px}
+.fb.ph .vb button{flex:1 1 auto;padding:0 5px;font-size:13px;min-height:42px;letter-spacing:-.03em}
+.fb.ph .bar{height:34px;font-size:12.5px}
+.fb.ph .tb{width:calc(50% - 4px);min-height:54px;padding:6px 10px}
+.fb.ph .tb em{right:6px;top:6px;font-size:11.5px;padding:0 5px}
+.fb.ph .tb .ds{right:8px;top:9px;gap:2px}
+.fb.ph .tb .ds i{width:7px;height:7px}
+.fb.ph .tb .ds .r,.fb.ph .tb .ds .o{width:9px;height:9px}
+.fb.ph .tkr{flex-direction:column;align-items:stretch;gap:12px;padding:12px}
+.fb.ph .tw{flex:none}
+.fb.ph .rgs button{flex:1 1 45%}
+.fb.ph .lp .chip{margin-left:0}
+.fb.ph .tkr{align-items:stretch}.fb.ph .top button{flex:1;padding:0 6px;font-size:15px}.fb.ph .top em{display:none}.fb.ph .pn footer .bt{min-height:48px}

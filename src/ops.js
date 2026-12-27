@@ -19,3 +19,7 @@ export const wallLive = () => call('wall_live');
 export const workList = () => call('work_list');
 export const cardApprove = (id, approval, reason) => call('card_approve', { p_id: id, p_approval: approval, p_reason: reason || null });
 export const cardStatus = (id, status, memo) => call('card_status', { p_id: id, p_status: status, p_memo: memo || null });
+// 승인하기 화면(src/flow). 이름은 정해진 것만 부른다
+const FLOW = ['flow_approve', 'flow_hold', 'flow_reject', 'flow_undo', 'flow_revert_view', 'flow_revert', 'flow_resume', 'flow_assign', 'flow_add'];
+export const flowList = () => call('flow_list');
+export const flowCall = (name, args) => (FLOW.includes(name) ? call(name, args) : Promise.reject(new Error('없는 기능이에요')));

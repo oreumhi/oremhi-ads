@@ -1,0 +1,13 @@
+// ============================================
+// 승인하기 — 그림에서 누르고, 승인하면 다음 일이 이어진다. 화면은 src/flow/board.js
+// ============================================
+import React, { useEffect, useRef } from 'react';
+import '../flow/board.css';
+import { startBoard } from '../flow/board.js';
+import { flowList, flowCall, cardStatus, wallToday } from '../ops';
+
+export default function Flow() {
+  const host = useRef(null);
+  useEffect(() => { const b = startBoard(host.current, { list: flowList, call: flowCall, status: cardStatus, wall: wallToday }); return () => b.stop(); }, []);
+  return <div ref={host} />;
+}
