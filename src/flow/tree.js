@@ -8,7 +8,7 @@
 import { esc, md, mdw, wk, gap, won, dwon, way, gainOf, BANDS, band } from './model.js';
 
 export const SRC = { boss: ['지시', '시키신 일'], staff: ['직원', '직원 제안'], client: ['광고주', '광고주 요청'], move: ['', '새 광고주'], claude: ['', 'Claude 제안'] };
-const CAP = 3;                                                             // 한 칸에 먼저 보이는 할 일 수
+const CAP = 3, CAPA = 5;                                                   // 한 칸에 먼저 보이는 할 일 수. 정하실 것은 5건까지(정할 일을 "더 보기" 뒤에 숨기지 않으려고)
 const part = (n) => { const s = won(n), i = s.search(/만? ?원$/); return `${s.slice(0, i)}<small>${s.slice(i)}</small>`; };   // 숫자는 크게, 단위는 작게
 const bi = (c) => BANDS.findIndex((b) => b[0] === band(c));
 
@@ -112,7 +112,7 @@ export function tree(P) {
     if (!deep.some((d) => d >= b)) h += `<div class="hint" style="grid-row:${b + 2};grid-column:2 / ${n + 2}">${HINT[k]}</div>`;   // 아무 줄기도 지나지 않는 빈 띠: 무엇이 올 자리인지
     cols.forEach((o, ci) => {
       const last = deep[ci], a = o.r.filter((r) => vis(r) && band(r.c) === k); if (b > last) return;
-      const open = P.wide[o.n] && a.length > CAP, show = P.wide[o.n] ? a : a.slice(0, CAP), more = a.length - show.length, btn = more || open;
+      const cap = k === 'ask' ? CAPA : CAP, open = P.wide[o.n] && a.length > cap, show = P.wide[o.n] ? a : a.slice(0, cap), more = a.length - show.length, btn = more || open;
       h += `<div class="ce${b === last ? ' last' : ''}" style="grid-row:${b + 2};grid-column:${ci + o0 + 2}">${show.map((r) => `<div class="nw">${node(P, r, o.own)}</div>`).join('')}${btn ? fold(o, more, open) : ''}${b < last ? '<i class="fill"></i>' : ''}</div>`;
     });
   });
@@ -122,7 +122,7 @@ export function tree(P) {
 /* 휴대폰: 같은 나무를 세로로. 줄기 하나에 광고주가 달리고, 광고주마다 할 일이 달린다. 단계는 색과 위의 숫자 네 개로 */
 function phone(P, work, goal, by, add, L, vis) {
   const cnt = `<div class="cnt" role="group" aria-label="단계마다 몇 건인지">${BANDS.map(([k, name]) => `<button type="button" class="b-${k}" aria-pressed="${pressed(P, 'band', k)}" data-pick="band:${k}"><b>${by(k).filter((r) => !r.c.dec).length}</b>${name}</button>`).join('')}</div>`;
-  const rows = work.map((o) => { const a = o.r.filter(vis).sort((x, y) => bi(x.c) - bi(y.c) || x.i - y.i), open = P.wide[o.n] && a.length > CAP, show = P.wide[o.n] ? a : a.slice(0, CAP), more = a.length - show.length;
+  const rows = work.map((o) => { const a = o.r.filter(vis).sort((x, y) => bi(x.c) - bi(y.c) || x.i - y.i), open = P.wide[o.n] && a.length > CAPA, show = P.wide[o.n] ? a : a.slice(0, CAPA), more = a.length - show.length;
     return `<div class="pc">${head(P, o)}<div class="pk">${show.map((r) => `<div class="nw">${node(P, r, o.own)}</div>`).join('')}${more || open ? fold(o, more, open) : ''}</div></div>`; }).join('');
   return `<section class="tp" aria-label="업무 나무">${cnt}${P.who.length ? `<div class="pps">${who(P)}</div>` : ''}${offBtn(P)}${goal}${work.some((o) => o.kind === 'data') ? '<p class="lg1">광고주 옆 숫자는 최근 7일 매출이 앞 7일보다 늘고 준 금액이에요</p>' : ''}<div class="pl">${rows}<div class="pc add">${add}</div></div>${legend(P, L)}</section>`;
 }
