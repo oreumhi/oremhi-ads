@@ -356,7 +356,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .nw>.n-stop::before,.fb .nw>.nd.late::before,.fb .nw>.nd.bad::before,.fb .nw>.nd.ur.red::before{border-color:#ff6b74;background:#ff6b74}
 /* 할 일 한 건: 무엇을(굵게) · 왜(한 문장) · 지금 어떤지(뜻이 있을 때만 색)
    테두리: 또렷한 흰색은 대표님 차례(정하실 것, 담당 없음, 멈춘 일). 그 밖의 굴러가는 일(진행 중, 지켜보는 중, 끝난 일)은 흐리게
-   급한 것: 빨강으로 칠하는 것은 화면에 하나, 맨 위 칸에 올라와 있는 급한 일(.fill)뿐이다. 나머지 급한 일(.ur)은 보통 바탕에 왼쪽 막대(빨강 또는 주황)와 번호, 글.
+   급한 것: 빨강으로 칠하는 것은 화면에 하나, 맨 위 칸에 올라와 있는 급한 일(.rf)뿐이다. 나머지 급한 일(.ur)은 보통 바탕에 왼쪽 막대(빨강 또는 주황)와 번호, 글.
             늦은 일(.late)과 나빠진 결과(.bad)도 왼쪽 막대다. 번호가 차례를 말하고, 색이 다른 차례를 말하지 않는다
    좋아진 결과: 테두리는 그대로 흐리고, 숫자 짝의 뒤 숫자와 줄기, 점이 초록이다 */
 .fb .nd{position:relative;width:100%;min-height:48px;display:flex;flex-direction:column;justify-content:center;text-align:left;margin:0;border:1px solid var(--edge);border-radius:12px;padding:8px 12px 9px;line-height:1.3;letter-spacing:-.02em;background:#2a2a2a no-repeat left/4px 100%;color:#fff;font-size:1em;font-weight:400;cursor:pointer;transition:opacity .2s,background-color .15s}
@@ -373,11 +373,11 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .n-ask,.fb .n-noone,.fb .n-stop{border-color:#f2f2f2}
 .fb .nd.ur,.fb .nd.late,.fb .nd.bad{padding-left:15px;border-left-color:#ff6b74;background-image:linear-gradient(#ff6b74,#ff6b74)}
 .fb .nd.ur:not(.red){border-left-color:#f5a445;background-image:linear-gradient(#f5a445,#f5a445)}
-.fb .nd.fill{border-color:#ff6b74;background:#c42632}
-.fb .nd.fill b{font-weight:800}
-.fb .nd.fill .y,.fb .nd.fill small,.fb .nd.fill small span{color:#fff}
-.fb .nd.fill small{font-weight:700}
-.fb .nd.fill:hover{background-color:#c42632;filter:brightness(1.12)}
+.fb .nd.rf{border-color:#ff6b74;background:#c42632}
+.fb .nd.rf b{font-weight:800}
+.fb .nd.rf .y,.fb .nd.rf small,.fb .nd.rf small span{color:#fff}
+.fb .nd.rf small{font-weight:700}
+.fb .nd.rf:hover{background-color:#c42632;filter:brightness(1.12)}
 .fb .n-work.wt small{color:#c4c4c4}
 .fb .n-watch,.fb .n-good,.fb .n-end,.fb .n-no{background-color:transparent}
 .fb .n-hold{border-style:dashed;border-color:#8a8a8a;background:transparent;color:#c4c4c4}
