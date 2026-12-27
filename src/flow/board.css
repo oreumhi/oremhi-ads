@@ -125,8 +125,8 @@
 /* 왼쪽 줄기와 가지: 아래 줄로 이어질 때만 그린다. 가지 위의 작은 글은 몇 번째 곳인지와 아래에 남은 곳 수 */
 .fb .ar{position:absolute;left:11px;right:calc(var(--side) + (100% - var(--lane) - var(--gut) - var(--side))/2 + var(--rw)/2 + 6px);top:50%;bottom:0;border-top:2px solid var(--line);border-left:2px solid var(--line);border-top-left-radius:14px}
 .fb .rw{position:relative;padding-left:var(--lane)}
-.fb .rw.more::before{content:'';position:absolute;left:11px;top:0;bottom:0;border-left:2px solid var(--line)}
-.fb .rw.end::before{content:'';position:absolute;left:11px;top:0;width:13px;height:30px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:10px}
+.fb .rw.go::before{content:'';position:absolute;left:11px;top:0;bottom:0;border-left:2px solid var(--line)}
+.fb .rw.fin::before{content:'';position:absolute;left:11px;top:0;width:13px;height:30px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:10px}
 .fb .bh{position:relative;height:52px}
 .fb .bar{position:absolute;left:calc(12px - var(--lane));top:22px;width:calc(100% + var(--lane) - 12px - var(--side));height:30px;overflow:visible}
 .fb .fan{display:block;width:calc(100% - var(--gut) - var(--side));height:30px;margin-left:var(--gut);overflow:visible}
@@ -158,15 +158,16 @@
 .fb .bn.b-ask{background:#f5a44517}
 .fb .bn.b-watch{background:#7ab0ff14}
 .fb .bn.b-end{background:#3dd9a014}
-.fb .blw{position:sticky;top:8px;z-index:1;align-self:start;padding:8px 4px 8px 12px;min-width:0}
+.fb .blw{position:relative;z-index:1;padding:8px 4px 8px 12px;min-width:0}
 .fb .blw.thin{padding-top:5px;padding-bottom:5px}
-.fb .bl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13.5px;color:#c4cadb;line-height:1.35}
+.fb .bl{position:sticky;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13.5px;color:#c4cadb;line-height:1.35}
+.fb .blw.thin .bl>span{display:none}
 .fb .bl h3{margin:0;font-size:15.5px;color:#fff;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
 .fb .bl h3 b{font-size:20px;font-variant-numeric:tabular-nums}
 .fb .bl.b-ask h3 b,.fb .bl.mini.b-ask{color:#f5a445}
 .fb .bl.b-watch h3 b,.fb .bl.mini.b-watch{color:#7ab0ff}
 .fb .bl.b-end h3 b,.fb .bl.mini.b-end{color:#3dd9a0}
-.fb .bl.mini{display:block;font-weight:700;color:#e4e7ed}
+.fb .bl.mini{display:block;width:max-content;font-weight:700;color:#e4e7ed}
 .fb .bl .no,.fb .bl .ok{font-weight:700}
 .fb .bl .ok{color:#3dd9a0}
 .fb .bl .lnk{min-height:30px;padding:0;font-size:13.5px}
@@ -191,7 +192,7 @@
 .fb .nd{position:relative;width:100%;min-height:48px;display:flex;flex-direction:column;justify-content:center;text-align:left;margin:0;border-radius:14px;padding:7px 11px 8px;line-height:1.3;letter-spacing:-.02em;background:#131620;border:2px solid #f5a445;color:#fff;font-size:1em;cursor:pointer;transition:opacity .2s}
 .fb .nd b{font-size:15px;font-weight:700;overflow-wrap:anywhere}
 .fb .nd .y{margin-top:2px;font-size:13px;font-weight:400;line-height:1.42;letter-spacing:-.01em;color:#aab1c6;overflow-wrap:anywhere}
-.fb .nd small{display:flex;flex-wrap:wrap;gap:0 8px;margin-top:3px;font-size:13px;font-weight:600;color:#c4cadb}
+.fb .nd small{display:flex;flex-wrap:wrap;gap:0 8px;margin-top:3px;font-size:13px;font-weight:500;color:#c4cadb}
 .fb .nd small span{overflow-wrap:anywhere}
 .fb .nd:hover{background:#1f2433}
 .fb .nd.big{background:#8a5410;border-color:#ffc36b}
@@ -216,8 +217,8 @@
 .fb .n-chk{border-style:dashed;border-color:#e0b46a;background:#2a2110}
 .fb .n-chk small{color:#ffd08a}
 .fb .nd:disabled{cursor:default}
-.fb .nd.gh{min-height:46px;align-items:center;text-align:center;padding:5px 4px;border-radius:20px;border-style:dashed;border-color:#3dd9a0;background:transparent;color:#c9ecdf}
-.fb .nd.gh b{font-size:14.5px}
+.fb .nd.gh{min-height:46px;align-items:center;text-align:center;padding:5px 2px;border-radius:20px;border-style:dashed;border-color:#3dd9a0;background:transparent;color:#c9ecdf}
+.fb .nd.gh b{font-size:14px;white-space:nowrap}
 .fb .nd.gh b i{font-style:normal}
 .fb .nd.gh small{justify-content:center;font-weight:400;color:#3dd9a0}
 .fb .nar .nd.gh b{font-size:13.5px;white-space:nowrap}
