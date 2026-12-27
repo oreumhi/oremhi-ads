@@ -1,7 +1,7 @@
 // ============================================
 // 시험판 화면. 진짜 화면 코드(src/flow)를 가짜 서버(server.js)에 붙인다
 //   주소: ?s=상황 (data.js의 SCENES) · &w=390 이면 그 폭의 틀 안에 띄운다(&h=900 으로 높이도) · &as=s1 이면 직원(김담당)이 보는 화면
-//   진짜 화면(Layout.jsx)처럼 왼쪽 200px은 메뉴 자리로 비우고 같은 여백을 둔다. 그래서 창 폭이 같으면 나무의 폭도 진짜와 같다
+//   진짜 화면(Layout.jsx)처럼 왼쪽 200px은 메뉴 자리로 비우고 같은 여백을 둔다. 그래서 창 폭이 같으면 나무의 폭도 진짜와 같다. 메뉴 자리의 색과 맨 위 로고도 진짜 화면 그대로다(회사 사이트에 맞춘 것은 나무 화면뿐)
 //   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다. 막대 높이만큼 본문 아래를 비워 진짜 화면의 맨 아래를 가리지 않는다. "시트에 한 줄 적기"는 구글 시트에 적은 것처럼 몇 초 뒤 새 일을 들여보낸다(상황 sheet)
 //   시험판은 시트 주소를 열지 않는다(지어낸 주소다). 대신 막대에 그렇게 적는다
 //   틀 안(&w=)에서는 틀이 창보다 커서 바깥 창이 스크롤되면 틀의 위나 아래가 가려진다. 가려진 높이를 화면에 알려 알림과 말풍선이 보이는 곳 안에 뜨게 한다(진짜 화면은 틀이 없어 늘 0이다)
@@ -34,7 +34,7 @@ function mount(host) {
 }
 
 /* 진짜 화면의 틀: 메뉴 자리와 본문 */
-const shell = (cls) => { root.className = cls; root.innerHTML = '<div class="menu" aria-hidden="true"><b>메뉴 자리</b><span>진짜 화면에서는 여기에 메뉴가 있어요</span></div><div class="main"><div></div></div>'; return root.querySelector('.main > div'); };
+const shell = (cls) => { root.className = cls; root.innerHTML = '<div class="menu" aria-hidden="true"><i class="lg"><img src="/logo.png" alt=""><small>오름히 운영시스템</small></i><b>메뉴 자리</b><span>진짜 화면에서는 여기에 메뉴가 있어요</span></div><div class="main"><div></div></div>'; return root.querySelector('.main > div'); };
 if (framed) window.demo = mount(shell('page in'));
 else {
   let demo;
