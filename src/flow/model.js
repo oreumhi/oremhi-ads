@@ -1,7 +1,8 @@
 // ============================================
 // 승인하기 화면의 자료. 화면(DOM)을 모른다
 //   숫자는 받은 자료에서만 만든다. 자료가 없으면 null로 두고, 화면은 "모름"이라고 쓴다
-//   adapt 카드 한 장 · join 시키신 일과 그 승인 카드를 한 줄기로 · rank 급한 순서 · clients 광고주 한 번씩 · total 전체 매출 · queue 대표가 볼 순서
+//   adapt 카드 한 장 · join 시키신 일과 그 승인 카드를 한 줄기로, 되돌리라고 시킨 일 잇기 · rank 급한 순서 · clients 광고주 한 번씩 · total 전체 매출 · queue 대표가 볼 순서
+//   match 모아 보기(그 일만 남겨 나무를 다시 그림)에 드는 일인지 · sets 어제오늘 승인하거나 시키신 일의 뒷소식
 // ============================================
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -57,12 +58,19 @@ export function adapt(c, today) {
     by: c.source === 'boss' || c.source === 'staff' || c.source === 'client' ? c.source : '', src: ['boss', 'staff', 'client', 'move'].includes(c.source) ? c.source : 'claude',
     from: v.from === 'sheet' ? 'sheet' : '', wait: !!v.ad && stage === 'work' && !c.apply && c.worker === 'Claude',   // from 구글 시트에서 온 일, wait 광고 값을 바꾸라고 시키신 일인데 아직 승인 카드가 안 올라옴(값 확인 중)
     lose: v.lose || 0, lt: v.lt || v.one || '', look: !!v.look, chk: open.filter((k) => k.on).map((k) => ({ n: k.days <= 1 ? 'day' : k.days < 25 ? 'week' : 'month', d: k.on, t: k.what })),
-    next: open.filter((k) => k.on).map((k) => k.on).sort()[0] || '', mid: last ? last.verdict : '', news: last && last.at ? iso(new Date(last.at)) : '', bad: !c.reverted_at && !!last && last.verdict === '나빠짐' };
+    next: open.filter((k) => k.on).map((k) => k.on).sort()[0] || '', mid: last ? last.verdict : '', news: last && last.at ? iso(new Date(last.at)) : '', bad: !c.reverted_at && !!last && last.verdict === '나빠짐',
+    apv: c.approved_at ? iso(new Date(c.approved_at)) : '', ord: ['boss', 'move'].includes(c.source),   // apv 승인하거나 시키신 날(기록에 있는 시각), ord 승인이 아니라 시키신 일
+    memo: (c.log || []).filter((l) => l.what === '상태' && l.memo && l.who === c.worker).map((l) => l.memo).pop() || '' };   // 맡은 사람이 적어 둔 말(늦는 까닭을 알 수 있는 것은 이것뿐이다)
 }
-/* 값을 바꾸라고 시키신 일(parent)과 그 값을 확인해 올린 승인 카드는 한 줄기다. 승인 카드 하나만 남기고, 누가 시켰는지와 시키신 말을 물려준다 */
+/* 나빠진 결과를 되돌리라고 시킬 때 붙이는 이름. 서버의 flow_add가 이어짐(parent)을 받지 않아서, 이 이름으로 "이미 시킴"을 알아본다 */
+export const redoName = (c) => `${c.t} 되돌리기`.slice(0, 80);
+/* 값을 바꾸라고 시키신 일(parent)과 그 값을 확인해 올린 승인 카드는 한 줄기다. 승인 카드 하나만 남기고, 누가 시켰는지와 시키신 말을 물려준다
+   나빠진 결과를 되돌리라고 시키신 일은 원래 일에 잇는다(redo): 원래 일은 "되돌리라고 시킴"이 되고 맨 위에서 내려간다. 서버가 이어짐을 주면 그것으로, 아니면 같은 광고주의 이름으로 찾는다 */
 export function join(A) {
-  const m = new Map(A.map((c) => [c.id, c]));
-  A.forEach((c) => { const p = c.raw.parent && m.get(c.raw.parent); if (p && (!p.kid || p.kid.id < c.id)) p.kid = c; });
+  const m = new Map(A.map((c) => [c.id, c])), later = (a, b) => !a || a.id < b.id;
+  A.forEach((c) => { const p = c.raw.parent && m.get(c.raw.parent); if (!p) return; if (c.raw.source === 'boss') { if (later(p.redo, c)) p.redo = c; } else if (later(p.kid, c)) p.kid = c; });
+  const said = A.filter((c) => c.src === 'boss' && c.dec !== '반려');
+  A.forEach((c) => { if (c.bad && !c.redo) c.redo = said.filter((o) => o.brand === c.brand && o.id > c.id && o.full === redoName(c)).pop() || null; if (c.redo) c.bad = false; });
   A.forEach((p) => { const c = p.kid; if (c) Object.assign(c, { up: p, src: p.src, from: p.from, ask: p.raw.asked_text || p.full, due: c.due || p.due }); });
   return A.filter((c) => !c.kid);
 }
@@ -80,7 +88,7 @@ function at(c) {
   if (c.stage === 'watch') return { k: 'watch', lv: 2, b: '지켜보는 중', s: c.next ? md(c.next) : '' };
   return c.stage === 'work' ? { k: 'work', lv: 1, b: '진행중', s: c.hold } : { k: 'ask', lv: 0, b: '승인 대기', s: '' };
 }
-/* 급한 정도(제안): 매출이 새는 것 > 멈춘 것 > 담당 없는 것 > 날짜 지난 것 > 오늘까지. 카드에 근거가 있는 값만 쓴다 */
+/* 급한 정도(제안): 매출이 새는 것 > 멈춘 것 > 담당 없는 것 > 날짜 지난 것 > 오늘까지. 카드에 근거가 있는 값만 쓴다. 걸린 돈과 기한이 둘 다 있으면 둘 다 말한다 */
 function urg(c, now) {
   const a = at(c), x = c.raw || {};
   if (c.stage === 'stop') return { p: 5e5, red: true, t: '멈췄어요' };
@@ -89,7 +97,8 @@ function urg(c, now) {
   if (a.lv > 1 || (!c.due && !c.lose)) return null;
   const d = !c.due ? -1 : gap(now.slice(0, 10), c.due), lose = a.lv ? 0 : c.lose || 0;
   if (!lose && d < 0) return null;
-  return { p: lose ? 1e6 + lose : d > 0 ? 1e4 + d : 1, red: !!lose || d > 0, t: lose ? `하루 −${lose}만 원` : d > 0 ? `${d}일 ${a.lv ? '늦음' : '지남'}` : '오늘까지' };
+  const when = d > 0 ? `${d}일 ${a.lv ? '늦음' : '지남'}` : d === 0 ? '오늘까지' : '';
+  return { p: lose ? 1e6 + lose : d > 0 ? 1e4 + d : 1, red: !!lose || d > 0, t: lose ? `하루 −${lose}만 원` : when, t2: lose ? when || (c.due ? `${md(c.due)}까지` : '') : '' };   // t2: 걸린 돈이 있는 일의 기한
 }
 /* 대표님 차례이면서 급한 것: 정하실 것, 담당 없는 것, 멈춘 것, 승인했는데 광고가 안 바뀐 것 */
 const hot = (r) => !!r.u && (r.a.lv === 0 || !!(r.c.raw && r.c.raw.apply && r.c.raw.apply.stuck));
@@ -114,7 +123,34 @@ export function people(R, today) {
   return [...m.values()].sort((a, b) => b.late - a.late || b.cnt - a.cnt || a.n.localeCompare(b.n, 'ko'));
 }
 
+/* 어제오늘 나온 결과("새" 표시가 붙는 것) */
+export const isNew = (r, today) => r.a.lv >= 2 && !r.c.dec && !!r.c.news && gap(today, r.c.news) <= 1;
+const doing = (r) => !r.c.dec && ['work', 'stop'].includes(r.c.stage);   // 승인돼서 아직 안 끝난 일(직원마다 세는 것과 같은 기준)
+/* 모아 보기에 드는 일인지. p = { k 무엇으로, v 값 }. 단추에 적힌 말과 범위가 같아야 한다: "늦은 일"은 늦은 일만, "맡은 일"은 그 사람이 하고 있는 일만(대표님이 정할 것은 섞지 않는다) */
+export function match(p, r, today) {
+  const c = r.c, v = p.v || '';
+  if (p.k === 'band') return !c.dec && band(c) === v;
+  if (p.k === 'hot') return !!r.n;
+  if (p.k === 'who') return doing(r) && c.who === v;
+  if (p.k === 'late') return doing(r) && !!c.due && c.due < today && (!v || c.who === v);
+  if (p.k === 'src') return !c.dec && c.src === v;
+  if (p.k === 'from') return !c.dec && c.from === v;
+  if (p.k === 'set') return !c.dec && !!c.apv && gap(today, c.apv) <= 1;
+  if (p.k === 'new') return isNew(r, today);
+  if (p.k === 'dec') return c.dec === v;
+  return false;
+}
+/* 어제오늘 승인하거나 시키신 일이 어디까지 갔는지. 기록에 있는 시각(approved_at)으로만 센다. 없으면 null */
+export function sets(R, today) {
+  const L = R.filter((r) => match({ k: 'set' }, r, today)); if (!L.length) return null;
+  const st = ({ c }) => (c.stage === 'stop' ? '멈춤' : c.stage === 'noone' ? '담당 없음' : c.wait ? '값 확인 중' : c.stage === 'work' ? (c.raw.status === '진행중' || c.raw.apply ? '하는 중' : '시작 전') : c.out === '되돌림' ? '되돌림' : '끝남');
+  const n = {}, y = L.some((r) => r.c.apv < today), t = L.some((r) => r.c.apv === today), ord = L.filter((r) => r.c.ord).length; L.forEach((r) => { const k = st(r); n[k] = (n[k] || 0) + 1; });
+  return { n: L.length, when: y && t ? '어제오늘' : y ? '어제' : '오늘', what: !ord ? '승인하신 일' : ord === L.length ? '시키신 일' : '승인하고 시키신 일', parts: ['끝남', '하는 중', '값 확인 중', '시작 전', '멈춤', '담당 없음', '되돌림'].filter((k) => n[k]).map((k) => [k, n[k]]) };
+}
+
 const un = (s) => String(s || '').replace(/&(amp|lt|gt|quot);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"' }[k]));
+/* 까닭을 찾았는지: Claude가 쓴 글이 있거나, 숫자로 나눈 계산에 금액이 붙은 까닭이 하나라도 있을 때. 아니면 화면은 "아직 까닭을 못 찾았어요"라고 쓴다 */
+export const found = (o) => !!o.why && (!o.why.auto || o.why.sus.some((x) => x[2]));
 /* 광고주마다 한 줄(C)과 급한 순서로 세운 할 일(R). W 관제 화면이 계산한 광고주(이름이 이미 HTML로 바뀌어 있어 되돌린다), extra 이름만 아는 곳
    kind: data 매출 자료 있음, none 자료 없음, new 새로 맡음, co 광고주가 아닌 회사 일, all 모든 광고주에게 해당하는 일("전체"). d 최근 7일 매출이 앞 7일보다 늘고 준 금액 */
 export function clients(W, extra, cards, now) {
@@ -122,7 +158,10 @@ export function clients(W, extra, cards, now) {
   W.forEach((b) => {
     const n = un(b.name); if (!b.day) return put(n, { last: b.l && b.l !== '없음' ? b.l : '' });
     const y = b.day[13], w = b.day[6], s = b.s || {};
-    put(n, { kind: 'data', own: un(b.own), goal: b.goal || null, a: b.a.r, p: b.p.r, d: b.d, days: b.n, cut: b.cut || 0, off: !!b.off, roas: b.a.k ? b.roas : null, y: y ? y.r : null, w: w ? w.r : null, bars: b.day.map((x) => (x ? x.r : null)), say: s.say || '', act: !s.auto && s.act ? s.act.d : '' });
+    /* 왜: 관제 화면 글(Claude가 읽고 쓴 것, 없으면 숫자로만 나눈 계산)의 한 줄과 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리. 글은 이미 HTML로 바뀌어 있다 */
+    const dir = b.d < 0 ? -1 : 1, G = (b.G || []).map((g) => ({ t: g.t, n: g.n, a: g.r0, b: g.r1, d: g.r1 - g.r0 })).filter((g) => g.d * dir >= 5e4).sort((x, z) => (z.d - x.d) * dir).slice(0, 2);
+    put(n, { kind: 'data', own: un(b.own), goal: b.goal || null, a: b.a.r, p: b.p.r, d: b.d, days: b.n, cut: b.cut || 0, off: !!b.off, roas: b.a.k ? b.roas : null, y: y ? y.r : null, w: w ? w.r : null, bars: b.day.map((x) => (x ? x.r : null)), say: s.say || '', act: !s.auto && s.act ? s.act.d : '',
+      why: { auto: !!s.auto, sus: (s.sus || []).filter((x) => x && x[1]).slice(0, 3).map((x) => [x[0] || '', x[1], x[2] || '']), ev: s.ev || '', G } });
   });
   (extra || []).forEach((e) => { const o = put(e.brand, {}); if (o.kind === 'data') return; if (e.state === '자료 없음') o.seen = e.seen_on || ''; else { o.kind = 'new'; o.starts = e.starts_on || ''; } });
   const R = rank(cards, now, (n) => (m.has(n) && m.get(n).d) || 0);
@@ -134,5 +173,5 @@ export function total(W, day, today) {
   const L = W.filter((b) => b.day); if (!L.length || !day) return null;
   const s = (a, i, k) => a.reduce((t, b) => t + (b.day[i] ? b.day[i][k] : 0), 0), on = L.filter((b) => b.day[13]), both = on.filter((b) => b.day[6]);
   return { day, old: gap(today, day) - 1, n: L.length, miss: L.length - on.length, y: s(on, 13, 'r'), cost: s(on, 13, 'k'), diff: both.length ? s(both, 13, 'r') - s(both, 6, 'r') : null,
-    bars: Array.from({ length: 14 }, (_, i) => s(L, i, 'r')), r7: L.reduce((t, b) => t + b.a.r, 0), p7: L.reduce((t, b) => t + b.p.r, 0) };
+    bars: Array.from({ length: 14 }, (_, i) => s(L, i, 'r')), r7: L.reduce((t, b) => t + b.a.r, 0), p7: L.reduce((t, b) => t + b.p.r, 0), read: L.filter((b) => b.s && !b.s.auto).length };   // read: Claude가 읽고 까닭을 적은 곳 수
 }

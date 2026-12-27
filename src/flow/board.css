@@ -1,6 +1,8 @@
 /* 승인하기 화면. 사이트의 다른 화면에 번지지 않게 모두 .fb 안에서만.
-   순서: 바탕 → 맨 위 세 가지와 작은 소식 줄 → 나무(뿌리, 줄기와 가지, 광고주, 띠, 할 일, 선) → 할 일이 없는 광고주 → 말풍선 → 직원 화면과 등록 → 휴대폰 */
-.fb{position:relative;color:#e4e7ed;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;word-break:keep-all;--line:#6b7490}
+   순서: 바탕 → 맨 위 세 가지와 작은 소식 줄 → 모아 보는 동안 붙는 줄 → 나무(뿌리, 줄기와 가지, 광고주, 띠, 할 일, 선) → 할 일이 없는 광고주 → 말풍선 → 구석의 바로 가기 → 직원 화면과 등록 → 휴대폰
+   --top 화면 위에 붙어 있는 막대의 높이(휴대폰의 메뉴 막대 50px), --btm 화면 아래에 가려진 높이(board.js가 넣는다) */
+.fb{position:relative;color:#e4e7ed;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;word-break:keep-all;--line:#6b7490;--top:0px}
+@media (max-width:767px){.fb{--top:50px}}
 .fb *{box-sizing:border-box}
 .fb [hidden]{display:none!important}
 .fb button,.fb input,.fb textarea,.fb select{font-family:inherit}
@@ -29,9 +31,16 @@
 .fb .pre{margin:0 0 8px;border-radius:10px;background:#3a2a10;color:#ffd08a;padding:9px 14px;font-size:14.5px}
 .fb .bad{margin:0;border-radius:8px;background:#3a1518;color:#ffb3b3;padding:8px 12px;font-size:14.5px}
 .fb .good{margin:0;border-radius:8px;background:#0f3a2c;color:#c9ecdf;padding:8px 12px;font-size:14.5px}
+.fb .st{margin:0;border-radius:8px;background:#232838;color:#e4e7ed;padding:8px 12px;font-size:14.5px}
+.fb .bad small,.fb .good small,.fb .st small{display:block;margin-top:2px;font-size:13.5px;opacity:.86}
+.fb .warn2{margin:0;border-radius:8px;background:#3a2a10;color:#ffd08a;padding:8px 12px;font-size:14.5px}
+.fb .q.warn{color:#ffd08a;font-weight:600}
+.fb .offs{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 12px}
+.fb .offs b{font-weight:600}
+.fb .offs .lk{color:#fff;min-height:28px}
 .fb .asof{margin:10px 0 0;font-size:13px;color:#a3aac0;text-align:right}
 .fb .asof b{font-weight:400}
-.fb .ts{position:fixed;z-index:30;left:50%;bottom:calc(22px + var(--btm,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);border-radius:12px;background:#e4e7ed;color:#10131c;font-weight:600;font-size:15px;padding:6px 8px 6px 18px;box-shadow:0 10px 40px #000a}
+.fb .ts{position:fixed;z-index:30;left:50%;top:calc(14px + var(--top));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);border-radius:12px;background:#e4e7ed;color:#10131c;font-weight:600;font-size:15px;padding:6px 8px 6px 18px;box-shadow:0 10px 40px #000a}
 .fb .ts .lnk{color:#1d4fb8;font-weight:700}
 
 /* ── 맨 위 세 가지: 어제 매출, 가장 급한 한 가지, 정하실 것 ── */
@@ -41,9 +50,10 @@
 .fb .hero .k{display:flex;align-items:baseline;gap:6px;font-size:13.5px;color:#a3aac0;font-weight:600}
 .fb .hero .k i{font-style:normal;font-weight:400}
 .fb .hero .k.hot{color:#ff9a9a}
+.fb .hero .k.warn{color:#ffd08a;font-weight:700;font-size:14.5px}
 .fb .hero .v{display:block;font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fb .hero .v small{font-size:17px;font-weight:700;margin-left:3px;letter-spacing:-.01em}
-.fb .hero .v.q{color:#a3aac0}
+.fb .hero .v.q,.fb .hero .v.old{color:#8b93ad}
 .fb .h1 .row{display:flex;align-items:flex-end;gap:16px}
 .fb .sw{display:inline-block;width:8px;height:11px;margin-right:6px;border-radius:2px;background:#e4e7ed;vertical-align:-1px}
 .fb .sw.w{background:transparent;box-shadow:inset 0 0 0 1.5px #a3aac0}
@@ -51,10 +61,13 @@
 .fb .sp i{flex:1;background:#333a52;border-radius:2px 2px 0 0}
 .fb .sp i.w{background:transparent;box-shadow:inset 0 0 0 1.5px #a3aac0}
 .fb .sp i.y{background:#e4e7ed}
+.fb .sp.old i.y{background:#8b93ad}
+.fb .sp i.gap{height:100%;background:transparent;border:1.5px dashed #ffd08a;border-bottom:0}
 .fb .h1 p{margin:0}
 .fb .h1 .d{margin-top:3px;font-size:15px;color:#c4cadb}
 .fb .h1 .d.up b{color:#3dd9a0}
 .fb .h1 .d.dn b{color:#ff9a9a}
+.fb .h1 .d b.as{color:#fff}
 .fb .h1 .s{font-size:13.5px;color:#a3aac0}
 .fb .h1 .s.warn{color:#ffd08a}
 .fb .h2 .row{display:flex;gap:20px;align-items:center;margin-top:5px}
@@ -77,28 +90,43 @@
 .fb .calm b.up{color:#3dd9a0}
 .fb .lk{border:0;background:transparent;color:#fff;font:inherit;font-weight:700;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .fb .h3{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:158px;text-align:center}
-.fb .h3 .v{border:0;background:transparent;cursor:pointer;padding:0 8px;border-radius:10px;color:#f5a445;font-size:44px}
+.fb .h3 .v{border:0;background:transparent;cursor:pointer;padding:0 8px;border-radius:10px;color:#f5a445;font-size:40px}
 .fb .h3 .v:hover,.fb .h3 .v[aria-pressed=true]{background:#232838}
 .fb .h3 .v.zero{color:#a3aac0}
-.fb .h3 .bt{margin-top:4px;min-height:40px}
-/* 세 가지 아래의 작은 줄: 한 사람에게 밀린 일, 새로 나온 좋은 결과, 방금 들어온 일. 오른쪽 끝은 시트 */
-.fb .h4{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 26px;margin:0;border-top:1px solid #282d40;padding:4px 20px 5px;font-size:13.5px;color:#c4cadb}
-.fb .nz{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border:0;border-radius:6px;background:transparent;color:#e4e7ed;font-size:13.5px;line-height:1.5;min-height:28px;padding:2px 6px;margin-left:-6px;text-align:left}
-.fb button.nz{cursor:pointer}
-.fb button.nz:hover{background:#232838}
+.fb .h3 .bt{margin-top:5px;min-height:36px}
+/* 오늘 꼭 정하실 것: 나무의 번호(①②③)가 붙은 일. 맨 위 칸과 정하실 것 띠에 같은 말로 있다 */
+.fb .hot{border:0;border-radius:999px;background:#3a1518;color:#ffb3b3;font-size:13.5px;font-weight:700;line-height:1.5;min-height:24px;padding:1px 10px;cursor:pointer;white-space:nowrap}
+.fb .hot:hover{background:#4a1b20}
+.fb .hot[aria-pressed=true]{background:#e4e7ed;color:#10131c}
+.fb .h2 .ac.hold{opacity:.45;pointer-events:none}
+/* 세 가지 아래의 작은 줄: 굴러가고 있는 일의 뒷소식(늦은 일, 어제 승인하신 일, 새 결과, 할 일 없이 줄어든 곳, 방금 들어온 일). 모두 건수이고 누르면 그 일만 모아 보인다. 오른쪽 끝은 모아 보기와 시트 */
+.fb .h4{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px;margin:0;border-top:1px solid #282d40;padding:4px 20px 5px;font-size:13.5px;color:#c4cadb}
+.fb .nz{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border:0;border-radius:6px;background:transparent;color:#c4cadb;font-size:13.5px;line-height:1.5;min-height:28px;padding:2px 6px;margin-left:-6px;text-align:left}
+.fb button.nz,.fb .nz button{cursor:pointer}
+.fb .nz button{border:0;border-radius:6px;background:transparent;color:#e4e7ed;font:inherit;padding:1px 5px;margin:0 -3px}
+.fb button.nz:hover,.fb .nz button:hover{background:#232838}
 .fb .nz i{font-style:normal;font-weight:700;color:#a3aac0}
 .fb .nz b{color:#fff}
+.fb .nz em{font-style:normal;font-weight:600}
+.fb .nz em.up{color:#3dd9a0}
+.fb .nz em.dn{color:#ff9a9a}
 .fb .nz.no i{color:#ff9a9a}
-.fb .nz.ok i{color:#3dd9a0}
 .fb .nz.fr i{color:#8fb2ff}
 .fb .nz.warn,.fb .nz.warn i{color:#ffd08a}
-.fb .nz[aria-pressed=true],.fb .nz[aria-pressed=true]:hover{background:#e4e7ed;color:#10131c}
-.fb .nz[aria-pressed=true] i,.fb .nz[aria-pressed=true] b{color:#10131c}
+.fb .nz[aria-pressed=true],.fb .nz[aria-pressed=true]:hover,.fb .nz button[aria-pressed=true],.fb .nz button[aria-pressed=true]:hover{background:#e4e7ed;color:#10131c}
+.fb .nz[aria-pressed=true] i,.fb .nz[aria-pressed=true] b,.fb .nz[aria-pressed=true] em,.fb .nz button[aria-pressed=true] b{color:#10131c}
 .fb .shw{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
 .fb .sh{border:0;background:transparent;color:#8fb2ff;font-size:13.5px;min-height:28px;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.fb .ls{display:inline-flex;align-items:center;gap:6px;color:#a3aac0}
+.fb .ls select{max-width:210px;min-height:28px;border:1px solid #3a4156;border-radius:8px;background:#131620;color:#e4e7ed;font-size:13.5px;padding:0 6px;cursor:pointer}
+/* 모아 보는 동안 화면 위에 붙어 있는 줄: 무엇을 몇 건 보는 중인지와 전체 보기 */
+.fb .lz{position:sticky;z-index:15;top:calc(var(--top) + 6px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 12px;border-radius:12px;background:#e4e7ed;color:#10131c;padding:5px 6px 5px 18px;font-size:15px;box-shadow:0 8px 30px #000a}
+.fb .lz b{font-weight:800}
+.fb .lz .bt{min-height:36px;background:#10131c;color:#fff;font-size:14.5px;padding:0 16px}
+.fb .lz .bt:hover{background:#2c3247}
 .fb .af{color:#8fb2ff;margin:0;font-size:14px}
 .fb .q{margin:0;font-size:14px;color:#c4cadb}
-.fb .btns{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.fb .btns{display:grid;grid-template-columns:1.15fr 1fr;gap:8px}
 .fb .btns.two{grid-template-columns:1fr 1fr}
 .fb .btns.one{grid-template-columns:1fr}
 .fb .btns .lnk{grid-column:1/-1}
@@ -113,8 +141,9 @@
    한 줄(.rw)은 광고주 머리와 네 띠(.mx)다. 줄이 여럿이면 왼쪽 줄기(.ar, .rw::before)가 뿌리에서 내려와 줄마다 가지(.bar)를 낸다 */
 .fb .tr{position:relative;margin:0 auto;max-width:100%}
 .fb .rt{position:relative;display:flex;justify-content:center;padding:0 var(--side) 0 calc(var(--lane) + var(--gut))}
-.fb .gl{position:relative;z-index:1;width:var(--rw);max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:999px;background:#0f3a2c;border:2.5px solid #3dd9a0;padding:5px 20px 6px;line-height:1.3;color:#fff}
-.fb .gl p{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px}
+.fb .gl{position:relative;z-index:1;width:var(--rw);max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:999px;background:#0f3a2c;border:2.5px solid #3dd9a0;padding:5px 20px 6px;line-height:1.3;color:#fff;font-size:1em;cursor:pointer}
+.fb .gl:hover{background:#13503b}
+.fb .gl .g1{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px}
 .fb .gl b{font-size:18px;letter-spacing:-.02em}
 .fb .gl small{font-size:13px;color:#c9ecdf}
 .fb .gl .m{color:#e4e7ed;font-variant-numeric:tabular-nums}
@@ -161,8 +190,12 @@
 .fb .blw{position:relative;z-index:1;padding:8px 4px 8px 12px;min-width:0}
 .fb .blw.thin{padding-top:5px;padding-bottom:5px}
 .fb .bl{position:sticky;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13.5px;color:#c4cadb;line-height:1.35}
-.fb .blw.thin .bl>span{display:none}
-.fb .bl h3{margin:0;font-size:15.5px;color:#fff;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
+.fb .blw.thin .bl>*:not(h3){display:none}
+.fb .bl h3{margin:0;font-size:15.5px;color:#fff}
+.fb .bl h3 button{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0 5px;margin-left:-5px;text-align:left;cursor:pointer}
+.fb .bl h3 button:hover{background:#2c3247}
+.fb .bl h3 button[aria-pressed=true]{background:#e4e7ed;color:#10131c}
+.fb .bl h3 button[aria-pressed=true] b{color:#10131c}
 .fb .bl h3 b{font-size:20px;font-variant-numeric:tabular-nums}
 .fb .bl.b-ask h3 b,.fb .bl.mini.b-ask{color:#f5a445}
 .fb .bl.b-watch h3 b,.fb .bl.mini.b-watch{color:#7ab0ff}
@@ -170,15 +203,23 @@
 .fb .bl.mini{display:block;width:max-content;font-weight:700;color:#e4e7ed}
 .fb .bl .no,.fb .bl .ok{font-weight:700}
 .fb .bl .ok{color:#3dd9a0}
-.fb .bl .lnk{min-height:30px;padding:0;font-size:13.5px}
+.fb .bl .lnk{min-height:26px;padding:0;font-size:13.5px;text-align:left}
+.fb .bl .lnk[aria-pressed=true]{color:#fff;font-weight:700}
+.fb .bl .hot{margin:1px 0 1px -2px}
 .fb .mx>.hint{position:relative;z-index:1;align-self:center;padding:0 16px;font-size:13.5px;color:#a3aac0}
-/* 직원마다 맡은 일과 늦은 일. 누르면 그 사람 일만 밝게 */
-.fb .pp{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;border:0;border-radius:6px;background:transparent;color:#e4e7ed;padding:1px 4px;margin-left:-4px;font-size:13.5px;line-height:1.45;text-align:left;cursor:pointer}
-.fb .pp:hover{background:#2c3247}
+/* 첫 줄에는 없고 아래 줄에만 있는 단계: 광고주 줄기 사이 빈 곳에 알약으로 */
+.fb .mx>.hint.dw{justify-self:start;margin-left:24px;min-height:22px;padding:0 10px;border:1px solid #3a4156;border-radius:999px;background:#0c0e14;color:#c4cadb;font-size:13px;line-height:1.5;cursor:pointer}
+.fb .mx>.hint.dw:hover{background:#232838}
+.fb .bn.b-idle{background:#ff9a9a12}
+.fb .nt{margin:0;font-size:13.5px;line-height:1.45;color:#c4cadb;overflow-wrap:anywhere}
+.fb .nt0{margin:26px 0 10px;padding:0 var(--side) 0 calc(var(--lane,0px) + var(--gut,0px));text-align:center;color:#a3aac0}
+/* 직원마다 맡은 일과 늦은 일. 이름을 누르면 그 사람이 하고 있는 일만, "늦음"을 누르면 그 사람의 늦은 일만 모아 보인다 */
+.fb .pp{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 3px;font-size:13.5px;line-height:1.45}
+.fb .pp button{display:inline-flex;align-items:baseline;gap:0 4px;border:0;border-radius:6px;background:transparent;color:#e4e7ed;font:inherit;padding:1px 4px;margin-left:-4px;text-align:left;cursor:pointer}
+.fb .pp button:hover{background:#2c3247}
 .fb .pp b{font-weight:700}
-.fb .pp em{font-style:normal;color:#ff9a9a;font-weight:700}
-.fb .pp[aria-pressed=true]{background:#e4e7ed;color:#10131c}
-.fb .pp[aria-pressed=true] em{color:#a8262c}
+.fb .pp .lt{margin-left:0;color:#ff9a9a;font-weight:700}
+.fb .pp button[aria-pressed=true]{background:#e4e7ed;color:#10131c}
 /* 칸과 선. 광고주 아래로 줄기가 내려가고, 할 일마다 곁가지가 붙는다. 줄기는 그 광고주의 마지막 할 일에서 끝난다 */
 .fb .ce{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;padding:0 8px 0 12px}
 .fb .nw{position:relative;padding:6px 0 6px 16px}
@@ -225,7 +266,6 @@
 .fb .nar .nd.gh b i{display:block;font-size:17px;line-height:1.1}
 .fb .nar .nd.gh small{display:none}
 .fb .nd.gh:hover{background:#0f3a2c}
-.fb .dim{opacity:.22}
 .fb .nd.nx{box-shadow:0 0 0 3px #0c0e14,0 0 0 5px #ffffff80}
 .fb .nd.on{box-shadow:0 0 0 3px #0c0e14,0 0 0 6px #fff}
 .fb .nd.fl{animation:fbfl 1.6s ease-out 2}
@@ -257,7 +297,6 @@
 .fb .lgd button[aria-pressed=true]{border-color:#fff;background:#232838;color:#fff}
 .fb .lgd .og{position:static}
 .fb .lgd small{font-size:13px;color:#a3aac0}
-.fb .lgd .lnk{min-height:32px}
 .fb .dn2{margin-left:auto}
 
 /* ── 할 일이 없는 광고주: 이름은 모두, 작게 ── */
@@ -285,9 +324,9 @@
 
 /* ── 말풍선. 누른 동그라미 옆에 뜬다(자리는 board.js). 등록하기(.dr)는 오른쪽에서 나온다 ── */
 .fb .dimb{position:fixed;inset:0;z-index:21;background:#0009}
-.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:420px;max-width:calc(100vw - 20px);max-height:calc(100vh - 20px - var(--btm,0px));overflow-y:auto;display:flex;flex-direction:column;gap:10px;border:1px solid #6b7490;border-radius:16px;background:#1a1e2c;box-shadow:0 18px 60px #000c;padding:12px 18px 18px}
+.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:400px;max-width:calc(100vw - 20px);max-height:min(680px,calc(100vh - 20px - var(--btm,0px)));overflow-y:auto;display:flex;flex-direction:column;gap:10px;border:1px solid #6b7490;border-radius:16px;background:#1a1e2c;box-shadow:0 18px 60px #000c;padding:12px 18px 18px}
 .fb .pn>*{flex:none}
-.fb .pn.dr{top:0;right:0;bottom:0;width:480px;max-height:none;border-width:0 0 0 1px;border-radius:0;background:#131620;padding:18px 22px 26px}
+.fb .pn.dr{top:0;right:0;bottom:var(--btm,0px);width:480px;max-height:none;border-width:0 0 0 1px;border-radius:0;background:#131620;padding:18px 22px 26px}
 .fb .pn header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:#a3aac0;font-size:14px;padding-right:40px;min-height:34px}
 .fb .pn .cx{position:absolute;right:6px;top:6px;width:46px;height:46px;border:0;background:transparent;color:#c4cadb;font-size:18px;cursor:pointer}
 .fb .pn h3{margin:0;font-size:20px;line-height:1.3;outline:0}
@@ -309,7 +348,8 @@
 .fb .ap b i{font-style:normal;color:#a3aac0;font-weight:500}
 .fb .ap b em{font-style:normal;color:#3dd9a0}
 .fb .ap .x{color:#f58a8a;font-size:13.5px}
-.fb .gn b{display:block;font-size:16px;color:#3dd9a0;font-weight:700}
+.fb .gn b{display:block;font-size:16px;color:#e4e7ed;font-weight:700}
+.fb .gn.up b{color:#3dd9a0}
 .fb .gn.dn b{color:#ff9a9a}
 .fb .gn small{display:block;font-size:13px;color:#a3aac0}
 .fb .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -323,6 +363,36 @@
 .fb .ln b{font-size:15px;color:#fff;font-weight:600}
 .fb .ln small{font-size:13.5px;color:#a3aac0}
 .fb .ln small.no{color:#ff9a9a}
+.fb .ln b em{font-style:normal;font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
+.fb .ln b em.up{color:#3dd9a0}
+.fb .ln b em.dn{color:#ff9a9a}
+/* 광고주 말풍선의 "왜": 한 줄 까닭, 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리 */
+.fb .wb{border-radius:12px;background:#131620;padding:10px 14px 12px;display:grid;gap:6px}
+.fb .wb h4{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13.5px;color:#a3aac0;font-weight:600}
+.fb .wb h4 small{font-size:13px;font-weight:400}
+.fb .wb .sy{margin:0;font-size:15.5px;line-height:1.45;color:#fff;font-weight:600}
+.fb .wb ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.fb .wb li{display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:1.4}
+.fb .wb li span{flex:1;min-width:0;color:#e4e7ed}
+.fb .wb li b{flex:none;font-weight:700;font-variant-numeric:tabular-nums;color:#c4cadb}
+.fb .wb li i{flex:none;font-style:normal;font-size:13px;font-weight:700;border-radius:5px;padding:0 6px;background:#232838;color:#c4cadb}
+.fb .wb li i.t-ok{background:#0f3a2c;color:#3dd9a0}
+.fb .wb li i.t-g{background:#3a2a10;color:#ffd08a}
+.fb .sp2{margin:0;display:grid;gap:1px;font-size:14px;line-height:1.45;color:#e4e7ed}
+.fb .sp2 b{font-size:13px;color:#a3aac0;font-weight:600}
+.fb .sp2 em{font-style:normal;font-variant-numeric:tabular-nums;color:#c4cadb;white-space:nowrap}
+.fb .sp2 em.dn{color:#ff9a9a}
+.fb .sp2 em.up{color:#3dd9a0}
+.fb .st .lnk,.fb .st+.lnk{min-height:28px}
+/* 화면 구석: 아래로 내려갔을 때 맨 위로, 광고주가 많을 때 이름으로 바로 가기 */
+.fb .dk{position:fixed;z-index:14;right:14px;bottom:calc(14px + var(--btm,0px));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.fb .dk .up,.fb .dj{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid #3a4156;border-radius:999px;background:#1a1e2cf2;color:#e4e7ed;font-size:13.5px;padding:0 12px;box-shadow:0 6px 20px #0008}
+.fb .dk .up{cursor:pointer}
+.fb .dk .up:hover{background:#2c3247}
+.fb:not(.sc) .dk .up{display:none}
+.fb .dj span{color:#a3aac0}
+.fb .dj select{max-width:120px;border:0;background:transparent;color:#e4e7ed;font-size:13.5px;min-height:32px;cursor:pointer}
+.fb .dj select option,.fb .ls select option,.fb .jp select option{background:#131620;color:#e4e7ed}
 .fb details{border-top:1px solid #282d40;padding-top:4px}
 .fb summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#8fb2ff;font-size:14.5px}
 .fb .more{font-size:14px;line-height:1.55;display:grid;gap:8px;overflow-wrap:anywhere}
@@ -370,6 +440,8 @@
 .fb .seg button[aria-pressed=true]{border-color:#3dd9a0;background:#3dd9a024;color:#fff;font-weight:700}
 .fb .fl2{margin-top:14px}
 .fb .fl2>b{display:block;font-size:14.5px;margin-bottom:6px}
+.fb .fl2.go{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.fb .fl2.go .dimp{flex:1 1 220px;margin:0;color:#c4cadb}
 .fb .ip,.fb .form select,.fb .form textarea{width:100%;background:#0c0e14;border:1px solid #333a52;border-radius:9px;color:#e4e7ed;font-size:16px;min-height:46px;padding:0 12px}
 .fb .form textarea,.fb textarea.ip{padding:11px 12px;line-height:1.5;resize:vertical}
 
@@ -388,7 +460,9 @@
 .fb.ph .calm b{display:block;min-width:0}
 .fb.ph .h2 strong{font-size:19px}
 .fb.ph .h3{flex-direction:row;justify-content:space-between;min-width:0}
-.fb.ph .h3 .v{font-size:32px;margin-right:auto}
+.fb.ph .h3 .v{font-size:32px}
+.fb.ph .h3 .hot{margin-right:auto;min-height:32px}
+.fb.ph .h3{gap:8px}
 .fb.ph .h3 .bt{margin:0}
 .fb.ph .bt{min-height:48px}
 .fb .cnt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
@@ -399,8 +473,10 @@
 .fb .cnt .b-end b{color:#3dd9a0}
 .fb .cnt button[aria-pressed=true]{border:2px solid #fff;color:#fff}
 .fb .pps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.fb .pps .pp{min-height:40px;align-items:center;margin:0;border:1px solid #3a4156;border-radius:10px;background:#131620;padding:0 10px}
-.fb .pps .pp[aria-pressed=true]{background:#e4e7ed}
+.fb .pps .pp{min-height:40px;align-items:center;margin:0;border:1px solid #3a4156;border-radius:10px;background:#131620;padding:0 8px;gap:0 6px}
+.fb .pps .pp button{min-height:36px;margin:0;padding:0 5px}
+.fb .dcs{display:flex;flex-wrap:wrap;gap:0 16px;margin:-4px 2px 6px}
+.fb .dcs .lnk[aria-pressed=true]{color:#fff;font-weight:700}
 .fb .tp .gl{width:auto;border-radius:18px}
 .fb .pl{margin-left:20px}
 .fb .pc{position:relative;padding:10px 0 2px 20px;scroll-margin-top:64px}
@@ -427,8 +503,14 @@
 .fb .tp .lgd{margin-top:12px}
 .fb.ph .lgd button[aria-pressed],.fb.ph .tb{min-height:40px}
 .fb.ph .bd header .bt{margin-left:0;flex:1 1 100%}
-.fb.ph .pn{top:auto;left:0;right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 24px - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 20px}
-.fb.ph .ts{left:12px;right:12px;bottom:calc(12px + var(--btm,0px));transform:none;width:auto}
+.fb.ph .pn{top:auto;left:0;right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 16px - var(--top) - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 20px}
+.fb.ph .ts{left:12px;right:12px;top:calc(10px + var(--top));transform:none;width:auto}
+.fb.ph .lz{padding-left:14px;font-size:14.5px}
+.fb.ph .ls{flex:1 1 100%}
+.fb.ph .ls select{flex:1;max-width:none;min-height:40px;font-size:16px}
+.fb.ph .shw{margin-left:0;flex:1 1 100%}
+.fb.ph:not(.sc) .dk{display:none}
+.fb .tp .nt0{padding:0;margin:14px 0}
 .fb.ph .ts span{flex:1}
 .fb.ph .seg{flex-wrap:wrap}
 .fb.ph .rgs button{flex:1 1 45%}
