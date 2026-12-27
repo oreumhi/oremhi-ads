@@ -19,7 +19,9 @@ export function flowScenes(F, { head, brand, man, sg, cls }) {
   const next = (c) => (c.chk || []).filter((x) => x.d && !x.ok).sort((a, b) => a.d.localeCompare(b.d))[0];
   const col = (c) => (c.stage === 'end' ? OUT[c.out] || 'grn' : late(c) ? 'red' : ST[c.stage][1]);
   const tag = F.ex ? `<div class="fex"><b>예시 화면</b><small>${md(F.now.slice(0, 10))}쯤의 모습. 상태는 만든 것이에요</small></div>` : '';
-  const say = (c) => (c.stage === 'end' ? c.out : c.stage === 'watch' ? (next(c) ? `${md(next(c).d)} 확인` : '매일 보는 중') : late(c) ? `${-gap(c.due)}일 밀림` : c.stage === 'ask' ? '승인 대기' : '작업 중');
+  const say = (c) => (c.stage === 'end' ? c.out : c.stage === 'watch' ? '관찰 중' : late(c) ? `${-gap(c.due)}일 밀림` : c.stage === 'ask' ? '승인 대기' : '작업 중');
+  /* 마감일과 다음 확인일. 끝난 일은 비움 */
+  const days = (c) => { if (c.stage === 'end') return ''; const x = next(c); return `<span class="td2">${c.stage !== 'watch' && c.due ? `<i class="${late(c) ? 'red' : ''}">마감 <b>${md(c.due)}</b></i>` : ''}${x ? `<i>확인 <b>${md(x.d)}</b></i>` : c.k === '제안' ? '<i>확인 날 없음</i>' : ''}</span>`; };
   const who = (c) => (c.stage === 'end' ? '끝' : c.stage === 'watch' ? `${c.hold}가 봄` : c.hold === c.who ? c.who : `${c.hold} 차례`);
   const pill = (x, y, w, h, c, body, a = '') => `<div class="fp ${c}" ${a} style="left:${x / 10}rem;top:${y / 10}rem;width:${w / 10}rem;height:${h / 10}rem">${body}</div>`;
   const svg = (d) => `<svg class="fl" viewBox="0 0 ${PAGE} ${TALL}" aria-hidden="true">${d}</svg>`;
@@ -63,18 +65,18 @@ export function flowScenes(F, { head, brand, man, sg, cls }) {
   const tree = (title, goal, S, req, sayT) => {
     const cap = 11, all = S.flatMap((s) => s.c).length + req.length, sorted = S.map((s) => ({ ...s, c: s.c.slice(0, Math.max(1, Math.round(cap * s.c.length / Math.max(cap, all)))) }));
     const N = sorted.reduce((q, s) => q + s.c.length, 0) + req.length, W = Math.min(PAGE / N, 236), x0 = (PAGE - W * N) / 2; let i = 0, L = '', H = '', M = '';
-    const card = (c, x, y, k) => pill(x - W / 2 + 7, y, W - 14, 176, `tk ${col(c)} ${c.stage}`, `<b class="tt">${c.t}</b><span class="tb2">${trk(c)}<em class="${col(c)}">${say(c)}</em><small>${who(c)}</small></span>`, `data-b="${k}"`);
+    const card = (c, x, y, k) => pill(x - W / 2 + 7, y, W - 14, 196, `tk ${col(c)} ${c.stage}`, `<b class="tt">${c.t}</b>${days(c)}<span class="tb2">${trk(c)}<em class="${col(c)}">${say(c)}</em><small>${who(c)}</small></span>`, `data-b="${k}"`);
     sorted.forEach((s, k) => {
       const a = i, b = i + s.c.length - 1, cx = x0 + W * ((a + b) / 2 + 0.5), w = Math.min(Math.max(W * s.c.length - 26, 200), 420), done = s.c.filter((c) => c.stage === 'end').length;
       L += ln(`M768 78C768 112 ${cx} 82 ${cx} 128`) + ln(`M${cx} 212V232M${x0 + W * (a + 0.5)} 232H${x0 + W * (b + 0.5)}`);
       H += pill(cx - w / 2, 128, w, 84, 'sg', `<b>${s.name}</b><small>${s.c.length}건 중 ${done}건 효과 확인</small>`, `data-s="${k}"`);
-      M += `<div class="mt1"><h3>${s.name}</h3><p>${s.why}</p>${s.c.map((c) => `<div class="mk1"><b>${c.t}</b><em class="${col(c)}">${say(c)}</em><small>${who(c)}</small></div>`).join('')}</div>`;
+      M += `<div class="mt1"><h3>${s.name}</h3><p>${s.why}</p>${s.c.map((c) => `<div class="mk1"><b>${c.t}</b><em class="${col(c)}">${say(c)}</em><small>${who(c)}</small>${days(c)}</div>`).join('')}</div>`;
       s.c.forEach((c, j) => { const x = x0 + W * (a + j + 0.5); L += ln(`M${x} 232V248`) + arr(x, 256); H += card(c, x, 260, k); });
       i += s.c.length;
     });
     req.forEach((c) => { const x = x0 + W * (i + 0.5); L += ln(`M1148 38H${x}V248`, 'grn', 'stroke-dasharray="12 11"') + arr(x, 256, 'grn'); H += `<div class="fq" style="left:${(x - 108) / 10}rem;top:13rem;width:9.8rem;text-align:right">광고주<br>요청</div>` + card(c, x, 260, 'r'); i++; });
     return head(title === '그 밖의 브랜드' ? '진행' : '전략', 'grn', title, `할 일 ${all}건`, sayT, tag)
-      + canvas(svg(L) + pill(388, 0, 760, 78, 'goal', goal) + H + `<div class="fy">${sorted.map((s, k) => `<p data-s="${k}"><b>${s.name}</b>${s.why}</p>`).join('')}</div>`, `<div class="mg">${goal}</div>${M}${req.length ? `<div class="mt1"><h3>광고주 요청</h3>${req.map((c) => `<div class="mk1"><b>${c.t}</b><em class="${col(c)}">${say(c)}</em><small>${who(c)}</small></div>`).join('')}</div>` : ''}`);
+      + canvas(svg(L) + pill(388, 0, 760, 78, 'goal', goal) + H + `<div class="fy">${sorted.map((s, k) => `<p data-s="${k}"><b>${s.name}</b>${s.why}</p>`).join('')}</div>`, `<div class="mg">${goal}</div>${M}${req.length ? `<div class="mt1"><h3>광고주 요청</h3>${req.map((c) => `<div class="mk1"><b>${c.t}</b><em class="${col(c)}">${say(c)}</em><small>${who(c)}</small>${days(c)}</div>`).join('')}</div>` : ''}`);
   };
   const cnt = (a) => { const o = ORD.map((s) => [s, at(s, a).length]).filter((x) => x[1]); return o.length === 1 ? `${a.length}건 모두 <span class="${ST[o[0][0]][1]}">${ST[o[0][0]][0]}</span>${o[0][0] === 'ask' ? '예요' : '이에요'}.` : o.map(([s, n]) => `<span class="${ST[s][1]}">${ST[s][0]} ${n}</span>`).join(', '); };
   const goalOf = (n) => { const b = F.ex ? null : brand(n), g = (F.brands || {})[n] || {}; return `<b>매출 키우기${g.goal ? `, ${g.goal}` : ''}</b>${b ? `<span>최근 7일 <b class="n">${b.now}만 원</b> <em class="n ${b.c}">${b.d}만</em></span>` : ''}`; };
