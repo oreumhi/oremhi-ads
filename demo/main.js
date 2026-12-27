@@ -2,7 +2,7 @@
 // 시험판 화면. 진짜 화면 코드(src/flow)를 가짜 서버(server.js)에 붙인다
 //   주소: ?s=상황 (data.js의 SCENES) · &w=390 이면 그 폭의 틀 안에 띄운다(&h=900 으로 높이도) · &as=s1 이면 직원(김담당)이 보는 화면
 //   진짜 화면(Layout.jsx)처럼 왼쪽 200px은 메뉴 자리로 비우고 같은 여백을 둔다. 그래서 창 폭이 같으면 나무의 폭도 진짜와 같다
-//   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다. "시트에 한 줄 적기"는 구글 시트에 적은 것처럼 몇 초 뒤 새 일을 들여보낸다(상황 sheet)
+//   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다. 막대 높이만큼 본문 아래를 비워 진짜 화면의 맨 아래를 가리지 않는다. "시트에 한 줄 적기"는 구글 시트에 적은 것처럼 몇 초 뒤 새 일을 들여보낸다(상황 sheet)
 //   시험판은 시트 주소를 열지 않는다(지어낸 주소다). 대신 막대에 그렇게 적는다
 // ============================================
 import css from '../src/flow/board.css' with { type: 'text' };
@@ -15,12 +15,14 @@ const Q = new URLSearchParams(location.search), sc = SCENES.some((x) => x[0] ===
 const WK = '일월화수목금토', dayText = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`;
 document.head.insertAdjacentHTML('beforeend', `<style>${css}</style><style>${bar}</style>`);
 const root = document.getElementById('app');
+/* 도구 막대의 높이. 막대가 두 줄이 되어도 진짜 화면의 맨 아래를 가리지 않게, 본문의 아래 여백과 말풍선이 뜨는 자리를 여기에 맞춘다 */
+const barH = () => { const b = document.querySelector('.dbar'); return b ? b.offsetHeight : 46; };
 
 /* 화면 하나를 띄운다. 틀 안(frame=1)이거나, 틀 없이 넓게 볼 때 */
 function mount(host) {
   let server, board;
   const say = (t) => { const e = (framed ? parent : window).document.querySelector('#d-msg'); if (e) e.textContent = t; };
-  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, fresh: 45000, bottom: framed ? 0 : 46, open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
+  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, fresh: 45000, bottom: framed ? 0 : barH, open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
   start(scenario(sc));
   return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)), lines: () => (server.S.lines || []).length, line: () => server.line(),
     async tick() { server.tick(); await board.wall(); await board.load(); } };
@@ -48,5 +50,6 @@ else {
   const files = async () => { const a = $('#d-f1').files[0], b = $('#d-f2').files[0]; if (!a || !b) { $('#d-msg').textContent = a || b ? '두 파일을 모두 골라 주세요' : ''; return; }
     try { const [flow, wall] = await Promise.all([read(a), read(b)]); if (!flow.cards || !wall.data) throw new Error('모양이 달라요'); target().files(flow, wall); $('#d-msg').textContent = '넣은 자료로 보는 중'; show(); } catch (e) { $('#d-msg').textContent = '읽지 못했어요. flow_list와 wall_today 결과인지 봐 주세요'; } };
   $('#d-f1').addEventListener('change', files); $('#d-f2').addEventListener('change', files);
+  const fit = () => document.documentElement.style.setProperty('--dbar', `${barH()}px`); fit(); window.addEventListener('resize', fit); if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe($('.dbar'));
   if (wid) root.querySelector('iframe').addEventListener('load', show); show();
 }

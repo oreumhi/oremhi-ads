@@ -1,6 +1,6 @@
 // ============================================
 // 시험판의 가짜 서버. 브라우저 안에서만 돈다(아무 데도 보내지 않는다)
-//   진짜 서버 규칙(sql/7_승인흐름.sql)을 흉내 낸다: 승인, 나중에 다시, 하지 않기, 되돌리기, 담당, 등록, 입찰가 표의 지문 확인
+//   진짜 서버 규칙(sql/7_승인흐름.sql)을 흉내 낸다: 승인, 나중에 다시, 하지 않기, 되돌리기, 담당, 등록(이름과 까닭을 따로 받을 수 있다. 이어짐은 받지 않는다), 입찰가 표의 지문 확인
 //   tick() 하루를 넘긴다: 직원이 일을 끝내고, 확인할 날이 되면 결과가 들어오고, 매출 자료가 하루 늘어난다
 //   line() 구글 시트에 한 줄을 적은 것처럼: 몇 초 뒤 새 일이 들어온다(S.lines에 준비해 둔 줄을 차례로). 값을 바꾸라는 줄은 조금 뒤 승인 카드가 따라 올라온다
 //   pulse() 무엇이든 바뀌면 달라지는 짧은 글자, sheet() 시트 상태와 광고주 이름을 못 찾은 줄(진짜 서버의 flow_pulse, flow_sheet 흉내)
@@ -20,13 +20,21 @@ export function sales(b, i, day, base) {
   const c = Math.round(k / (b.cpc || 420)), v = Math.max(r ? 1 : 0, Math.round(r / (b.aov || 38000)));
   return [c * 38, c, k, v, r];
 }
+/* 광고 자리마다 앞 7일과 최근 7일(지어낸 것). 광고주의 매출을 몫대로 나누고, 늘고 준 금액은 첫 자리가 70%, 둘째가 30%를 가져간다
+   why: 무엇이 달라졌는지. imp 덜 나감(노출과 클릭이 같이 줆), ctr 덜 누름, cvr 누르고 덜 삼. 화면은 이 숫자를 나눠 "어디서 왜"를 계산한다(src/wall/auto.js) */
+function spots(b, all) {
+  if (!b.spots) return [];
+  const sum = (a, k) => a.reduce((t, x) => t + (x ? x[k] : 0), 0), P = [0, 1, 2, 3, 4].map((k) => sum(all.slice(14, 21), k)), A4 = sum(all.slice(21), 4), d = A4 - P[4];
+  return b.spots.a.map(([t, n, sh], j) => { const r0 = P[4] * sh, r1 = Math.max(0, r0 + d * (j === 0 ? 0.7 : j === 1 ? 0.3 : 0)), q = r0 ? r1 / r0 : 1, w = b.spots.why, i0 = P[0] * sh, c0 = P[1] * sh, k0 = P[2] * sh, v0 = Math.max(1, P[3] * sh);
+    return { t, n, s: 'log', a: [i0, w === 'imp' ? i0 * q : i0, c0, w === 'cvr' ? c0 : c0 * q, k0, w === 'cvr' ? k0 : k0 * q, v0, v0 * q, r0, r1].map(Math.round) }; });
+}
 /* 관제 화면 자료 모양(wall_today). day까지 14일과 4주 */
 export function wallOf(S) {
   const day = S.late ? add(iso(S.now), -1 - S.late) : add(iso(S.now), -1), base = S.base;
   const brands = S.shop.map((b, i) => {
     const all = Array.from({ length: 28 }, (_, j) => (b.from && add(day, j - 27) < b.from ? null : b.cut && j > 27 - b.cut ? null : sales(b, i, add(day, j - 27), base)));
     const wk = [0, 1, 2, 3].map((w) => [0, 1, 2, 3, 4].map((k) => all.slice(w * 7, w * 7 + 7).reduce((t, x) => t + (x ? x[k] : 0), 0)));
-    return { name: b.name, own: b.own || undefined, goal: b.goal || undefined, day: all.slice(14), wk, ly: null, g: [], k: [] };
+    return { name: b.name, own: b.own || undefined, goal: b.goal || undefined, day: all.slice(14), wk, ly: null, g: b.cut ? [] : spots(b, all), k: [] };
   });
   return { at: S.now.toISOString(), data: { v: 1, day, brands, none: S.none, fresh: { kw: day } }, live: { at: S.now.toISOString(), off: S.off || [] }, notes: S.notes || {}, notes_at: S.now.toISOString() };
 }
@@ -97,7 +105,7 @@ export function makeServer(S) {
           .forEach(([d, mine, kind, title, why, change]) => S.cards.push(fresh({ brand: b, title, why, change, due: add(s, d), owner_id: mine || !o ? null : o.id, owner_name: mine ? 'Claude' : o ? o.name : '', doer: mine ? 'Claude' : null, kind, strategy: '이관 첫 점검', source: 'move', asked_by: me, approval: '승인', approved_at: S.now.toISOString(), _left: 2 })));
         return { brand: b, n: 4 };
       }
-      const c = fresh({ brand: b, title: t.split('\n')[0].slice(0, 80), why: { boss: '대표님이 시키신 일', staff: '직원이 제안한 일', client: '광고주가 요청한 일' }[k], change: t, due: p.due || null, owner_id: o ? o.id : null, owner_name: o ? o.name : '', kind: k === 'client' ? '요청' : '지시', source: k, asked_by: me, asked_text: t, approval: k === 'boss' ? '승인' : '대기', approved_at: k === 'boss' ? S.now.toISOString() : null, _left: 2 });
+      const c = fresh({ brand: b, title: ((p.title || '').trim() || t.split('\n')[0]).slice(0, 80), why: (p.why || '').trim().slice(0, 500) || { boss: '대표님이 시키신 일', staff: '직원이 제안한 일', client: '광고주가 요청한 일' }[k], change: t, due: p.due || null, owner_id: o ? o.id : null, owner_name: o ? o.name : '', kind: k === 'client' ? '요청' : '지시', source: k, asked_by: me, asked_text: t, approval: k === 'boss' ? '승인' : '대기', approved_at: k === 'boss' ? S.now.toISOString() : null, _left: 2 });
       c.log.push({ at: S.now.toISOString(), who: myName, what: '등록', new: k, memo: null }); S.cards.push(c); return { id: c.id };
     },
     flow_revert_view({ p_id }) {
