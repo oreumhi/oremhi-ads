@@ -357,6 +357,8 @@ var ie=`/* 승인하기 화면. 사이트의 다른 화면에 번지지 않게 �
 .fb.ph .h2 .ac{width:auto}
 .fb.ph .h2 .kr{justify-content:space-between}
 .fb.ph .h2 .kr .lnk{min-height:36px}
+.fb.ph .calm p{margin:6px 0}
+.fb.ph .calm b{display:block;min-width:0}
 .fb.ph .h2 strong{font-size:19px}
 .fb.ph .h3{flex-direction:row;justify-content:space-between;min-width:0}
 .fb.ph .h3 .v{font-size:32px;margin-right:auto}
