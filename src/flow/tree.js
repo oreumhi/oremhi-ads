@@ -62,9 +62,9 @@ const offBtn = (P) => (P.offN ? `<button type="button" class="lnk" data-off="1">
 function news(P) {
   const a = [], late = P.who.filter((p) => p.n !== 'Claude' && (p.late || p.cnt >= 5)), p = late[0], nw = P.R.filter((r) => P.born.includes(r.c.id));
   const up = P.R.filter((r) => !r.c.dec && !!r.c.news && gap(P.today, r.c.news) <= 1 && (r.c.stage === 'end' ? r.c.out : r.c.mid) === '좋아짐').map((r) => ({ r, g: gainOf(r.c.raw) })).sort((x, y) => (y.g ? y.g.d : 0) - (x.g ? x.g.d : 0));
-  if (p) a.push(`<button type="button" class="nz${p.late ? ' no' : ''}" aria-pressed="${pressed(P, 'who', p.n)}" data-pick="who:${esc(p.n)}"><i>${p.late ? '늦은 일' : '쌓인 일'}</i><b>${esc(p.n)}</b> 님 ${p.late ? `${p.late}건 · ` : ''}맡은 일 ${p.cnt}건${late.length > 1 ? ` 외 ${late.length - 1}명` : ''}</button>`);
+  if (p) a.push(`<button type="button" class="nz${p.late ? ' no' : ''}" aria-pressed="${pressed(P, 'who', p.n)}" data-pick="who:${esc(p.n)}"><i>${p.late ? '늦은 일' : '쌓인 일'}</i><b>${esc(p.n)}</b> 님 ${p.late ? `${p.late}건${p.cnt > p.late ? ` · 맡은 일 ${p.cnt}건` : ''}` : `맡은 일 ${p.cnt}건`}${late.length > 1 ? ` 외 ${late.length - 1}명` : ''}</button>`);
   if (up.length) a.push(`<button type="button" class="nz ok" data-open="${up[0].r.c.id}"><i>좋아진 결과</i><b>${esc(up[0].r.c.brand)}</b> ${up[0].g ? `하루 ${dwon(up[0].g.d)}` : esc(up[0].r.c.t)}${up.length > 1 ? ` 외 ${up.length - 1}건` : ''}</button>`);
-  if (nw.length) a.push(`<button type="button" class="nz nw" data-see="${nw[0].c.id}"><i>방금 들어옴</i><b>${esc(nw[0].c.brand)}</b> ${esc(nw[0].c.t)}${nw.length > 1 ? ` 외 ${nw.length - 1}건` : ''}</button>`);
+  if (nw.length) a.push(`<button type="button" class="nz fr" data-see="${nw[0].c.id}"><i>방금 들어옴</i><b>${esc(nw[0].c.brand)}</b> ${esc(nw[0].c.t)}${nw.length > 1 ? ` 외 ${nw.length - 1}건` : ''}</button>`);
   const sh = P.sheet ? `${P.sheet.late ? `<span class="nz warn"><i>시트 연결 끊김</i>${P.sheet.seenAt ? `${P.sheet.seenAt} 뒤로 소식이 없어요` : '소식이 없어요'}</span>` : ''}${P.sheet.ok ? '<button type="button" class="sh" data-sheet="1" title="작업 지시 시트를 새 탭에서 열어요">작업 지시 시트 ↗</button>' : ''}` : '';
   return a.length || sh ? `<p class="h4">${a.join('')}${sh ? `<span class="shw">${sh}</span>` : ''}</p>` : '';
 }
