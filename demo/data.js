@@ -2,10 +2,12 @@
 // 시험판 자료. 광고주, 직원, 숫자는 모두 지어낸 것이다(진짜 이름과 숫자를 넣지 말 것)
 //   scenario(이름, 오늘) → 가짜 서버(server.js)가 쓰는 상태
 //   morning 평소 아침 · stopped 급한 광고가 멈춤 · result 결과가 나온 날 · pile 한 직원에게 일이 밀림 · worse 결과가 나빠짐
-//   quiet 아무 일도 없는 날 · many 광고주 60곳 · newbrand 새 광고주가 들어온 날 · nodata 새벽 자료가 안 들어옴
+//   quiet 아무 일도 없는 날 · many 광고주 60곳 · newbrand 새 광고주가 들어온 날 · nodata 새벽 자료가 안 들어옴(시트 연결도 끊김)
+//   sheet 구글 시트에서 지시가 들어오는 날 · staff_ask 직원 제안이 여럿인 날
+//   시트 주소는 지어낸 것이다. 시험판은 그 주소를 열지 않는다(main.js)
 // ============================================
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const SCENES = [['morning', '평소 아침'], ['stopped', '급한 광고가 멈춤'], ['result', '결과가 나온 날'], ['pile', '한 직원에게 일이 밀림'], ['worse', '결과가 나빠짐'], ['quiet', '아무 일도 없는 날'], ['many', '광고주 60곳'], ['newbrand', '새 광고주가 들어온 날'], ['nodata', '새벽 자료가 안 들어옴']];
+export const SCENES = [['morning', '평소 아침'], ['stopped', '급한 광고가 멈춤'], ['result', '결과가 나온 날'], ['pile', '한 직원에게 일이 밀림'], ['worse', '결과가 나빠짐'], ['quiet', '아무 일도 없는 날'], ['many', '광고주 60곳'], ['newbrand', '새 광고주가 들어온 날'], ['nodata', '새벽 자료가 안 들어옴'], ['sheet', '시트에서 지시가 들어오는 날'], ['staff_ask', '직원 제안이 여럿인 날']];
 const KIM = { id: 's1', name: '김담당' }, LEE = { id: 's2', name: '이담당' };
 
 /* 광고주: 이름, 담당, 목표 ROAS(0은 모름), 하루 매출(만 원), ROAS, 한 주에 늘고 주는 비율 */
@@ -31,7 +33,8 @@ export function scenario(name, now = new Date()) {
   const ok = (n = -1) => ({ approval: '승인', approved_at: at(n) }), doing = (n = -1) => ({ ...ok(n - 1), status: '진행중', status_at: at(n) }), fin = (n, result) => ({ ...ok(n - 2), status: '완료', status_at: at(n), result });
   const bid = (rows) => ({ id: `b${id + 1}`, account: '시험 계정', status: 'proposed', print: `p-${id + 1}`, approved_at: null, expires_at: null, live_at: at(0, 8), ok: true, n: rows.length, applied: 0, open: 0, stuck: false, rows: rows.map(([n, from, to, why]) => ({ name: n, item: '입찰가', from, to, scope: '이 소재만', why, live: from, same: true, status: 'waiting', note: null })) });
 
-  const S = { now, base: d(0), people: [KIM, LEE], brands: [], strategies: [], off: [], inbox: [], late: 0, notes: {},
+  const S = { now, base: d(0), people: [KIM, LEE], brands: [], strategies: [], off: [], inbox: [], late: 0, notes: {}, lines: [],
+    sheet: { on: true, url: 'https://docs.google.com/spreadsheets/d/sample-only/edit', seen: at(0, 9), late: false, check: [] },
     shop: SHOP.map(([n, own, goal, base, roas, trend]) => ({ name: n, own: own ? own.name : '', goal, base, roas, trend })), none: NONE.map((x) => [...x]), cards: [] };
   const shop = (n) => S.shop.find((b) => b.name === n), push = (...a) => { S.cards.push(...a); return a[0]; };
   S.brands.push({ memo: null, brand: '하늘가방', state: '자료 없음', made_at: at(-3), made_by: 'Claude', seen_on: d(-3), owner_id: null, starts_on: null }, { memo: null, brand: '꿈결베개', state: '자료 없음', made_at: at(-3), made_by: 'Claude', seen_on: d(-11), owner_id: null, starts_on: null });
@@ -60,6 +63,9 @@ export function scenario(name, now = new Date()) {
     banner: () => card({ brand: '아람펫', who: LEE, due: d(-9), ...fin(-8, '배너 문구 바꿈, 10:40'), closed_at: at(-1, 8), s: '배너 문구 바꾸기', t: '간식 모음전 배너 문구 바꾸기', w: '배너를 눌러 들어온 손님이 100명 중 2명만 샀어요.', checks: [ck(7, '배너로 들어온 손님의 구매', '늘지 않으면 옛 문구로', seen(d(-1), '그대로', '바꾸기 전과 비슷해요', [11, 180], [12, 176], 7))] }),
     held: () => card({ brand: '한결차', who: LEE, approval: '보류', hold_reason: '나중에 다시', hold_until: d(2), s: '설 선물 문구', t: '차 선물세트에 설 선물 문구 넣기', w: '설 3주 전부터 선물 검색이 늘어요 (작년 자료).' }),
   };
+  let row = 0;
+  const said = (brand, text, o = {}) => { const by = o.by || 'boss', t = text.split('\n')[0];
+    return { ...card({ brand, t, w: by === 'boss' ? '대표님이 시키신 일' : o.sheet === false ? '직원이 제안한 일' : `${(o.from || LEE).name}님이 시트에 적은 일`, who: o.ad ? 'Claude' : o.who, due: o.due === undefined ? d(2) : o.due, source: by, kind: o.ad ? '광고값' : '지시', asked_text: text, change: text, asked_by: by === 'staff' ? (o.from || LEE).id : 'boss', ...(by === 'boss' ? ok(0) : {}), ...(o.x || {}) }), view: o.sheet === false ? {} : { from: 'sheet', row: `r${++row}`, ad: !!o.ad } }; };
   const morning = () => push(A.gift(), A.sale(), A.name(), A.bid(), A.event(), A.notice(), A.snack(), A.sock(), A.soap(), B.photo(), B.review(), B.bundle(), B.shoe(), B.sockbid(), B.model(), B.banner(), B.held());
   /* 아침마다 Claude가 새로 올리는 일(하루 넘기기를 눌렀을 때) */
   const inbox = () => { S.inbox = [{ on: d(1), card: card({ brand: '누리캠핑', who: KIM, due: d(2), s: '난로 재고 확인', t: '캠핑 난로 재고와 입고일 확인하기', w: '난로가 한 주에 41건 팔렸는데 재고 표시가 3개예요.', kind: '확인' }) }, { on: d(2), card: card({ brand: '자연비누', who: KIM, due: d(3), s: '선물 포장 옵션', t: '비누 세트에 선물 포장 옵션 넣기', w: '후기 20개 중 6개가 선물로 샀다고 적었어요.' }) }]; };
@@ -97,11 +103,40 @@ export function scenario(name, now = new Date()) {
       [['자료', '광고 자료 연결하기', '성과를 보려면 먼저 자료가 들어와야 해요', 0, 0], ['자료', '이관 전 설정 남기기', '바꾸기 전 상태가 있어야 되돌릴 수 있어요', 1, 0], ['점검', '품절, 가격, 후기 확인하기', '광고를 올리기 전에 상품이 팔릴 준비가 됐는지 봐야 해요', 2, 0], ['조사', '첫 매출 기획 올리기', '이관 첫 주에 무엇부터 할지 정해요', 3, 1]]
         .forEach(([k, t, w, n, mine]) => push(card({ brand: '해맑은치과용품', source: 'move', kind: k, strategy: '이관 첫 점검', who: mine ? 'Claude' : null, due: d(1 + n), ...ok(0), s: t, t, w, _left: 2 })));
     }
-    if (name === 'nodata') { S.late = 1; shop('솔빛조명').cut = 3; shop('토리간식').cut = 2; }
+    if (name === 'nodata') { S.late = 1; shop('솔빛조명').cut = 3; shop('토리간식').cut = 2; Object.assign(S.sheet, { late: true, seen: at(0, 8) }); }
+    if (name === 'sheet') {
+      /* 값을 바꾸라고 시키신 일과, Claude가 지금 값을 확인해 올린 승인 카드(한 줄기로 보여야 한다) */
+      const kid = S.cards.find((c) => c.view.short === '극세사 입찰가 내리기'), ask = push(said('나래침구', '극세사 이불 입찰가 700원에서 650원으로 내리기', { ad: true, due: d(1), x: doing(0) }));
+      Object.assign(kid, { parent: ask.id, why: '시키신 대로 지금 값을 확인했어요.', view: { short: '극세사 입찰가 내리기', easy: { t: '극세사 이불 광고 단가 내리기', w: '시키신 대로 지금 값을 확인했어요. 소재 2개를 함께 내려요.' } } });
+      push(said('전체', '설 연휴 배송 마감 문구가 상세페이지에 들어갔는지 확인하기\n1월 20일 주문까지 설 전에 도착해요', { who: KIM, due: d(3) }),
+        said('다온주방', '프라이팬 상세페이지 맨 위에 설 선물 배너 넣기\n설 선물로 찾는 사람이 늘고 있어요', { who: LEE, due: d(1) }),
+        said('가온식품', '선물세트 광고 하루 예산 30만 원에서 40만 원으로 올리기', { ad: true, due: d(1) }),
+        said('아람펫', '간식 3종 묶음 상품 만들기\n주문 넷 중 하나가 간식을 2개 넘게 샀어요', { by: 'staff', from: LEE, who: LEE, due: d(4) }));
+      S.sheet.check = [{ row: 'r90', brand: '해솔가구', text: '썸네일 바꾸기', note: '혹시 해솔침대, 마루가구인가요? 새 광고주면 이름 뒤에 (신규)를 붙여 주세요.', at: at(0, 8) }];
+      /* 시험판 막대의 "시트에 한 줄 적기"를 누를 때마다 차례로 들어오는 줄 */
+      const put = (x, c) => { const n = x.fresh({ ...c, id: undefined, made_at: x.S.now.toISOString() }); delete n._at; x.S.cards.push(n); x.S.sheet.seen = x.S.now.toISOString(); return n; };
+      S.lines = [
+        (x) => put(x, said('라온스포츠', '겨울 러닝화 모음전 배너 만들기\n모음전으로 들어온 손님이 두 켤레씩 사요', { who: LEE, due: d(1) })),
+        (x) => { const a = put(x, said('새벽양말', '양말 5켤레 세트 입찰가 680원에서 720원으로 올리기', { ad: true, due: d(1) }));
+          x.later(6000, () => { const k = put(x, card({ brand: '새벽양말', kind: '입찰가', who: 'Claude', due: d(1), s: '세트 입찰가 올리기', t: '양말 5켤레 세트 광고 단가 올리기', w: '시키신 대로 지금 값을 확인했어요.', change: '소재 1개의 입찰가', back: '사흘 합친 ROAS가 200% 아래면 원래 값으로', checks: [ck(1, '세트 매출과 광고비', '매출이 안 늘면 원래 값으로'), ck(3, '3일치 매출과 광고비', 'ROAS 200%를 지키는지')] }));
+            Object.assign(k, { parent: a.id, apply: { ...bid([['양말 5켤레 세트', '680원', '720원', '시키신 값']]), id: `b${k.id}`, print: `p-${k.id}` } }); a.status = '진행중'; }); },
+        (x) => { x.S.sheet.check.push({ row: 'r91', brand: '온새미로', text: '상세페이지 점검하기', note: '새 광고주면 이름 뒤에 (신규)를 붙여 주세요.', at: x.S.now.toISOString() }); x.S.sheet.seen = x.S.now.toISOString(); },
+        (x) => put(x, said('전체', '1월 1일 휴무 안내 문구 넣기', { who: KIM, due: d(2) })),
+      ];
+    }
+    if (name === 'staff_ask') {
+      S.cards = S.cards.filter((c) => !['후기 이벤트 열기', '세트 가격 비교', '대용량 품절 확인', "이름에 '겨울' 넣기", '극세사 입찰가 내리기'].includes(c.view.short));
+      push(said('가온식품', '선물세트 상세페이지에 배송 마감일 넣기\n설 전에 받을 수 있는지 묻는 문의가 하루 10건이에요', { by: 'staff', from: KIM, who: KIM, sheet: false, due: d(1) }),
+        said('나래침구', '극세사 이불 후기 이벤트 열기\n후기가 8개뿐이라 사진 후기에 적립금을 주면 좋겠어요', { by: 'staff', from: KIM, who: KIM, due: d(3) }),
+        said('다온주방', '프라이팬과 뒤집개 묶음 할인을 광고주에게 제안하기\n둘을 같이 사는 주문이 열 건 중 세 건이에요', { by: 'staff', from: LEE, who: LEE, due: d(4) }),
+        said('라온스포츠', '러닝화 사이즈표를 상세페이지 맨 위로 올리기\n사이즈를 묻는 문의가 하루 6건이에요', { by: 'staff', from: LEE, who: LEE, sheet: false, due: d(2) }),
+        said('바른세제', '대용량 세제에 정기배송 안내 넣기', { by: 'staff', from: KIM, who: KIM, due: d(5) }),
+        said('아람펫', '간식 모음전에서 닭가슴살 간식을 첫 줄로 올리기\n가장 잘 팔리는데 셋째 줄에 있어요', { by: 'staff', from: LEE, who: LEE, sheet: false, due: d(2) }));
+    }
   }
   return S;
 }
 /* 진짜 자료(파일 두 개)로 보기. 넣은 자료는 이 브라우저 안에만 있다 */
 export function fromFiles(flow, wall) {
-  return { now: new Date(flow.at), base: iso(new Date(flow.at)), people: flow.people || [], brands: flow.brands || [], strategies: flow.strategies || [], cards: flow.cards.map((c) => ({ log: [], checks: [], ...c })), shop: [], none: [], off: [], inbox: [], late: 0, wallRaw: wall };
+  return { now: new Date(flow.at), base: iso(new Date(flow.at)), people: flow.people || [], brands: flow.brands || [], strategies: flow.strategies || [], cards: flow.cards.map((c) => ({ log: [], checks: [], ...c })), shop: [], none: [], off: [], inbox: [], late: 0, wallRaw: wall, sheet: flow.sheet || null };
 }

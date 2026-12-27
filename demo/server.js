@@ -2,11 +2,13 @@
 // 시험판의 가짜 서버. 브라우저 안에서만 돈다(아무 데도 보내지 않는다)
 //   진짜 서버 규칙(sql/7_승인흐름.sql)을 흉내 낸다: 승인, 나중에 다시, 하지 않기, 되돌리기, 담당, 등록, 입찰가 표의 지문 확인
 //   tick() 하루를 넘긴다: 직원이 일을 끝내고, 확인할 날이 되면 결과가 들어오고, 매출 자료가 하루 늘어난다
-//   상태 S = { now, cards, brands, people, strategies, shop, none, inbox, late } 는 data.js가 만든다. S.me가 직원 번호면 그 직원이 보는 화면
+//   line() 구글 시트에 한 줄을 적은 것처럼: 몇 초 뒤 새 일이 들어온다(S.lines에 준비해 둔 줄을 차례로). 값을 바꾸라는 줄은 조금 뒤 승인 카드가 따라 올라온다
+//   pulse() 무엇이든 바뀌면 달라지는 짧은 글자, sheet() 시트 상태와 광고주 이름을 못 찾은 줄(진짜 서버의 flow_pulse, flow_sheet 흉내)
+//   상태 S = { now, cards, brands, people, strategies, shop, none, inbox, late, sheet, lines } 는 data.js가 만든다. S.me가 직원 번호면 그 직원이 보는 화면
 // ============================================
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, add = (s, n) => { const d = new Date(`${s}T00:00:00`); d.setDate(d.getDate() + n); return iso(d); };
 const bad = (m) => { throw new Error(m); }, copy = (x) => JSON.parse(JSON.stringify(x));
-const WON = (n) => `${n.toLocaleString('ko-KR')}원`;
+const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
 /* 하루 매출 흉내: 요일마다 다르고, 광고주마다 조금씩 늘거나 준다. 같은 날은 언제 불러도 같은 값 */
 const WKF = [0.8, 1.08, 1.1, 1.05, 1, 0.95, 0.72], noise = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -36,7 +38,7 @@ export function makeServer(S) {
   const take = (id) => { const c = card(id); if (c.closed_at && !c.rejected_at) bad('이미 끝난 일이에요'); return c; };
   const staff = (id) => S.people.find((p) => p.id === id) || bad('없는 직원이에요');
   let seq = Math.max(0, ...S.cards.map((c) => c.id), ...(S.inbox || []).map((x) => x.card.id || 0)), kid = 1000;
-  const fresh = (o) => ({ id: ++seq, due: null, log: [], why: '', asof: add(today(), -1), back: '해당 없음', doer: null, kind: '지시', view: {}, apply: null, brand: '공통', title: '', change: '', checks: [], result: null, revert: null, source: null, status: '대기', made_at: S.now.toISOString(), approval: '대기', asked_by: null, owner_id: null, strategy: null, closed_at: null, status_at: null, applied_at: null, asked_text: null, hold_until: null, owner_name: '', approved_at: null, hold_reason: null, rejected_at: null, reverted_at: null, status_reason: null, ...o });
+  const fresh = (o) => ({ id: ++seq, due: null, log: [], why: '', asof: add(today(), -1), back: '해당 없음', doer: null, kind: '지시', view: {}, apply: null, brand: '공통', title: '', change: '', checks: [], result: null, revert: null, source: null, status: '대기', made_at: S.now.toISOString(), approval: '대기', asked_by: null, owner_id: null, strategy: null, closed_at: null, status_at: null, applied_at: null, asked_text: null, hold_until: null, owner_name: '', approved_at: null, hold_reason: null, rejected_at: null, reverted_at: null, status_reason: null, parent: null, ...o });
   /* 끝난 일에 확인할 날을 잡는다 */
   const plan = (c) => c.checks.forEach((k) => { if (k.status === '대기' && !k.on) k.on = add(today(), k.days); });
   /* 광고 적용: 승인하고 조금 뒤에 끝난다(진짜는 네이버가 답할 때까지 몇 초) */
@@ -45,6 +47,14 @@ export function makeServer(S) {
       if (c.apply && c._at && Date.now() >= c._at) { c._at = 0; c.apply.rows.forEach((r) => { r.status = 'applied'; }); c.apply.open = 0; c.apply.applied = c.apply.rows.length; c.status = '완료'; c.status_at = c.applied_at = S.now.toISOString(); c.result = c.apply.rows.slice(0, 3).map((r) => `${r.name} ${r.from} → ${r.to}`).join(', '); plan(c); }
       if (c.revert && c._rv && Date.now() >= c._rv) { c._rv = 0; c.reverted_at = c.closed_at = S.now.toISOString(); c.result = `되돌림: ${c.revert.rows.slice(0, 3).map((r) => `${r.name} ${r.from} → ${r.to}`).join(', ')}`; c.checks = c.checks.filter((k) => k.status !== '대기'); }
     });
+    S.cards.forEach((k) => { const c = k.parent && S.cards.find((x) => x.id === k.parent); if (!c || c.closed_at) return;   // 값을 확인해 올린 승인 카드가 끝나면 시키신 일도 끝난 것으로
+      if (k.status === '완료') { c.status = '완료'; c.status_at = c.closed_at = S.now.toISOString(); c.result = k.result; } else if (k.rejected_at) { c.approval = '보류'; c.approved_at = null; c.hold_reason = k.hold_reason; c.rejected_at = c.closed_at = S.now.toISOString(); } });
+    (S.due || []).filter((x) => Date.now() >= x.at).forEach((x) => { S.due.splice(S.due.indexOf(x), 1); x.run(); });   // 시트에 적은 줄이 들어올 때가 됨
+  }
+  /* 시트에 한 줄 적기: 몇 초 뒤에 들어온다. 남은 줄이 없으면 false */
+  function line() {
+    const f = (S.lines || []).shift(); if (!f) return false;
+    S.due = S.due || []; S.due.push({ at: Date.now() + 2500, run: () => f({ S, fresh, later: (ms, run) => S.due.push({ at: Date.now() + ms, run }) }) }); return true;
   }
   const shown = (c) => { const o = copy(c); Object.keys(o).forEach((k) => { if (k[0] === '_') delete o[k]; }); o.worker = worker(c); return o; };
   const F = {
@@ -119,8 +129,10 @@ export function makeServer(S) {
     if (S.late) S.late = 0;                                                                  // 늦던 새벽 자료도 다음 날에는 들어온다
   }
   return {
-    S, tick, today,
+    S, tick, today, line,
     api: {
+      async pulse() { settle(); return hash(JSON.stringify([S.now, S.cards, S.sheet])); },
+      async sheet() { if (!adm) bad('대표님만 볼 수 있어요'); return copy(S.sheet || { on: false }); },
       async list() { settle(); return { at: S.now.toISOString(), me, on: true, name: myName, admin: adm, people: copy(S.people), brands: copy(S.brands), strategies: copy(S.strategies || []), cards: S.cards.filter((c) => adm || (c.owner_id === me && c.approval === '승인') || c.asked_by === me).filter((c) => !c.closed_at || dayNo(iso(new Date(c.closed_at))) > dayNo(today()) - 14).map(shown).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.id - b.id) }; },
       async wall() { return S.wallRaw ? copy(S.wallRaw) : wallOf(S); },
       async call(name, a) { await new Promise((r) => setTimeout(r, 120)); if (!F[name]) bad('없는 기능이에요'); settle(); return F[name](a || {}); },

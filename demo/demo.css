@@ -13,6 +13,8 @@ html,body{margin:0;background:#0c0e14;color:#e4e7ed;font-family:"Noto Sans KR","
 .dbar select,.dbar button,.dbar input{font:inherit;color:inherit}
 .dbar select,.dbar button{min-height:26px;border:1px solid #8a7a45;border-radius:6px;background:#fffaf0;padding:0 8px;cursor:pointer}
 .dbar i{font-style:normal;color:#6a5d2f}
+.dbar [hidden]{display:none}
+.dbar #d-line{background:#2b2618;color:#f1e9d2}
 .dbar .ws a{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:6px;color:#2b2618}
 .dbar .ws a[aria-current=true]{background:#2b2618;color:#f1e9d2;text-decoration:none}
 .dbar .fs{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}

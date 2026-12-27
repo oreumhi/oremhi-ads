@@ -2,7 +2,8 @@
 // 시험판 화면. 진짜 화면 코드(src/flow)를 가짜 서버(server.js)에 붙인다
 //   주소: ?s=상황 (data.js의 SCENES) · &w=390 이면 그 폭의 틀 안에 띄운다(&h=900 으로 높이도) · &as=s1 이면 직원(김담당)이 보는 화면
 //   진짜 화면(Layout.jsx)처럼 왼쪽 200px은 메뉴 자리로 비우고 같은 여백을 둔다. 그래서 창 폭이 같으면 나무의 폭도 진짜와 같다
-//   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다
+//   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다. "시트에 한 줄 적기"는 구글 시트에 적은 것처럼 몇 초 뒤 새 일을 들여보낸다(상황 sheet)
+//   시험판은 시트 주소를 열지 않는다(지어낸 주소다). 대신 막대에 그렇게 적는다
 // ============================================
 import css from '../src/flow/board.css' with { type: 'text' };
 import bar from './demo.css' with { type: 'text' };
@@ -18,9 +19,10 @@ const root = document.getElementById('app');
 /* 화면 하나를 띄운다. 틀 안(frame=1)이거나, 틀 없이 넓게 볼 때 */
 function mount(host) {
   let server, board;
-  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), every: 20000, wait: 700, bottom: framed ? 0 : 46 }); };
+  const say = (t) => { const e = (framed ? parent : window).document.querySelector('#d-msg'); if (e) e.textContent = t; };
+  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, fresh: 45000, bottom: framed ? 0 : 46, open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
   start(scenario(sc));
-  return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)),
+  return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)), lines: () => (server.S.lines || []).length, line: () => server.line(),
     async tick() { server.tick(); await board.wall(); await board.load(); } };
 }
 
@@ -35,12 +37,13 @@ else {
   document.body.insertAdjacentHTML('beforeend', `<div class="dbar" role="group" aria-label="시험판 도구"><b>시험판</b><span>지어낸 자료예요. 누른 것은 이 브라우저 안에서만 바뀌어요.</span>
     <label>상황 <select id="d-sc">${SCENES.map(([k, t]) => `<option value="${k}" ${k === sc ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <span class="ws">폭 ${link(0, '넓게')}${link(1366, '1366')}${link(390, '휴대폰')}</span>
-    <button type="button" id="d-tick">하루 넘기기 ▶ <i id="d-day"></i></button><button type="button" id="d-reset">처음으로</button>
+    <button type="button" id="d-tick">하루 넘기기 ▶ <i id="d-day"></i></button><button type="button" id="d-line" hidden>시트에 한 줄 적기 ▶</button><button type="button" id="d-reset">처음으로</button>
     <span class="fs">진짜 자료로 보기 <label>할 일 <input type="file" id="d-f1" accept=".json,application/json"></label><label>매출 <input type="file" id="d-f2" accept=".json,application/json"></label><i id="d-msg"></i></span></div>`);
-  const $ = (s) => document.querySelector(s), show = () => { const t = target(); $('#d-day').textContent = t ? `지금 ${t.day()}` : ''; };
+  const $ = (s) => document.querySelector(s), show = () => { const t = target(); $('#d-day').textContent = t ? `지금 ${t.day()}` : ''; $('#d-line').hidden = !(t && t.lines()); };
+  $('#d-line').addEventListener('click', () => { const t = target(); if (!t) return; $('#d-msg').textContent = t.line() ? '시트에 적었어요. 몇 초 뒤 화면에 들어와요' : '더 적을 줄이 없어요'; show(); });
   $('#d-sc').addEventListener('change', (e) => { location.search = `?s=${e.target.value}${wid ? `&w=${wid}` : ''}${as ? `&as=${as}` : ''}`; });
   $('#d-tick').addEventListener('click', async () => { const t = target(); if (t) { await t.tick(); show(); } });
-  $('#d-reset').addEventListener('click', () => { const t = target(); if (t) { t.reset(); show(); } });
+  $('#d-reset').addEventListener('click', () => { const t = target(); if (t) { t.reset(); $('#d-msg').textContent = ''; show(); } });
   const read = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { try { ok(JSON.parse(r.result)); } catch (e) { no(e); } }; r.onerror = no; r.readAsText(f); });
   const files = async () => { const a = $('#d-f1').files[0], b = $('#d-f2').files[0]; if (!a || !b) { $('#d-msg').textContent = a || b ? '두 파일을 모두 골라 주세요' : ''; return; }
     try { const [flow, wall] = await Promise.all([read(a), read(b)]); if (!flow.cards || !wall.data) throw new Error('모양이 달라요'); target().files(flow, wall); $('#d-msg').textContent = '넣은 자료로 보는 중'; show(); } catch (e) { $('#d-msg').textContent = '읽지 못했어요. flow_list와 wall_today 결과인지 봐 주세요'; } };
