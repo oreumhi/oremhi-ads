@@ -277,7 +277,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .hd>span{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px}
 .fb .hd small{font-family:var(--num);font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#c4c4c4}
 .fb .hd small.up{color:#00ff00}
-.fb .hd small.dn{color:var(--fall);font-weight:600}
+.fb .hd small.dn{color:#c4c4c4;font-weight:600}   /* 줄어든 곳이 거의 다인 날 이름표마다 분홍이면 늘 경보처럼 보인다. 준 것은 − 부호로, 늘어난 것만 초록 */
 .fb .hd small.off{color:#ff6b74}
 .fb .hd small.eq,.fb .hd small.na{font-weight:400;color:#a6a6a6}
 .fb .hd small.nw0{color:#fff}

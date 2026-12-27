@@ -81,7 +81,8 @@ const head = (P, o, x = '') => (o.kind === 'chk' ? `<button type="button" class=
   : `<button type="button" class="hd k-${o.kind}${risen(o) ? ' gr' : ''}" data-b="${esc(o.n)}"${risen(o) ? ` aria-label="${esc(`${o.n}, 좋아진 결과가 있어요`)}"` : ''}><b>${esc(o.n)}</b><span>${delta(o)}${o.kind === 'data' ? `<em>${o.own ? `담당 ${esc(o.own)}` : '담당 없음'}</em>` : ''}</span>${x}</button>`);
 /* 좋아진 결과가 있는 광고주: 그 할 일에서 광고주 머리까지 줄기를 초록으로 긋는다(결과가 화면 밖에 있어도 위에서 "이 가지는 올랐다"가 보인다)
    path(차례로 선 할 일들) → 좋아진 마지막 할 일의 자리. 그 위는 모두 초록 줄기다. 없으면 -1 */
-const risen = (o) => !!o.v && o.v.some(rose);
+/* 급한 빨강 일이 걸린 광고주에는 긋지 않는다: 광고가 멈춘 곳 밑에 초록 가지가 달리면 뜻이 서로 어긋난다(좋아진 할 일의 숫자 짝은 그대로 초록) */
+const risen = (o) => !!o.v && o.v.some(rose) && !o.v.some((r) => r.u && r.u.red && band(r.c) === 'ask');
 const upto = (a) => a.reduce((t, r, i) => (rose(r) ? i : t), -1);
 /* 직원마다 맡은 일과 늦은 일. 이름은 그 사람이 하고 있는 일만, "늦음"은 그 사람의 늦은 일만 모은다 */
 const who = (P) => P.who.map((p) => `<span class="pp${p.late ? ' late' : ''}"><button type="button" ${pick(P, 'who', p.n)}><span>${esc(p.n)}</span> <b>${p.cnt}건</b></button>${p.late ? `<button type="button" class="lt" ${pick(P, 'late', p.n)}>늦음 ${p.late}</button>` : ''}</span>`).join('');
@@ -240,7 +241,7 @@ export function tree(P) {
   /* 한 줄: 광고주 머리와 띠. 그 줄에 할 일이 없는 띠는 낮게 접는다 */
   const grid = (cols, ri) => {
     const full = !ri, deep = cols.map((o) => (o.kind === 'chk' ? 0 : Math.max(-1, ...o.v.map((r) => vi(r.c))))); let h = (full ? sel : '') + back;
-    const top = cols.map((o) => (o.kind === 'chk' ? -1 : Math.max(-1, ...o.v.filter(rose).map((r) => vi(r.c)))));   // 광고주마다 좋아진 결과가 있는 가장 아래 띠. 거기까지 줄기가 초록이다
+    const top = cols.map((o) => (o.kind === 'chk' || !risen(o) ? -1 : Math.max(-1, ...o.v.filter(rose).map((r) => vi(r.c)))));   // 광고주마다 좋아진 결과가 있는 가장 아래 띠. 거기까지 줄기가 초록이다
     cols.forEach((o, i) => { h += `<div class="hw rl${top[i] >= 0 ? ' gr' : ''}" style="grid-row:1;grid-column:${i + 2}">${head(P, o)}</div>`; });
     VB.forEach(([k, name], b) => {
       const here = cols.some((o) => (o.kind === 'chk' ? !b : o.v.some((r) => band(r.c) === k))), thin = !(full && k === 'work' && !lens) && !here, all = by(k).length;
@@ -285,7 +286,7 @@ function phone(P, goal, add, none) {
     if (o.kind === 'chk') return `<div class="pc">${head(P, o, od)}<div class="pk">${o.rows.map((x) => `<div class="nw">${lost(P, x)}</div>`).join('')}</div></div>`;
     if (idle) return `<div class="pc">${head(P, o, od)}<div class="pk">${lone(o)}</div></div>`;
     const a = o.v.slice().sort((x, y) => bi(x.c) - bi(y.c) || x.i - y.i), open = P.wide[o.n] && a.length > CAPP, show = P.wide[o.n] ? a : a.slice(0, CAPP), more = a.length - show.length; let pb = -1;
-    const g = upto(a) < 0 ? -1 : upto(a) === upto(show) ? upto(show) : show.length, gc = (j) => (j < g ? ' gr' : j === g ? ' ge' : '');   // 좋아진 결과까지의 줄기는 초록
+    const g = upto(a) < 0 || !risen(o) ? -1 : upto(a) === upto(show) ? upto(show) : show.length, gc = (j) => (j < g ? ' gr' : j === g ? ' ge' : '');   // 좋아진 결과까지의 줄기는 초록
     return `<div class="pc">${head(P, o, od)}<div class="pk${g >= 0 ? ' gr' : ''}">${show.map((r, j) => { const b = bi(r.c), cap = b === pb ? '' : `<span class="bk b-${BANDS[b][0]}${j <= g ? ' gr' : ''}">${BANDS[b][1]}</span>`; pb = b; return `${cap}<div class="nw${gc(j)}">${node(P, r, o.own)}</div>`; }).join('')}${more || open ? fold(o, more, open, gc(show.length)) : ''}</div></div>`; }).join('');
   return `<section class="tp" aria-label="업무 나무">${lens ? '' : `${cnt}${P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}`}${jump}${goal}${none}<div class="pl">${rows}${lens ? '' : `<div class="pc add">${add}</div>`}</div>${legend(P)}</section>`;
 }
