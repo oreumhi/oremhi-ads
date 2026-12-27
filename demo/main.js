@@ -1,6 +1,7 @@
 // ============================================
 // 시험판 화면. 진짜 화면 코드(src/flow)를 가짜 서버(server.js)에 붙인다
 //   주소: ?s=상황 (data.js의 SCENES) · &w=390 이면 그 폭의 틀 안에 띄운다(&h=900 으로 높이도)
+//   진짜 화면(Layout.jsx)처럼 왼쪽 200px은 메뉴 자리로 비우고 같은 여백을 둔다. 그래서 창 폭이 같으면 나무의 폭도 진짜와 같다
 //   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다
 // ============================================
 import css from '../src/flow/board.css' with { type: 'text' };
@@ -23,11 +24,13 @@ function mount(host) {
     async tick() { server.tick(); await board.wall(); await board.load(); } };
 }
 
-if (framed) { root.className = 'page in'; window.demo = mount(root.appendChild(document.createElement('div'))); }
+/* 진짜 화면의 틀: 메뉴 자리와 본문 */
+const shell = (cls) => { root.className = cls; root.innerHTML = '<div class="menu" aria-hidden="true"><b>메뉴 자리</b><span>진짜 화면에서는 여기에 메뉴가 있어요</span></div><div class="main"><div></div></div>'; return root.querySelector('.main > div'); };
+if (framed) window.demo = mount(shell('page in'));
 else {
   let demo;
   if (wid) { root.className = 'stage'; root.innerHTML = `<iframe title="시험판 화면" class="${wid <= 820 ? 'phone' : ''}" style="width:${wid}px${hei ? `;height:${hei}px` : ''}" src="?s=${sc}&frame=1"></iframe>`; }
-  else { root.className = 'page'; demo = mount(root.appendChild(document.createElement('div'))); }
+  else demo = mount(shell('page'));
   const target = () => demo || (root.querySelector('iframe').contentWindow || {}).demo, link = (w, t) => `<a href="?s=${sc}${w ? `&w=${w}` : ''}" aria-current="${wid === w}">${t}</a>`;
   document.body.insertAdjacentHTML('beforeend', `<div class="dbar" role="group" aria-label="시험판 도구"><b>시험판</b><span>지어낸 자료예요. 누른 것은 이 브라우저 안에서만 바뀌어요.</span>
     <label>상황 <select id="d-sc">${SCENES.map(([k, t]) => `<option value="${k}" ${k === sc ? 'selected' : ''}>${t}</option>`).join('')}</select></label>

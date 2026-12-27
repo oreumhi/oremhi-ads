@@ -21,7 +21,7 @@ const pct = (n) => `${Math.round(n).toLocaleString('ko-KR')}%`, nim = (w) => (w 
 export function startBoard(host, api, opt = {}) {
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
   let D = null, WALL = null, V = null, err = '', tab = 'main', sel = 0, bsel = '', toast = null, busy = 0, msg = '', ask = '', no = 0, pk = 0, re = 0, at0 = 0, edit = null, rv = null, gone = false, poll = 0, reg = 'boss', f = {}, wait = null;
-  let pick = null, qi = 0, off = false, flash = [];   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일
+  let pick = null, qi = 0, off = false, flash = [], btop = false;   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일, 광고주 말풍선을 맨 위 칸에서 열었는지
   const wide = {}, seen = new Map();                  // 3건 넘는 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
   const order = []; let orderDay = '';                // 광고주 줄의 차례. 하루 동안은 바꾸지 않는다
   host.classList.add('fb');
@@ -149,7 +149,7 @@ export function startBoard(host, api, opt = {}) {
   /* 말풍선을 누른 동그라미 옆에 둔다. 오른쪽이 좁으면 왼쪽, 자리를 모르면 CSS가 정한 자리 */
   function place() {
     const p = $('.pn'); if (!p || p.classList.contains('dr') || host.classList.contains('ph')) return;
-    const r0 = sel && V && V.R.find((x) => x.c.id === sel), mi = (n) => $$('[data-b]').find((x) => x.dataset.b === n && !p.contains(x));   // 접힌 광고주("그 밖")의 할 일은 그 이름 옆에
+    const r0 = sel && V && V.R.find((x) => x.c.id === sel), all = (n) => $$('[data-b]').filter((x) => x.dataset.b === n && !p.contains(x)), mi = (n) => all(n).find((x) => x.classList.contains('lk') === btop) || all(n)[0];   // 접힌 광고주("그 밖")의 할 일은 그 이름 옆에
     const a = sel ? $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
     const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight; let x = r.right + 14, y = r.top - 14;
     if (x + w > vw - 10) x = r.left - 14 - w;
@@ -210,7 +210,7 @@ export function startBoard(host, api, opt = {}) {
     if (d.next) { qi += 1; no = pk = 0; msg = ''; return render(); }
     if (d.off) { off = !off; return render(); }
     if (d.wide) { wide[d.wide] = !wide[d.wide]; return render(); }
-    if (d.b) { if (bsel === d.b) return shut(); bsel = d.b; sel = 0; tab = 'main'; clear(); toast = null; render(); const h = $('.pn h3'); return h && h.focus({ preventScroll: true }); }
+    if (d.b) { if (bsel === d.b) return shut(); bsel = d.b; btop = o.classList.contains('lk'); sel = 0; tab = 'main'; clear(); toast = null; render(); const h = $('.pn h3'); return h && h.focus({ preventScroll: true }); }
     if (d.askx) { ask = ''; msg = ''; return render(); }
     if (d.ed) { edit = edit ? null : find().checks.map((k) => k.rule); return render(); }
     if (d.rg) { reg = d.rg; msg = ''; return render(); }
