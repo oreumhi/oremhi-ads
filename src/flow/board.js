@@ -9,8 +9,8 @@
 //   그때도 서버가 보신 표와 지금 값을 다시 맞춰 본다.
 // ============================================
 import { buildWall } from '../wall/scenes.js';
-import { esc, iso, mdw, won, dwon, way, gainOf, adapt, strategies, rank, queue, people, clients, total } from './model.js';
-import { hero, tree, rest, SRC } from './tree.js';
+import { esc, iso, mdw, won, dwon, way, gainOf, adapt, strategies, rank, queue, people, clients, total, BANDS, band } from './model.js';
+import { hero, tree, rest, sub, SRC } from './tree.js';
 
 export { adapt, strategies };   // 관제 화면에 붙는 진행도(wallflow.js)가 쓴다
 
@@ -23,6 +23,7 @@ export function startBoard(host, api, opt = {}) {
   let D = null, WALL = null, V = null, err = '', tab = 'main', sel = 0, bsel = '', toast = null, busy = 0, msg = '', ask = '', no = 0, pk = 0, re = 0, at0 = 0, edit = null, rv = null, gone = false, poll = 0, reg = 'boss', f = {}, wait = null;
   let pick = null, qi = 0, off = false, flash = [];   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일
   const wide = {}, seen = new Map();                  // 3건 넘는 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
+  const order = []; let orderDay = '';                // 광고주 줄의 차례. 하루 동안은 바꾸지 않는다
   host.classList.add('fb');
   const clock = opt.now || (() => new Date()), today = () => iso(clock()), plus = (n) => { const d = clock(); d.setDate(d.getDate() + n); return iso(d); };
   const typing = () => { const a = document.activeElement; return a && host.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
@@ -104,14 +105,15 @@ export function startBoard(host, api, opt = {}) {
     const tag = o.kind === 'data' ? `<span class="br ${way(o.d)}">최근 ${o.days}일 ${dwon(o.d)}</span>` : o.kind === 'new' ? '<span class="br new">새로 맡음</span>' : o.kind === 'co' ? '' : '<span class="br">매출 자료 없음</span>';
     const none = o.kind === 'none' ? `<p class="wy">광고 자료가 아직 연결되지 않아 매출을 몰라요.${o.last ? ` 마지막 자료는 ${esc(o.last)}이에요.` : o.seen ? ` 일일보고에는 ${mdw(o.seen)}에 마지막으로 나왔어요.` : ''}</p>` : o.kind === 'new' ? `<p class="wy">새로 맡은 곳이에요.${o.starts ? ` ${mdw(o.starts)}에 시작해요.` : ''}</p>` : '';
     return `<div class="pn" role="dialog" aria-label="${esc(o.n)}"><header>${tag}${o.own ? `<span>담당 ${esc(o.own)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">${esc(o.n)}</h3>${o.off ? '<p class="bad">비즈머니가 없어 광고가 꺼져 있어요. 충전하면 다시 나가요.</p>' : ''}${o.cut ? `<p class="bad">최근 ${o.cut}일 자료가 안 들어왔어요.</p>` : ''}${nums}${none}${o.say ? `<p class="wy">${o.say}</p>` : ''}${o.act ? `<p class="nxt"><b>Claude가 권하는 일</b>${o.act}</p>` : ''}
-    ${o.r.map((r) => `<button type="button" class="ln" data-open="${r.c.id}"><b>${esc(r.c.ez)}</b><small>${esc(r.c.dec ? state(r.c) : r.c.stage === 'ask' ? '정하실 것' : r.c.stage === 'watch' ? '지켜보는 중' : r.a.b)}</small></button>`).join('')}<footer><button type="button" class="bt" data-go="boss" data-bn="${esc(o.n === '공통' ? '' : o.n)}">일 시키기</button></footer></div>`;
+    ${o.r.map((r) => `<button type="button" class="ln" data-open="${r.c.id}"><b>${esc(r.c.ez)}</b><small class="${r.c.bad || (r.u && r.u.red) ? 'no' : ''}">${esc(r.c.dec ? state(r.c) : [BANDS.find((b) => b[0] === band(r.c))[1], ...sub(r, o.own).filter(Boolean)].join(' · '))}</small></button>`).join('')}<footer><button type="button" class="bt" data-go="boss" data-bn="${esc(o.n === '공통' ? '' : o.n)}">일 시키기</button></footer></div>`;
   }
 
   /* ── 대표 화면: 맨 위 세 가지, 나무, 할 일이 없는 광고주 ── */
   function view() {
     const day = today(), W = WALL ? WALL.brands : [], { C, R } = clients(W, D.brands, D.cards.map((c) => adapt(c, day)), `${day}T12:00`), Q = queue(R, day);
     if (qi >= Q.length) qi = 0;
-    const P = { W: host.clientWidth || 340, today: day, R, C, T: WALL ? total(W, iso(WALL.day), day) : null, Q, qi, who: people(R, day), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, off, offN: R.filter((r) => r.c.dec).length, flash, qact: Q[qi] ? qact(Q[qi]) : '' };
+    if (orderDay !== day) { order.length = 0; orderDay = day; }
+    const P = { W: host.clientWidth || 340, today: day, R, C, T: WALL ? total(W, iso(WALL.day), day) : null, Q, qi, who: people(R, day), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, off, offN: R.filter((r) => r.c.dec).length, flash, qact: Q[qi] ? qact(Q[qi]) : '' };
     const out = WALL && WALL.off && WALL.off.length ? `<p class="bad">비즈머니가 없어 광고가 꺼진 곳: ${WALL.off.map((x) => x.brand).join(', ')}</p>` : '';
     return { ...P, html: `${hero(P)}${out}${tree(P)}${rest(P)}<p class="asof">할 일은 ${hm(D.at)}에 읽었어요${P.T ? ` · 매출 자료는 ${mdw(P.T.day)}까지` : ''}</p>` };
   }
@@ -147,7 +149,8 @@ export function startBoard(host, api, opt = {}) {
   /* 말풍선을 누른 동그라미 옆에 둔다. 오른쪽이 좁으면 왼쪽, 자리를 모르면 CSS가 정한 자리 */
   function place() {
     const p = $('.pn'); if (!p || p.classList.contains('dr') || host.classList.contains('ph')) return;
-    const a = sel ? $(`.nd[data-open="${sel}"]`) || $('.h2') : $$('[data-b]').find((x) => x.dataset.b === bsel && !p.contains(x)), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
+    const r0 = sel && V && V.R.find((x) => x.c.id === sel), mi = (n) => $$('[data-b]').find((x) => x.dataset.b === n && !p.contains(x));   // 접힌 광고주("그 밖")의 할 일은 그 이름 옆에
+    const a = sel ? $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
     const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight; let x = r.right + 14, y = r.top - 14;
     if (x + w > vw - 10) x = r.left - 14 - w;
     if (x < 10) { x = Math.max(10, Math.min(vw - w - 10, r.left)); y = r.bottom + 10; }
