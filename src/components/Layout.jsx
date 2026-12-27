@@ -21,6 +21,13 @@ export function Layout({ tab, setTab, currentUser, onLogout, children }) {
 
   const roleName = currentUser?.role === 'admin' ? '관리자' : '직원';
 
+  // 대표가 나무 화면(오늘의 작업)을 보고 있을 때만 메뉴와 휴대폰 위 띠를 나무 화면과 같은 숯색으로 (2026-12-28).
+  // 나무 화면은 회사 사이트에 맞춘 숯색인데 메뉴만 남색이면 이음매가 보인다. 다른 탭과 직원 화면은 지금 색 그대로다(나무를 떠나면 원래 색으로 돌아온다).
+  const oreum = tab === 'work' && currentUser?.role === 'admin';
+  const M = oreum
+    ? { sf: '#1c1c1c', bd: 'rgba(255,255,255,0.12)', tx: '#ededed', txd: '#a6a6a6', txm: '#8f8f8f', ac: '#ffffff', on: 'rgba(255,255,255,0.1)' }
+    : { sf: C.sf, bd: C.bd, tx: C.tx, txd: C.txd, txm: C.txm, ac: C.ac, on: C.ac + '18' };
+
   return (
     <div style={{ minHeight: '100vh', background: C.bg, color: C.tx, fontFamily: "'Noto Sans KR',-apple-system,sans-serif", fontSize: 14 }}>
       {/* 인쇄(PDF) 시 사이드바·상단바를 숨기고 본문을 종이 전체 폭으로.
@@ -32,8 +39,8 @@ export function Layout({ tab, setTab, currentUser, onLogout, children }) {
       }`}</style>
       {/* 모바일 상단바 */}
       {mobile && (
-        <div className="app-topbar" style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 50, background: C.sf, borderBottom: `1px solid ${C.bd}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 20 }}>
-          <button onClick={() => setMenu(!menuOpen)} style={{ background: 'none', border: 'none', color: C.tx, fontSize: 20, cursor: 'pointer' }}>{menuOpen ? '✕' : '☰'}</button>
+        <div className={oreum ? 'app-topbar app-oreum' : 'app-topbar'} style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 50, background: M.sf, borderBottom: `1px solid ${M.bd}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 20 }}>
+          <button onClick={() => setMenu(!menuOpen)} style={{ background: 'none', border: 'none', color: M.tx, fontSize: 20, cursor: 'pointer' }}>{menuOpen ? '✕' : '☰'}</button>
           <img src="/logo.png" alt="오름히 운영시스템" onClick={() => go('home')} style={{ height: 22, display: 'block', cursor: 'pointer' }} />
           <div style={{ width: 28 }} />
         </div>
@@ -43,10 +50,10 @@ export function Layout({ tab, setTab, currentUser, onLogout, children }) {
       {mobile && menuOpen && <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 25 }} />}
 
       {/* 사이드바 */}
-      <div className="app-sidebar" style={{ width: 200, background: C.sf, borderRight: `1px solid ${C.bd}`, position: 'fixed', top: 0, left: mobile ? (menuOpen ? 0 : -200) : 0, bottom: 0, display: 'flex', flexDirection: 'column', zIndex: 30, transition: mobile ? 'left 0.25s' : 'none' }}>
-        <div onClick={() => go('home')} title="홈으로" style={{ padding: '18px 14px 12px', borderBottom: `1px solid ${C.bd}`, cursor: 'pointer' }}>
+      <div className={oreum ? 'app-sidebar app-oreum' : 'app-sidebar'} style={{ width: 200, background: M.sf, borderRight: `1px solid ${M.bd}`, position: 'fixed', top: 0, left: mobile ? (menuOpen ? 0 : -200) : 0, bottom: 0, display: 'flex', flexDirection: 'column', zIndex: 30, transition: mobile ? 'left 0.25s' : 'none' }}>
+        <div onClick={() => go('home')} title="홈으로" style={{ padding: '18px 14px 12px', borderBottom: `1px solid ${M.bd}`, cursor: 'pointer' }}>
           <img src="/logo.png" alt="오름히" style={{ height: 30, display: 'block' }} />
-          <div style={{ fontSize: 10, color: C.txd, marginTop: 6 }}>오름히 운영시스템</div>
+          <div style={{ fontSize: 10, color: M.txd, marginTop: 6 }}>오름히 운영시스템</div>
         </div>
 
         {/* 탭 메뉴 */}
@@ -57,8 +64,8 @@ export function Layout({ tab, setTab, currentUser, onLogout, children }) {
               padding: '10px 12px', border: 'none', borderRadius: 8, cursor: 'pointer',
               fontSize: 13, marginBottom: 2,
               fontWeight: tab === t.id ? 600 : 400,
-              background: tab === t.id ? C.ac + '18' : 'transparent',
-              color: tab === t.id ? C.ac : C.txd,
+              background: tab === t.id ? M.on : 'transparent',
+              color: tab === t.id ? M.ac : M.txd,
             }}>
               <span style={{ fontSize: 15 }}>{t.icon}</span>{t.label}
             </button>
@@ -66,17 +73,17 @@ export function Layout({ tab, setTab, currentUser, onLogout, children }) {
         </div>
 
         {/* 사용자 정보 + 로그아웃 */}
-        <div style={{ padding: '10px 12px', borderTop: `1px solid ${C.bd}` }}>
+        <div style={{ padding: '10px 12px', borderTop: `1px solid ${M.bd}` }}>
           {currentUser && (
             <div style={{ marginBottom: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: C.tx }}>{currentUser.name}</div>
-              <div style={{ fontSize: 10, color: C.txd }}>{roleName} · {currentUser.username}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: M.tx }}>{currentUser.name}</div>
+              <div style={{ fontSize: 10, color: M.txd }}>{roleName} · {currentUser.username}</div>
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 10, color: C.txm }}>💾 {hasSB ? '☁️ 클라우드' : '📱 로컬'}</span>
+            <span style={{ fontSize: 10, color: M.txm }}>💾 {hasSB ? '☁️ 클라우드' : '📱 로컬'}</span>
             {onLogout && (
-              <button onClick={onLogout} style={{ background: 'none', border: `1px solid ${C.bd}`, borderRadius: 5, padding: '3px 8px', color: C.txd, cursor: 'pointer', fontSize: 10 }}>
+              <button onClick={onLogout} style={{ background: 'none', border: `1px solid ${M.bd}`, borderRadius: 5, padding: '3px 8px', color: M.txd, cursor: 'pointer', fontSize: 10 }}>
                 로그아웃
               </button>
             )}
