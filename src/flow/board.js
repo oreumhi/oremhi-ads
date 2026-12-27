@@ -3,7 +3,7 @@
 //   첫 화면(대표): 맨 위 세 가지(어제 매출, 가장 급한 한 가지, 정하실 것) → 나무 → 할 일이 없는 광고주
 //   동그라미를 누르면 그 옆에 말풍선이 뜬다. 승인, 안 함, 담당, 되돌리기는 거기서 한다. 쉬운 말로 쓸 것
 //   api: list() 할 일 전부, call(이름, 값) 서버 함수, status(번호, 상태, 메모) 직원 표시, wall() 관제 화면 자료
-//   opt: now() 지금 시각(시험판이 날짜를 넘길 때 씀), every 다시 읽는 간격, wait 광고 적용을 기다리는 간격
+//   opt: now() 지금 시각(시험판이 날짜를 넘길 때 씀), every 다시 읽는 간격, wait 광고 적용을 기다리는 간격, bottom 화면 아래에 가려진 높이(시험판의 도구 막대)
 //   누가 무엇을 할 수 있는지는 서버가 정한다. 여기서 버튼을 감추는 것은 편의일 뿐이다.
 //   광고 값은 입찰가 카드를 대표가 승인할 때만 바뀐다. 바뀔 값의 표를 화면에 띄운 뒤에만 승인을 보내고,
 //   그때도 서버가 보신 표와 지금 값을 다시 맞춰 본다.
@@ -21,10 +21,10 @@ const pct = (n) => `${Math.round(n).toLocaleString('ko-KR')}%`, nim = (w) => (w 
 export function startBoard(host, api, opt = {}) {
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
   let D = null, WALL = null, V = null, err = '', tab = 'main', sel = 0, bsel = '', toast = null, busy = 0, msg = '', ask = '', no = 0, pk = 0, re = 0, at0 = 0, edit = null, rv = null, gone = false, poll = 0, reg = 'boss', f = {}, wait = null;
-  let pick = null, qi = 0, off = false, flash = [], btop = false;   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일, 광고주 말풍선을 맨 위 칸에서 열었는지
+  let pick = null, qi = 0, off = false, flash = [], btop = false;   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일, 말풍선을 맨 위 칸에서 열었는지
   const wide = {}, seen = new Map();                  // 3건 넘는 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
   const order = []; let orderDay = '';                // 광고주 줄의 차례. 하루 동안은 바꾸지 않는다
-  host.classList.add('fb');
+  host.classList.add('fb'); if (opt.bottom) host.style.setProperty('--btm', `${opt.bottom}px`);
   const clock = opt.now || (() => new Date()), today = () => iso(clock()), plus = (n) => { const d = clock(); d.setDate(d.getDate() + n); return iso(d); };
   const typing = () => { const a = document.activeElement; return a && host.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
 
@@ -70,7 +70,7 @@ export function startBoard(host, api, opt = {}) {
   /* 맨 위 "가장 급한 것" 칸의 버튼. 정할 수 없는 것(멈춤, 늦음, 나빠진 결과)은 자세히 보기로 */
   function qact(r) {
     const { c } = r;
-    if (c.stage === 'ask') return `<p class="af">${after(c)}</p>${acts(c)}`;
+    if (c.stage === 'ask') return `<p class="af">${no === c.id ? '이번에는 어떻게 할까요?' : after(c)}</p>${acts(c)}`;
     if (c.stage === 'noone') return `<p class="af">맡을 사람을 정해 주세요</p>${acts(c)}`;
     return `<p class="${c.stage === 'stop' || c.bad || (r.u && r.u.red) ? 'no' : 'af'}">${c.stage === 'work' && !c.raw.apply ? `${esc(c.who)}${c.who === 'Claude' ? '' : ' 님'}: ` : ''}${esc(c.bad && c.stage !== 'stop' ? '약속한 기준대로 할지 봐 주세요' : state(c))}</p><div class="btns one"><button type="button" class="bt" data-open="${c.id}">자세히 보기</button></div>`;
   }
@@ -82,7 +82,7 @@ export function startBoard(host, api, opt = {}) {
     let foot = '';
     if (busy && !inline) foot = '<p class="dimp" role="status">저장하는 중이에요</p>';
     else if (rv) foot = `<h4 class="rvh">바꾸기 전 값으로 되돌려요</h4>${rows(rv)}<footer><button type="button" class="bt ok" data-rv2="1">이대로 되돌리기</button><button type="button" class="bt" data-rvx="1">그만두기</button></footer>`;
-    else if (inline) foot = `<p class="af">${after(c)}</p>${acts(c, true)}`;
+    else if (inline) foot = `<p class="af">${no === i ? '이번에는 어떻게 할까요?' : after(c)}</p>${acts(c, true)}`;
     else if (re === i) foot = `<p class="q">누구에게 맡길까요?</p>${staff('as', cancel)}`;
     else if (adm) {
       const b = [];
@@ -130,7 +130,7 @@ export function startBoard(host, api, opt = {}) {
     const kinds = D.admin ? ['boss', 'client', 'staff', 'move'] : ['client', 'staff']; if (!kinds.includes(reg)) reg = kinds[0];
     const N = { boss: '시키실 일', client: '광고주 요청', staff: '직원 제안', move: '새 광고주' }, W = WALL ? WALL.brands : [], bs = [...new Set([...(V ? V.C.map((o) => o.n) : W.map((b) => b.name)), ...(D.brands || []).map((b) => b.brand), ...D.cards.map((c) => c.brand)])].filter((b) => b !== '공통').sort((a, b) => a.localeCompare(b, 'ko')), ok = reg === 'move' ? f.name : f.text && (f.brand || reg === 'boss');
     const pk1 = (k, a) => `<div class="own">${a.map(([v, t]) => `<button type="button" aria-pressed="${(f[k] || '') === v}" data-f="${k}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div>`;
-    return `<div class="seg wrap rgs">${kinds.map((k) => `<button type="button" aria-pressed="${reg === k}" data-rg="${k}">${N[k]}</button>`).join('')}</div><div class="regi form">${reg === 'move' ? `<div class="fl2"><b>광고주 이름</b><input class="ip" data-r="name" maxlength="40" value="${esc(f.name || '')}" placeholder="스토어 이름"></div><div class="fl2"><b>시작하는 날</b><input class="ip" type="date" data-r="starts" value="${esc(f.starts || today())}"></div>` : `<div class="fl2"><b>브랜드</b><select data-r="brand"><option value="">${reg === 'boss' ? '공통' : '고르기'}</option>${bs.map((b) => `<option ${f.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div><div class="fl2"><b>${reg === 'staff' ? '무엇을, 왜' : reg === 'client' ? '요청받은 내용' : '무엇을'}</b><textarea rows="3" data-r="text" maxlength="1000" placeholder="첫 줄이 할 일의 이름이 돼요">${esc(f.text || '')}</textarea></div><div class="fl2"><b>언제까지</b>${pk1('due', [[plus(0), '오늘'], [plus(1), '내일'], [plus(3), mdw(plus(3))], [plus(7), mdw(plus(7))], ['', '정하지 않음']])}</div>`}
+    return `<div class="seg wrap rgs">${kinds.map((k) => `<button type="button" aria-pressed="${reg === k}" data-rg="${k}">${N[k]}</button>`).join('')}</div><div class="regi form">${reg === 'move' ? `<div class="fl2"><b>광고주 이름</b><input class="ip" data-r="name" maxlength="40" value="${esc(f.name || '')}" placeholder="스토어 이름"></div><div class="fl2"><b>시작하는 날</b><input class="ip" type="date" data-r="starts" value="${esc(f.starts || today())}"></div>` : `<div class="fl2"><b>광고주</b><select data-r="brand"><option value="">${reg === 'boss' ? '공통' : '고르기'}</option>${bs.map((b) => `<option ${f.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div><div class="fl2"><b>${reg === 'staff' ? '무엇을, 왜' : reg === 'client' ? '요청받은 내용' : '무엇을'}</b><textarea rows="3" data-r="text" maxlength="1000" placeholder="첫 줄이 할 일의 이름이 돼요">${esc(f.text || '')}</textarea></div><div class="fl2"><b>언제까지</b>${pk1('due', [[plus(0), '오늘'], [plus(1), '내일'], [plus(3), mdw(plus(3))], [plus(7), mdw(plus(7))], ['', '정하지 않음']])}</div>`}
     ${D.admin ? `<div class="fl2"><b>누가</b>${pk1('owner', [...(D.people || []).map((p) => [p.id, p.name]), ['', '나중에 정하기']])}</div>` : ''}${msg ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}<div class="fl2"><button type="button" class="bt ok" data-add="1" ${ok && !busy ? '' : 'disabled'}>등록</button> <span class="dimp">${{ boss: '바로 담당에게 가요', client: '정하실 것으로 올라가요', staff: '정하실 것으로 올라가요', move: '첫 할 일 4건이 생겨요. 비밀번호는 넣지 마세요' }[reg]}</span></div></div>`;
   }
 
@@ -150,10 +150,10 @@ export function startBoard(host, api, opt = {}) {
   function place() {
     const p = $('.pn'); if (!p || p.classList.contains('dr') || host.classList.contains('ph')) return;
     const r0 = sel && V && V.R.find((x) => x.c.id === sel), all = (n) => $$('[data-b]').filter((x) => x.dataset.b === n && !p.contains(x)), mi = (n) => all(n).find((x) => x.classList.contains('lk') === btop) || all(n)[0];   // 접힌 광고주("그 밖")의 할 일은 그 이름 옆에
-    const a = sel ? $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
-    const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight; let x = r.right + 14, y = r.top - 14;
+    const top = sel && btop && $('.h2 .t'), a = sel ? top || $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
+    const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight - (opt.bottom || 0); let x = r.right + 14, y = r.top - 14;
     if (x + w > vw - 10) x = r.left - 14 - w;
-    if (x < 10) { x = Math.max(10, Math.min(vw - w - 10, r.left)); y = r.bottom + 10; }
+    if (x < 10 || top) { x = Math.max(10, Math.min(vw - w - 10, r.left)); y = r.bottom + 10; }   // 옆에 자리가 없거나 맨 위 칸에서 열었으면 그 아래에
     p.style.left = `${Math.round(x)}px`; p.style.top = `${Math.round(Math.max(10, Math.min(y, vh - h - 10)))}px`; p.style.right = 'auto';
   }
   function render() {
@@ -204,7 +204,7 @@ export function startBoard(host, api, opt = {}) {
     if (d.re0) return load();
     if (d.tab) { tab = d.tab; sel = 0; bsel = ''; clear(); toast = null; return render(); }
     if (d.go) { tab = 'reg'; reg = d.go; f = d.bn ? { brand: d.bn, text: d.tx || '' } : {}; toast = null; clear(); sel = 0; bsel = ''; render(); const t = $('.pn [data-r]'); if (t) t.focus({ preventScroll: true }); else window.scrollTo(0, 0); return; }
-    if (d.open) { const i = +d.open; return sel === i ? shut() : open(i); }
+    if (d.open) { const i = +d.open; if (sel === i) return shut(); btop = !!o.closest('.hero'); return open(i); }
     if (d.tx) { toast = null; return render(); }
     if ('pick' in d) { const [k, ...v] = d.pick.split(':'); pick = !k || (pick && pick.k === k && pick.v === v.join(':')) ? null : { k, v: v.join(':') }; return render(); }
     if (d.next) { qi += 1; no = pk = 0; msg = ''; return render(); }
@@ -242,5 +242,5 @@ export function startBoard(host, api, opt = {}) {
   host.addEventListener('click', click); host.addEventListener('input', input); host.addEventListener('toggle', place, true); document.addEventListener('keydown', key); window.addEventListener('resize', size); if (watch) watch.observe(host);
   render(); (async () => { await Promise.all([loadWall(), load()]); ow = host.clientWidth; render(); })();
   let turn = 0; poll = setInterval(async () => { if (document.hidden) return; if (++turn % 30 === 0) await loadWall(); load(true); }, opt.every || 60000);
-  return { stop() { gone = true; clearInterval(poll); clearTimeout(wait); clearTimeout(rs); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); window.removeEventListener('resize', size); host.classList.remove('fb', 'ph'); host.innerHTML = ''; }, load, wall: loadWall };
+  return { stop() { gone = true; clearInterval(poll); clearTimeout(wait); clearTimeout(rs); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); window.removeEventListener('resize', size); host.classList.remove('fb', 'ph'); host.style.removeProperty('--btm'); host.innerHTML = ''; }, load, wall: loadWall };
 }

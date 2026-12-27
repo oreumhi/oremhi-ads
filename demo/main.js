@@ -18,7 +18,7 @@ const root = document.getElementById('app');
 /* 화면 하나를 띄운다. 틀 안(frame=1)이거나, 틀 없이 넓게 볼 때 */
 function mount(host) {
   let server, board;
-  const start = (S) => { if (board) board.stop(); server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), every: 20000, wait: 700 }); };
+  const start = (S) => { if (board) board.stop(); server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), every: 20000, wait: 700, bottom: framed ? 0 : 46 }); };
   start(scenario(sc));
   return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)),
     async tick() { server.tick(); await board.wall(); await board.load(); } };

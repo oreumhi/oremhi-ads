@@ -29,7 +29,7 @@
 .fb .bad{margin:0;border-radius:8px;background:#3a1518;color:#ffb3b3;padding:8px 12px;font-size:14.5px}
 .fb .good{margin:0;border-radius:8px;background:#0f3a2c;color:#c9ecdf;padding:8px 12px;font-size:14.5px}
 .fb .asof{margin:10px 0 0;font-size:13px;color:#a3aac0;text-align:right}
-.fb .ts{position:fixed;z-index:30;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);border-radius:12px;background:#e4e7ed;color:#10131c;font-weight:600;font-size:15px;padding:6px 8px 6px 18px;box-shadow:0 10px 40px #000a}
+.fb .ts{position:fixed;z-index:30;left:50%;bottom:calc(22px + var(--btm,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);border-radius:12px;background:#e4e7ed;color:#10131c;font-weight:600;font-size:15px;padding:6px 8px 6px 18px;box-shadow:0 10px 40px #000a}
 .fb .ts .lnk{color:#1d4fb8;font-weight:700}
 
 /* ── 맨 위 세 가지: 어제 매출, 가장 급한 한 가지, 정하실 것 ── */
@@ -128,7 +128,7 @@
 .fb .bn.b-ask{background:#f5a44517}
 .fb .bn.b-watch{background:#7ab0ff14}
 .fb .bn.b-end{background:#3dd9a014}
-.fb .blw{position:relative;z-index:1;padding:8px 6px 8px 14px;min-width:0}
+.fb .blw{position:relative;z-index:1;padding:8px 4px 8px 12px;min-width:0}
 .fb .bl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13.5px;color:#c4cadb;line-height:1.35}
 .fb .bl h3{margin:0;font-size:15.5px;color:#fff;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
 .fb .bl h3 b{font-size:20px;font-variant-numeric:tabular-nums}
@@ -140,7 +140,7 @@
 .fb .bl .lnk{min-height:30px;padding:0;font-size:13.5px}
 .fb .mx>.hint{position:relative;z-index:1;align-self:center;padding:0 16px;font-size:13.5px;color:#a3aac0}
 /* 직원마다 맡은 일과 늦은 일. 누르면 그 사람 일만 밝게 */
-.fb .pp{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border:0;border-radius:6px;background:transparent;color:#e4e7ed;padding:1px 6px;margin-left:-6px;font-size:13.5px;line-height:1.45;text-align:left;cursor:pointer}
+.fb .pp{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;border:0;border-radius:6px;background:transparent;color:#e4e7ed;padding:1px 4px;margin-left:-4px;font-size:13.5px;line-height:1.45;text-align:left;cursor:pointer}
 .fb .pp:hover{background:#2c3247}
 .fb .pp b{font-weight:700}
 .fb .pp em{font-style:normal;color:#ff9a9a;font-weight:700}
@@ -256,7 +256,7 @@
 
 /* ── 말풍선. 누른 동그라미 옆에 뜬다(자리는 board.js). 등록하기(.dr)는 오른쪽에서 나온다 ── */
 .fb .dimb{position:fixed;inset:0;z-index:21;background:#0009}
-.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:420px;max-width:calc(100vw - 20px);max-height:calc(100vh - 20px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;border:1px solid #6b7490;border-radius:16px;background:#1a1e2c;box-shadow:0 18px 60px #000c;padding:12px 18px 18px}
+.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:420px;max-width:calc(100vw - 20px);max-height:calc(100vh - 20px - var(--btm,0px));overflow-y:auto;display:flex;flex-direction:column;gap:10px;border:1px solid #6b7490;border-radius:16px;background:#1a1e2c;box-shadow:0 18px 60px #000c;padding:12px 18px 18px}
 .fb .pn>*{flex:none}
 .fb .pn.dr{top:0;right:0;bottom:0;width:480px;max-height:none;border-width:0 0 0 1px;border-radius:0;background:#131620;padding:18px 22px 26px}
 .fb .pn header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:#a3aac0;font-size:14px;padding-right:40px;min-height:34px}
@@ -285,6 +285,8 @@
 .fb .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fb .nums div{display:flex;flex-direction:column;border-radius:10px;background:#131620;padding:8px 10px;line-height:1.35}
 .fb .nums small,.fb .nums em{font-size:13px;color:#a3aac0;font-style:normal}
+.fb .nums em.dn{color:#ff9a9a}
+.fb .nums em.up{color:#3dd9a0}
 .fb .nums b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
 .fb .ln{display:grid;gap:2px;width:100%;min-height:48px;border:1px solid #333a52;border-radius:12px;background:#131620;color:#e4e7ed;text-align:left;padding:8px 14px;line-height:1.4;cursor:pointer}
 .fb .ln:hover{background:#232838}
@@ -371,11 +373,12 @@
 .fb .tp .nd{align-items:flex-start;text-align:left;padding:8px 14px;border-radius:16px}
 .fb .tp .nd small{justify-content:flex-start}
 .fb .tp .gl{padding:7px 14px 8px}
+.fb .lg1{margin:6px 2px 0;font-size:13px;line-height:1.4;color:#a3aac0}
 .fb .tp .ft,.fb .tp .lgd{padding-left:0;margin-top:12px}
 .fb.ph .lgd button[aria-pressed],.fb.ph .tb{min-height:40px}
 .fb.ph .bd header .bt{margin-left:0;flex:1 1 100%}
-.fb.ph .pn{top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:calc(100dvh - 24px);border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 20px}
-.fb.ph .ts{left:12px;right:12px;bottom:12px;transform:none;width:auto}
+.fb.ph .pn{top:auto;left:0;right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 24px - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 20px}
+.fb.ph .ts{left:12px;right:12px;bottom:calc(12px + var(--btm,0px));transform:none;width:auto}
 .fb.ph .ts span{flex:1}
 .fb.ph .seg{flex-wrap:wrap}
 .fb.ph .rgs button{flex:1 1 45%}
