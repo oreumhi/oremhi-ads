@@ -9,9 +9,10 @@
    색의 뜻. 이것만 지킨다(2차: 화면은 조용하게. 빨강으로 칠한 것은 하나, 오른 것은 초록으로 또렷하게)
      초록 #00ff00 = 올랐다. 실제로 오른 것에만: 늘어난 매출, 좋아진 결과의 뒤 숫자(앞 회색 → 뒤 초록, 회사 사이트의 "157% → 457%"),
                     좋아진 결과에서 광고주 머리까지의 줄기, 7일 매출이 늘었을 때 뿌리의 붓 밑줄. 단추, 고른 표시, "끝남"은 초록이 아니다
-     빨강 = 급함, 늦음, 나빠짐. 칠한 빨강(#c42632)은 화면에 하나: 맨 위 칸에 올라와 있는 급한 일. 나머지 급한 일은 보통 바탕에 왼쪽 막대와 번호.
+     빨강 = 급함, 늦음, 나빠짐. 칠한 빨강(#c42632)은 화면에 하나: 맨 위 칸에 올라와 있는 급한 일. 빨간 왼쪽 막대는 늦은 일과 나빠진 결과.
             글자 빨강(#ff6b74)은 늦은 일과 나빠진 결과, 걸린 돈. 그냥 줄어든 금액은 옅은 빨강(#e3a1a5): 사실이지 급한 것이 아니다
      주황 #f5a445 = 오늘까지와 문제 있음(담당 없음, 자료 없음, 시트 끊김, 이름 확인)에만. 평소의 건수와 점은 흰색이다
+                    "오늘 꼭 정하실 것"(번호가 붙은 일)의 왼쪽 막대와 "오늘 꼭 N건"도 주황 한 가지: 차례는 번호가 말한다
      흰색 = 누르는 것과 대표님 차례(으뜸 단추, 정하실 것의 또렷한 테두리와 점, 모아 보는 줄). 회색 = 그 밖의 모든 것(굴러가는 일의 테두리와 나무의 줄기는 흐리게)
      띠: 정하실 것은 옅게 밝은 바탕과 또렷한 윗선, 결과는 옅게 어두운 바탕. 스크롤하는 동안에도 어느 띠인지 보인다
    눌리는 글자에는 가는 밑줄이 있다(사이트의 링크처럼). 눌리지 않는 것은 테두리도 알약도 없다
@@ -350,11 +351,12 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .nw>.n-noone::before{border-color:#f5a445;background:#f5a445}
 .fb .nw>.n-chk::before{border-color:#f5a445;background:#212121}
 .fb .nw>.nd.rs::before{border-color:#00ff00;background:#00ff00}
-.fb .nw>.n-stop::before,.fb .nw>.nd.late::before,.fb .nw>.nd.bad::before,.fb .nw>.nd.ur.red::before{border-color:#ff6b74;background:#ff6b74}
+.fb .nw>.n-stop::before,.fb .nw>.nd.late::before,.fb .nw>.nd.bad::before,.fb .nw>.nd.rf::before{border-color:#ff6b74;background:#ff6b74}
 /* 할 일 한 건: 무엇을(굵게) · 왜(한 문장) · 지금 어떤지(뜻이 있을 때만 색)
    테두리: 또렷한 흰색은 대표님 차례(정하실 것, 담당 없음, 멈춘 일). 그 밖의 굴러가는 일(진행 중, 지켜보는 중, 끝난 일)은 흐리게
-   급한 것: 빨강으로 칠하는 것은 화면에 하나, 맨 위 칸에 올라와 있는 급한 일(.rf)뿐이다. 나머지 급한 일(.ur)은 보통 바탕에 왼쪽 막대(빨강 또는 주황)와 번호, 글.
-            늦은 일(.late)과 나빠진 결과(.bad)도 왼쪽 막대다. 번호가 차례를 말하고, 색이 다른 차례를 말하지 않는다
+   급한 것: 빨강으로 칠하는 것은 화면에 하나, 맨 위 칸에 올라와 있는 급한 일(.rf)뿐이다. 번호가 붙은 나머지(.ur)는 보통 바탕에 주황 왼쪽 막대와 번호, 글.
+            막대가 한 가지 색이라 차례는 번호만 말한다(담당 없음이 며칠 지남보다 앞이어도 색이 어긋나지 않는다). 까닭은 글과 글의 색이 말한다
+            늦은 일(.late)과 나빠진 결과(.bad)는 빨간 왼쪽 막대(번호 없음)
    좋아진 결과: 테두리는 그대로 흐리고, 숫자 짝의 뒤 숫자와 줄기, 점이 초록이다 */
 .fb .nd{position:relative;width:100%;min-height:48px;display:flex;flex-direction:column;justify-content:center;text-align:left;margin:0;border:1px solid var(--edge);border-radius:12px;padding:8px 12px 9px;line-height:1.3;letter-spacing:-.02em;background:#2a2a2a no-repeat left/4px 100%;color:#fff;font-size:1em;font-weight:400;cursor:pointer;transition:opacity .2s,background-color .15s}
 .fb .nd b{font-size:15px;font-weight:700;overflow-wrap:anywhere}
@@ -369,7 +371,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .nd:hover{background-color:#333}
 .fb .n-ask,.fb .n-noone,.fb .n-stop{border-color:#f2f2f2}
 .fb .nd.ur,.fb .nd.late,.fb .nd.bad{padding-left:15px;border-left-color:#ff6b74;background-image:linear-gradient(#ff6b74,#ff6b74)}
-.fb .nd.ur:not(.red){border-left-color:#f5a445;background-image:linear-gradient(#f5a445,#f5a445)}
+.fb .nd.ur{border-left-color:#f5a445;background-image:linear-gradient(#f5a445,#f5a445)}
 .fb .nd.rf{border-color:#ff6b74;background:#c42632}
 .fb .nd.rf b{font-weight:800}
 .fb .nd.rf .y,.fb .nd.rf small,.fb .nd.rf small span{color:#fff}
