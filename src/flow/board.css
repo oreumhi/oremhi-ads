@@ -64,7 +64,8 @@
 .fb .h2 .w{color:#c4cadb}
 .fb .h2 .ac{flex:none;width:232px;display:grid;gap:6px}
 .fb .h2 .ac p{margin:0}
-.fb .h2 .ac .lnk{min-height:30px;justify-self:end;font-size:13.5px}
+.fb .h2 .kr{display:flex;align-items:center;gap:4px 12px}
+.fb .h2 .kr .lnk{min-height:24px;padding:0 4px;font-size:13.5px}
 .fb .tg{font-style:normal;border-radius:6px;padding:1px 8px;background:#3a2a10;color:#ffd08a;font-weight:700}
 .fb .tg.no{background:#3a1518;color:#ffb3b3}
 .fb .calm{margin-top:6px;font-size:16px;color:#e4e7ed}
@@ -106,7 +107,7 @@
 .fb .fan{display:block;width:calc(100% - var(--gut) - var(--side));height:30px;margin-left:var(--gut);overflow:visible}
 .fb .fan path{fill:none;stroke:#6b7490;stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .fb .mx{display:grid;position:relative}
-.fb .lg0{align-self:center;padding:0 12px 12px 14px;font-size:13px;line-height:1.4;color:#a3aac0}
+.fb .lg0{position:absolute;left:14px;bottom:0;margin:0;font-size:13px;line-height:1.4;color:#a3aac0}
 /* 광고주: 이름, 최근 7일 매출이 늘고 준 금액, 담당 */
 .fb .hw{position:relative;display:flex;padding:0 6px 10px 0}
 .fb .hw.rl::after{content:'';position:absolute;left:12px;bottom:0;height:10px;border-left:2px solid var(--line)}
@@ -179,6 +180,10 @@
 .fb .n-off b{text-decoration:line-through}
 .fb .nd.gh{min-height:46px;padding:5px 4px;border-style:dashed;border-color:#3dd9a0;background:transparent;color:#c9ecdf}
 .fb .nd.gh b{font-size:14.5px}
+.fb .nd.gh b i{font-style:normal}
+.fb .nar .nd.gh b{font-size:13.5px;white-space:nowrap}
+.fb .nar .nd.gh b i{display:block;font-size:17px;line-height:1.1}
+.fb .nar .nd.gh small{display:none}
 .fb .nd.gh small{color:#3dd9a0}
 .fb .nd.gh:hover{background:#0f3a2c}
 .fb .dim{opacity:.22}
@@ -337,6 +342,8 @@
 .fb.ph .hero .v{font-size:32px}
 .fb.ph .h2 .row{flex-direction:column;align-items:stretch;gap:10px}
 .fb.ph .h2 .ac{width:auto}
+.fb.ph .h2 .kr{justify-content:space-between}
+.fb.ph .h2 .kr .lnk{min-height:36px}
 .fb.ph .h2 strong{font-size:19px}
 .fb.ph .h3{flex-direction:row;justify-content:space-between;min-width:0}
 .fb.ph .h3 .v{font-size:32px;margin-right:auto}
