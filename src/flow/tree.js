@@ -62,7 +62,7 @@ const offBtn = (P) => (P.offN ? `<button type="button" class="lnk" data-off="1">
 function news(P) {
   const a = [], late = P.who.filter((p) => p.n !== 'Claude' && (p.late || p.cnt >= 5)), p = late[0], nw = P.R.filter((r) => P.born.includes(r.c.id));
   const up = P.R.filter((r) => !r.c.dec && !!r.c.news && gap(P.today, r.c.news) <= 1 && (r.c.stage === 'end' ? r.c.out : r.c.mid) === '좋아짐').map((r) => ({ r, g: gainOf(r.c.raw) })).sort((x, y) => (y.g ? y.g.d : 0) - (x.g ? x.g.d : 0));
-  if (p) a.push(`<button type="button" class="nz${p.late ? ' no' : ''}" aria-pressed="${pressed(P, 'who', p.n)}" data-pick="who:${esc(p.n)}"><i>밀린 일</i><b>${esc(p.n)}</b> 님 ${p.late ? `늦은 일 ${p.late}건 · ` : ''}맡은 일 ${p.cnt}건${late.length > 1 ? ` 외 ${late.length - 1}명` : ''}</button>`);
+  if (p) a.push(`<button type="button" class="nz${p.late ? ' no' : ''}" aria-pressed="${pressed(P, 'who', p.n)}" data-pick="who:${esc(p.n)}"><i>${p.late ? '늦은 일' : '쌓인 일'}</i><b>${esc(p.n)}</b> 님 ${p.late ? `${p.late}건 · ` : ''}맡은 일 ${p.cnt}건${late.length > 1 ? ` 외 ${late.length - 1}명` : ''}</button>`);
   if (up.length) a.push(`<button type="button" class="nz ok" data-open="${up[0].r.c.id}"><i>좋아진 결과</i><b>${esc(up[0].r.c.brand)}</b> ${up[0].g ? `하루 ${dwon(up[0].g.d)}` : esc(up[0].r.c.t)}${up.length > 1 ? ` 외 ${up.length - 1}건` : ''}</button>`);
   if (nw.length) a.push(`<button type="button" class="nz nw" data-see="${nw[0].c.id}"><i>방금 들어옴</i><b>${esc(nw[0].c.brand)}</b> ${esc(nw[0].c.t)}${nw.length > 1 ? ` 외 ${nw.length - 1}건` : ''}</button>`);
   const sh = P.sheet ? `${P.sheet.late ? `<span class="nz warn"><i>시트 연결 끊김</i>${P.sheet.seenAt ? `${P.sheet.seenAt} 뒤로 소식이 없어요` : '소식이 없어요'}</span>` : ''}${P.sheet.ok ? '<button type="button" class="sh" data-sheet="1" title="작업 지시 시트를 새 탭에서 열어요">작업 지시 시트 ↗</button>' : ''}` : '';
@@ -121,7 +121,7 @@ export function tree(P) {
   const by = (k) => L.filter((r) => band(r.c) === k), add = '<button type="button" class="nd gh" data-go="boss"><b><i>＋</i> 일 시키기</b><small>바로 진행 중으로</small></button>';
   if (P.W <= 820) return phone(P, stems, idle, goal, by, add, L, vis);
   /* 한 줄에 세우는 곳 수: 한 곳이 230px보다 좁아지면 "왜" 한 줄이 잘게 끊긴다. 남는 곳은 아래 줄로 */
-  const lane = 26, gut = P.W >= 1500 ? 150 : 124, side = P.W >= 1500 ? 100 : 92, room = P.W - lane - gut - side, per = Math.max(2, Math.floor(room / 230));
+  const lane = 26, gut = P.W >= 1080 ? 150 : 124, side = P.W >= 1500 ? 100 : 92, room = P.W - lane - gut - side, per = Math.max(2, Math.floor(room / 230));
   const rows = []; for (let i = 0; i < stems.length; i += per) rows.push(stems.slice(i, i + per)); if (!rows.length) rows.push([]);
   const many = rows.length > 1, n = many ? per : rows[0].length || 2, cw = Math.min(300, room / n), tw = Math.round(lane + gut + cw * n + side), rw = Math.round(Math.min(400, Math.max(290, cw * n * 0.42)));
   /* 뿌리에서 첫 줄 광고주로 퍼지는 선. 가로는 줄 수에 맞춘 눈금(한 줄 = 100)이라 폭이 달라져도 줄 가운데에 닿는다 */
@@ -149,7 +149,7 @@ export function tree(P) {
     if (full) h += `<i class="dv" style="grid-row:1 / 3;grid-column:-2"></i><div class="ce add" style="grid-row:3;grid-column:-2">${add}</div>`;
     return `<div class="mx" style="grid-template-columns:${gut}px repeat(${n},minmax(0,1fr)) ${side}px">${h}</div>`;
   };
-  const body = rows.map((cols, ri) => `<div class="rw${ri < rows.length - 1 ? ' more' : ri ? ' end' : ''}">${ri ? `<div class="bh"><svg class="bar" viewBox="0 0 ${(x0 + gut + cw * n).toFixed(1)} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${bar(cols.length, ri === rows.length - 1)}"/></svg>${tag(ri)}</div>` : `<svg class="fan" viewBox="0 0 ${n * 100} 30" preserveAspectRatio="none" aria-hidden="true">${fan}</svg>`}${grid(cols, ri)}</div>`).join('');
+  const body = rows.map((cols, ri) => `<div class="rw${ri < rows.length - 1 ? ' go' : ri ? ' fin' : ''}">${ri ? `<div class="bh"><svg class="bar" viewBox="0 0 ${(x0 + gut + cw * n).toFixed(1)} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${bar(cols.length, ri === rows.length - 1)}"/></svg>${tag(ri)}</div>` : `<svg class="fan" viewBox="0 0 ${n * 100} 30" preserveAspectRatio="none" aria-hidden="true">${fan}</svg>`}${grid(cols, ri)}</div>`).join('');
   const note = [stems.some((o) => o.kind === 'data') ? '광고주 아래 숫자는 최근 7일 매출이 앞 7일보다 늘고 준 금액' : '', idle.length ? `할 일이 없는 광고주 ${idle.length}곳은 아래에 있어요 ↓` : ''].filter(Boolean).join(' · ');
   return `<section class="tr${side < 100 ? ' nar' : ''}" style="--lane:${lane}px;--gut:${gut}px;--side:${side}px;--rw:${rw}px;width:${tw}px" aria-label="업무 나무"><div class="rt">${many ? `<i class="ar"></i>${tag(0)}` : ''}${goal}<i class="dl"></i></div>${body}<div class="ft">${legend(P, L)}${note ? `<span class="dn2">${note}</span>` : ''}</div></section>`;
 }
