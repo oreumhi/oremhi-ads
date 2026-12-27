@@ -1,4 +1,5 @@
 /* 시험판 틀과 도구 막대. 대표 화면(.fb)과 섞이지 않게 따로 둔다 */
+html{color-scheme:dark}
 html,body{margin:0;background:#0c0e14;color:#e4e7ed;font-family:"Noto Sans KR","Malgun Gothic",sans-serif}
 .page{padding:14px 16px 64px}
 .page.in{padding:12px 14px 20px}
@@ -15,3 +16,6 @@ html,body{margin:0;background:#0c0e14;color:#e4e7ed;font-family:"Noto Sans KR","
 .dbar .fs{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .dbar .fs input{max-width:150px;font-size:11px}
 @media (max-width:820px){.dbar>span:first-of-type,.dbar .fs{display:none}.page{padding:10px 12px 64px}}
+
+/* 알림은 도구 막대 위에 */
+.page:not(.in) .fb .ts{bottom:60px}

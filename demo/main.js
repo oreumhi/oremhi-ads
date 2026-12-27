@@ -1,6 +1,6 @@
 // ============================================
 // 시험판 화면. 진짜 화면 코드(src/flow)를 가짜 서버(server.js)에 붙인다
-//   주소: ?s=상황 (data.js의 SCENES) · &w=390 이면 그 폭의 틀 안에 띄운다
+//   주소: ?s=상황 (data.js의 SCENES) · &w=390 이면 그 폭의 틀 안에 띄운다(&h=900 으로 높이도)
 //   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다
 // ============================================
 import css from '../src/flow/board.css' with { type: 'text' };
@@ -9,7 +9,7 @@ import { startBoard } from '../src/flow/board.js';
 import { makeServer } from './server.js';
 import { scenario, fromFiles, SCENES } from './data.js';
 
-const Q = new URLSearchParams(location.search), sc = SCENES.some((x) => x[0] === Q.get('s')) ? Q.get('s') : 'morning', wid = Math.max(0, Math.min(2400, +Q.get('w') || 0)), framed = Q.get('frame') === '1';
+const Q = new URLSearchParams(location.search), sc = SCENES.some((x) => x[0] === Q.get('s')) ? Q.get('s') : 'morning', wid = Math.max(0, Math.min(2400, +Q.get('w') || 0)), hei = Math.max(0, Math.min(3000, +Q.get('h') || 0)), framed = Q.get('frame') === '1';
 const WK = '일월화수목금토', dayText = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`;
 document.head.insertAdjacentHTML('beforeend', `<style>${css}</style><style>${bar}</style>`);
 const root = document.getElementById('app');
@@ -26,7 +26,7 @@ function mount(host) {
 if (framed) { root.className = 'page in'; window.demo = mount(root.appendChild(document.createElement('div'))); }
 else {
   let demo;
-  if (wid) { root.className = 'stage'; root.innerHTML = `<iframe title="시험판 화면" class="${wid <= 820 ? 'phone' : ''}" style="width:${wid}px" src="?s=${sc}&frame=1"></iframe>`; }
+  if (wid) { root.className = 'stage'; root.innerHTML = `<iframe title="시험판 화면" class="${wid <= 820 ? 'phone' : ''}" style="width:${wid}px${hei ? `;height:${hei}px` : ''}" src="?s=${sc}&frame=1"></iframe>`; }
   else { root.className = 'page'; demo = mount(root.appendChild(document.createElement('div'))); }
   const target = () => demo || (root.querySelector('iframe').contentWindow || {}).demo, link = (w, t) => `<a href="?s=${sc}${w ? `&w=${w}` : ''}" aria-current="${wid === w}">${t}</a>`;
   document.body.insertAdjacentHTML('beforeend', `<div class="dbar" role="group" aria-label="시험판 도구"><b>시험판</b><span>지어낸 자료예요. 누른 것은 이 브라우저 안에서만 바뀌어요.</span>
