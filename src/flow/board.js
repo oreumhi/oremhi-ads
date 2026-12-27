@@ -129,8 +129,8 @@ export function startBoard(host, api, opt = {}) {
   /* ── 말풍선: 할 일 한 건 ── */
   /* 시키신 일이 어디까지 갔는지 짧게: 누가, 어떤 상태 */
   const brief = (c) => (c.stage === 'noone' ? '담당 없음' : `${nim0(c.who)} · ${c.stage === 'stop' ? '멈춤' : c.wait ? '값 확인 중' : c.raw.status === '진행중' || c.raw.apply ? '하는 중' : '시작 전'}`);
-  /* 아래에 붙어 있는 칸(.pf): 승인, 미루기, 맡기기 같은 단추. 자세히 보기를 펴거나 안에서 스크롤해도 밀려나지 않는다 */
-  const pf = (h) => (h ? `<div class="pf">${h}</div>` : '');
+  /* 아래에 붙어 있는 칸(.pf): 승인, 미루기, 맡기기 같은 단추. 자세히 보기를 펴거나 안에서 스크롤해도 밀려나지 않는다. 단추가 없어도 칸은 둔다(말풍선의 아래 여백이다) */
+  const pf = (h) => `<div class="pf">${h || ''}</div>`;
   function panel(r) {
     const { c } = r, x = c.raw, i = c.id, adm = D.admin, ap = x.apply, can = adm && c.stage === 'ask' && !c.dec, inline = can || (adm && c.stage === 'noone'), [wt, late] = when(r), v = c.stage === 'end' ? c.out : c.mid, doing = ['work', 'stop'].includes(c.stage) && !ap && !c.dec;
     if (can && ap) seen.set(i, ap.print);                                      // 이 표를 띄웠다는 표시. 승인은 이 지문으로만 보낸다
@@ -189,7 +189,7 @@ export function startBoard(host, api, opt = {}) {
   function gpanel() {
     const L = V.C.filter((o) => o.kind === 'data' && !o.cut), dn = L.filter((o) => o.d <= -1e5).sort((a, b) => a.d - b.d).slice(0, 3), up = L.filter((o) => o.d >= 1e5).sort((a, b) => b.d - a.d).slice(0, 3);
     const row = (o) => `<button type="button" class="ln one" data-b="${esc(o.n)}"><b>${esc(o.n)} <em class="${way(o.d)}">${dwon(o.d)}</em></b><small>${o.off ? '광고 꺼짐 · ' : ''}${o.v0.length ? `할 일 ${o.v0.length}건` : '하고 있는 일이 없어요'}${o.own ? ` · 담당 ${esc(o.own)}` : ''}</small></button>`;
-    return `<div class="pn" role="dialog" aria-label="매출 키우기"><header><span class="br">매출 키우기</span>${T ? `<span>${T.old > 0 ? `${mdw(T.day)}까지` : '최근'} 7일</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">어디서 늘고 줄었나</h3>${T ? `<p class="wy">${T.n}곳의 7일 매출 ${won(T.r7)} · 앞 7일보다 <b class="${way(T.r7 - T.p7)}">${dwon(T.r7 - T.p7)}</b></p>` : '<p class="wy">매출 자료를 읽지 못했어요.</p>'}${dn.length ? `<h4>많이 준 곳</h4>${dn.map(row).join('')}` : ''}${up.length ? `<h4>많이 는 곳</h4>${up.map(row).join('')}` : ''}${T && !dn.length && !up.length ? '<p class="dimp">10만 원 넘게 늘거나 준 곳이 없어요.</p>' : ''}</div>`;
+    return `<div class="pn" role="dialog" aria-label="매출 키우기"><header><span class="br">매출 키우기</span>${T ? `<span>${T.old > 0 ? `${mdw(T.day)}까지` : '최근'} 7일</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">어디서 늘고 줄었나</h3>${T ? `<p class="wy">${T.n}곳의 7일 매출 ${won(T.r7)} · 앞 7일보다 <b class="${way(T.r7 - T.p7)}">${dwon(T.r7 - T.p7)}</b></p>` : '<p class="wy">매출 자료를 읽지 못했어요.</p>'}${dn.length ? `<h4>많이 준 곳</h4>${dn.map(row).join('')}` : ''}${up.length ? `<h4>많이 는 곳</h4>${up.map(row).join('')}` : ''}${T && !dn.length && !up.length ? '<p class="dimp">10만 원 넘게 늘거나 준 곳이 없어요.</p>' : ''}${pf('')}</div>`;
   }
 
   /* ── 대표 화면: 맨 위 세 가지, 나무, 할 일이 없는 광고주 ── */
@@ -431,7 +431,9 @@ export function startBoard(host, api, opt = {}) {
       const b = $('[data-add]'); if (b) b.disabled = !(reg === 'move' ? (f.name || '').trim() : (f.text || '').trim().length > 1 && (f.brand || reg === 'boss')); } };
   let keys = false; const pdown = () => { keys = false; touched = Date.now(); };   // 마지막으로 쓴 것이 자판인지 마우스(손가락)인지, 그리고 그때
   const kdown = (e) => { keys = true; touched = Date.now(); const t = e.target;
-    if (e.key === 'Enter' && !e.isComposing && t.dataset && t.dataset.find) { const q = t.value.trim(), L = brands(), n = L.find((x) => x === q) || (q && L.find((x) => x.includes(q))); if (n) jump(n); else t.classList.add('no'); } };
+    /* 찾기 칸의 Enter: 한 박자 뒤에 본다. 브라우저의 목록에서 고른 것이면 그새 그리로 갔고 칸이 비어 있다. 손으로 친 글자가 남아 있으면 그 글자가 든 첫 광고주로 간다
+       (누른 그 자리에서 초점을 옮기면 같은 Enter가 옮겨 간 단추까지 누른다) */
+    if (e.key === 'Enter' && !e.isComposing && t.dataset && t.dataset.find) setTimeout(() => { const q = gone || !t.isConnected ? '' : t.value.trim(); if (!q) return; const L = brands(), n = L.find((x) => x === q) || L.find((x) => x.includes(q)); if (n) jump(n); else t.classList.add('no'); }, 0); };
   const key = (e) => { if (e.key !== 'Escape' || !D || !D.admin) return; if (sel || bsel || root || tab === 'reg') shut(); else if (pick && !typing()) lens(null); };
   let rs = 0, ow = 0; const size = () => { clearTimeout(rs); rs = setTimeout(() => { if (host.clientWidth !== ow && !typing()) { ow = host.clientWidth; render(); } }, 120); };
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null;   // 세로 스크롤 막대가 생겨 폭이 줄 때도 다시 그린다
