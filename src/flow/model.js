@@ -3,6 +3,7 @@
 //   숫자는 받은 자료에서만 만든다. 자료가 없으면 null로 두고, 화면은 "모름"이라고 쓴다
 //   adapt 카드 한 장 · join 시키신 일과 그 승인 카드를 한 줄기로, 되돌리라고 시킨 일 잇기 · rank 급한 순서 · clients 광고주 한 번씩 · total 전체 매출 · queue 대표가 볼 순서
 //   match 모아 보기(그 일만 남겨 나무를 다시 그림)에 드는 일인지 · sets 어제오늘 승인하거나 시키신 일의 뒷소식
+//   sug 그 광고주에 지금 시킬 만한 일(Claude가 권하는 일, 꺼진 곳은 충전 확인) · asked 그 이름으로 이미 시키셨는지
 // ============================================
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -12,6 +13,7 @@ export const md = (s) => { const d = dt(s); return `${d.getMonth() + 1}/${d.getD
 export const wk = (s) => WK[dt(s).getDay()];
 export const mdw = (s) => `${md(s)}(${wk(s)})`;
 export const gap = (a, b) => Math.round((dt(a) - dt(b)) / DAY);   // a가 b보다 며칠 뒤인지
+export const ago = (s, n) => { const d = dt(s); d.setDate(d.getDate() - n); return iso(d); };   // s보다 n일 앞의 날
 
 /* 돈: 2억 3,383만 원 / 2,465만 원 / 8,400원. 늘고 준 금액은 부호를 붙이고, 5천 원이 안 되면 0원 */
 export function won(n) {
@@ -134,6 +136,7 @@ export function match(p, r, today) {
   if (p.k === 'who') return doing(r) && c.who === v;
   if (p.k === 'late') return doing(r) && !!c.due && c.due < today && (!v || c.who === v);
   if (p.k === 'src') return !c.dec && c.src === v;
+  if (p.k === 'ask') return !c.dec && band(c) === 'ask' && c.src === v;   // 누가 올린 일 가운데 정하실 것에 있는 것만(직원 제안)
   if (p.k === 'from') return !c.dec && c.from === v;
   if (p.k === 'set') return !c.dec && !!c.apv && gap(today, c.apv) <= 1;
   if (p.k === 'new') return isNew(r, today);
@@ -148,9 +151,17 @@ export function sets(R, today) {
   return { n: L.length, when: y && t ? '어제오늘' : y ? '어제' : '오늘', what: !ord ? '승인하신 일' : ord === L.length ? '시키신 일' : '승인하고 시키신 일', parts: ['끝남', '하는 중', '값 확인 중', '시작 전', '멈춤', '담당 없음', '되돌림'].filter((k) => n[k]).map((k) => [k, n[k]]) };
 }
 
-const un = (s) => String(s || '').replace(/&(amp|lt|gt|quot);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"' }[k]));
+export const un = (s) => String(s || '').replace(/&(amp|lt|gt|quot);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"' }[k]));
 /* 까닭을 찾았는지: Claude가 쓴 글이 있거나, 숫자로 나눈 계산에 금액이 붙은 까닭이 하나라도 있을 때. 아니면 화면은 "아직 까닭을 못 찾았어요"라고 쓴다 */
 export const found = (o) => !!o.why && (!o.why.auto || o.why.sus.some((x) => x[2]));
+/* 이 광고주에 지금 시킬 만한 일. Claude가 권하는 일(관제 화면 글에 있는 것 그대로: 첫 줄은 할 일, 둘째 줄은 까닭)이 먼저고, 비즈머니가 없어 광고가 꺼진 곳은 충전 확인. 없으면 null
+   "일 시키기"가 이 글을 채운 채 열린다(고칠 수 있고, 등록을 누르기 전에는 아무것도 보내지 않는다) */
+export const OFFSAY = '비즈머니가 없어 광고가 꺼져 있어요';
+export const sug = (o) => (o.act ? { t: un(o.act), w: un(o.actWhy) } : o.off ? { t: '비즈머니 충전 확인하기', w: `${OFFSAY}.` } : null);
+/* 그 이름으로 이미 시키신 일(아직 안 끝난 것). 서버가 첫 줄을 80자까지 이름으로 삼으므로 이름으로 알아본다. 두 번 시키지 않게 쓴다 */
+export const going = (r) => !r.c.dec && ['work', 'stop', 'noone'].includes(r.c.stage);   // 승인됐거나 시키셔서 아직 안 끝난 일
+const head1 = (t) => String(t || '').trim().split('\n')[0].trim().slice(0, 80);   // 첫 줄(서버가 이름으로 삼는 것)
+export const asked = (o, t) => o.r.filter((r) => r.c.src === 'boss' && going(r) && head1(r.c.full) === head1(t)).pop() || null;
 /* 광고주마다 한 줄(C)과 급한 순서로 세운 할 일(R). W 관제 화면이 계산한 광고주(이름이 이미 HTML로 바뀌어 있어 되돌린다), extra 이름만 아는 곳
    kind: data 매출 자료 있음, none 자료 없음, new 새로 맡음, co 광고주가 아닌 회사 일, all 모든 광고주에게 해당하는 일("전체"). d 최근 7일 매출이 앞 7일보다 늘고 준 금액 */
 export function clients(W, extra, cards, now) {
@@ -160,7 +171,7 @@ export function clients(W, extra, cards, now) {
     const y = b.day[13], w = b.day[6], s = b.s || {};
     /* 왜: 관제 화면 글(Claude가 읽고 쓴 것, 없으면 숫자로만 나눈 계산)의 한 줄과 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리. 글은 이미 HTML로 바뀌어 있다 */
     const dir = b.d < 0 ? -1 : 1, G = (b.G || []).map((g) => ({ t: g.t, n: g.n, a: g.r0, b: g.r1, d: g.r1 - g.r0 })).filter((g) => g.d * dir >= 5e4).sort((x, z) => (z.d - x.d) * dir).slice(0, 2);
-    put(n, { kind: 'data', own: un(b.own), goal: b.goal || null, a: b.a.r, p: b.p.r, d: b.d, days: b.n, cut: b.cut || 0, off: !!b.off, roas: b.a.k ? b.roas : null, y: y ? y.r : null, w: w ? w.r : null, bars: b.day.map((x) => (x ? x.r : null)), say: s.say || '', act: !s.auto && s.act ? s.act.d : '',
+    put(n, { kind: 'data', own: un(b.own), goal: b.goal || null, a: b.a.r, p: b.p.r, d: b.d, days: b.n, cut: b.cut || 0, off: !!b.off, roas: b.a.k ? b.roas : null, y: y ? y.r : null, w: w ? w.r : null, bars: b.day.map((x) => (x ? x.r : null)), say: s.say || '', act: !s.auto && s.act ? s.act.d || '' : '', actWhy: !s.auto && s.act ? s.act.why || '' : '',
       why: { auto: !!s.auto, sus: (s.sus || []).filter((x) => x && x[1]).slice(0, 3).map((x) => [x[0] || '', x[1], x[2] || '']), ev: s.ev || '', G } });
   });
   (extra || []).forEach((e) => { const o = put(e.brand, {}); if (o.kind === 'data') return; if (e.state === '자료 없음') o.seen = e.seen_on || ''; else { o.kind = 'new'; o.starts = e.starts_on || ''; } });
