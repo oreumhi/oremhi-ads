@@ -112,17 +112,20 @@ function news(P) {
   else if (piled.length) a.push(`<span class="nz"><i>쌓인 일</i>${piled.map((p) => `<button type="button" ${pick(P, 'who', p.n)}><b>${esc(p.n)}</b> 님 ${p.cnt}건</button>`).join('')}</span>`);
   if (S) a.push(`<button type="button" class="nz" ${pick(P, 'set')}><i>${S.when} ${S.what}</i><b>${S.n}건</b><span>${S.parts.map(([k, n]) => `${k} ${n}`).join(' · ')}</span></button>`);
   if (res.length) { const c = (v) => res.filter((r) => verdict(r.c) === v).length, up = c('좋아짐'), dn = c('나빠짐'), eq = res.length - up - dn;
-    /* 좋은 소식도 맨 위에: 어제오늘 좋아진 결과 가운데 하루 매출이 가장 많이 오른 것 하나를 숫자 짝으로. 여러 결과를 더한 합계는 만들지 않는다(기간이 달라 근거가 약하다) */
+    /* 좋은 소식도 맨 위에: 어제오늘 좋아진 결과 가운데 하루 매출이 가장 많이 오른 것 하나를 숫자 짝으로. 여러 결과를 더한 합계는 만들지 않는다(기간이 달라 근거가 약하다)
+       짝을 넣은 만큼 '그대로 N'은 뺀다(건수에서 좋아짐과 나빠짐을 빼면 그대로다. 글을 늘리지 않는다). 나빠짐은 언제나 적는다
+       .brk: 이 줄이 두 줄로 넘칠 때 좋은 소식부터 둘째 줄로 내리는 자리(board.js가 넘치는지 재서 .two를 붙인다) */
     const best = res.filter((r) => toneOf(r.c) === 'up').map((r) => ({ r, g: gainOf(r.c.raw) })).sort((x, y) => y.g.d - x.g.d)[0], bp = best ? wonPair(best.g.b.sales, best.g.a.sales) : null;
-    const rest = [eq ? `그대로 ${eq}` : '', dn ? `<em class="dn no">나빠짐 ${dn}</em>` : ''].filter(Boolean).join(' · ');
-    a.push(`<button type="button" class="nz${best ? ' gd' : ''}" ${pick(P, 'new')} title="지켜보는 중과 결과에서 어제오늘 확인한 일이에요"><i>새 확인</i><b>${res.length}건</b>${up ? `<span><em class="up">좋아짐 ${up}</em></span>` : ''}${best ? `<strong>${esc(best.r.c.brand)} ${pair(esc(bp[0]), esc(bp[1]), 'up', '하루')}</strong>` : ''}${rest ? `<span>${up ? '· ' : ''}${rest}</span>` : ''}</button>`); }
+    const rest = [eq && !best ? `그대로 ${eq}` : '', dn ? `<em class="dn no">나빠짐 ${dn}</em>` : ''].filter(Boolean).join(' · ');
+    a.push(`${best ? '<i class="brk"></i>' : ''}<button type="button" class="nz${best ? ' gd' : ''}" ${pick(P, 'new')} title="지켜보는 중과 결과에서 어제오늘 확인한 일이에요"><i>새 확인</i><b>${res.length}건</b>${up ? `<span><em class="up">좋아짐 ${up}</em></span>` : ''}${best ? `<strong>${esc(best.r.c.brand)} ${pair(esc(bp[0]), esc(bp[1]), 'up', '하루')}</strong>` : ''}${rest ? `<span>${up ? '· ' : ''}${rest}</span>` : ''}</button>`); }
   if (P.dn.length) a.push(`<button type="button" class="nz" ${pick(P, 'idle', 'dn')}><i>할 일 없이 줄어든 곳</i><b>${P.dn.length}곳</b><span>${P.dn[0].days}일 <em class="dn">${dwon(P.dn.reduce((t, o) => t + o.d, 0))}</em></span></button>`);
   if (P.sheet && P.sheet.check.length) a.push(`<button type="button" class="nz warn" ${pick(P, 'chk')}><i>시트 이름 확인</i><b>${P.sheet.check.length}줄</b></button>`);
   if (P.sheet && P.sheet.late) a.push(P.sheet.seenAt ? `<button type="button" class="nz warn" data-tip="sheet" aria-haspopup="dialog" aria-expanded="${P.tip === 'sheet'}"><i>시트 연결 끊김</i><span>${P.sheet.seenAt} 뒤로 소식이 없어요</span></button>` : '<span class="nz warn"><i>시트 연결 끊김</i>소식이 없어요</span>');
   if (n1) a.push(`<button type="button" class="nz fr" ${pick(P, 'born')}><i>방금 들어옴</i><b>${n1}건</b></button>`);   // 방금 들어온 일도 건수로(이름은 알림에 있다)
-  if (P.W <= 820) [['보류', '미룬 것'], ['반려', '안 하기로 한 것']].forEach(([v, t]) => { const n = P.R.filter((r) => r.c.dec === v).length; if (n) a.push(`<button type="button" class="nz" ${pick(P, 'dec', v)}><i>${t}</i><b>${n}건</b></button>`); });   // 휴대폰: 미룬 것은 여기에(PC는 정하실 것 띠 이름 아래)
+  /* 휴대폰: 미룬 것과 안 하기로 한 것은 소식 줄의 맨 끝에, 시트 열기와 같은 줄로(PC는 정하실 것 띠 이름 아래) */
+  const dd = P.W <= 820 ? [['보류', '미룬 것'], ['반려', '안 하기로 한 것']].map(([v, t]) => { const n = P.R.filter((r) => r.c.dec === v).length; return n ? `<button type="button" class="nz" ${pick(P, 'dec', v)}><i>${t}</i><b>${n}건</b></button>` : ''; }).join('') : '';
   const sh = P.sheet && P.sheet.ok ? '<button type="button" class="sh" data-sheet="1" title="작업 지시 시트를 새 탭에서 열어요">작업 지시 시트 ↗</button>' : '';
-  return a.length || sh ? `<p class="h4"><span class="nzs">${a.join('')}</span>${sh}</p>` : '';
+  return a.length || sh || dd ? `<p class="h4"><span class="nzs">${a.join('')}</span>${dd ? `<span class="nzd">${dd}</span>` : ''}${sh}</p>` : '';
 }
 export function hero(P) {
   const { T, Q } = P, r = Q[P.qi], n = P.R.filter((x) => !x.c.dec && band(x.c) === 'ask').length, hot = hotN(P);
