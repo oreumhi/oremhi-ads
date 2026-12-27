@@ -109,7 +109,8 @@ export function tree(P) {
   BANDS.forEach(([k, name], b) => {
     h += `<div class="bn b-${k}" style="grid-row:${b + 2};grid-column:1 / -1"></div><div class="blw" style="grid-row:${b + 2};grid-column:1">${label(P, k, name, by(k))}</div>`;
     if (!deep.some((d) => d >= b)) h += `<div class="hint" style="grid-row:${b + 2};grid-column:2 / ${(etc.length ? cols.length + o0 : n) + 2}">${HINT[k]}</div>`;   // 아무 줄기도 지나지 않는 빈 띠: 무엇이 올 자리인지
-    if (mini.some((m) => m[0] === b)) h += `<div class="ce etc" style="grid-row:${b + 2};grid-column:${cols.length + o0 + 2}">${mini.filter((m) => m[0] === b).map((m) => m[1]).join('')}</div>`;
+    const mm = mini.filter((m) => m[0] === b), mk = `\u0001${k}`, mo = P.wide[mk] && mm.length > CAP, ms = P.wide[mk] ? mm : mm.slice(0, CAP);   // 묶인 곳도 한 띠에 3곳까지만 먼저
+    if (mm.length) h += `<div class="ce etc" style="grid-row:${b + 2};grid-column:${cols.length + o0 + 2}">${ms.map((m) => m[1]).join('')}${mm.length > ms.length || mo ? `<button type="button" class="mo" data-wide="${mk}">${mo ? '접기' : `＋ ${mm.length - ms.length}곳 더`}</button>` : ''}</div>`;
     cols.forEach((o, ci) => {
       const last = deep[ci], a = o.r.filter((r) => vis(r) && band(r.c) === k); if (b > last) return;
       const open = P.wide[o.n] && a.length > CAP, show = P.wide[o.n] ? a : a.slice(0, CAP), more = a.length - show.length, btn = more || open;
@@ -117,7 +118,7 @@ export function tree(P) {
     });
   });
   h += `<i class="dv" style="grid-row:1 / 3;grid-column:-2"></i><div class="ce add" style="grid-row:3;grid-column:-2">${add}</div>`;
-  return `<section class="tr${side < 100 ? ' nar' : ''}" style="--gut:${gut}px;--side:${side}px;--rw:${rw}px;width:${tw}px" aria-label="업무 나무"><div class="rt">${note}${goal}<i class="dl"></i></div><svg class="fan" viewBox="0 0 ${n * 100} 30" preserveAspectRatio="none" aria-hidden="true">${fan}</svg><div class="mx" style="grid-template-columns:${gut}px repeat(${n},minmax(0,1fr)) ${side}px">${h}</div><div class="ft">${legend(P, L)}${free > 0 ? `<span class="dn2">할 일이 없는 광고주 ${free}곳은 아래에 있어요 ↓</span>` : ''}</div></section>`;
+  return `<section class="tr${side < 100 ? ' nar' : ''}${cw < 150 ? ' tight' : ''}" style="--gut:${gut}px;--side:${side}px;--rw:${rw}px;width:${tw}px" aria-label="업무 나무"><div class="rt">${note}${goal}<i class="dl"></i></div><svg class="fan" viewBox="0 0 ${n * 100} 30" preserveAspectRatio="none" aria-hidden="true">${fan}</svg><div class="mx" style="grid-template-columns:${gut}px repeat(${n},minmax(0,1fr)) ${side}px">${h}</div><div class="ft">${legend(P, L)}${free > 0 ? `<span class="dn2">할 일이 없는 광고주 ${free}곳은 아래에 있어요 ↓</span>` : ''}</div></section>`;
 }
 /* 휴대폰: 같은 나무를 세로로. 줄기 하나에 광고주가 달리고, 광고주마다 할 일이 달린다. 단계는 색과 위의 숫자 네 개로 */
 function phone(P, work, goal, by, add, L, vis) {

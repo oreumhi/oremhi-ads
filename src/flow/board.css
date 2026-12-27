@@ -178,6 +178,11 @@
 .fb .n-hold{border-style:dashed;border-color:#8b93ad;background:transparent;color:#c4cadb}
 .fb .n-off{border-style:dotted;border-color:#6b7490;background:transparent;color:#a3aac0}
 .fb .n-off b{text-decoration:line-through}
+.fb .tight .ce{padding-left:8px}
+.fb .tight .nw{padding-left:14px}
+.fb .tight .nd{padding-left:5px;padding-right:5px}
+.fb .tight .nd b{font-size:14px}
+.fb .tight .hw.rl::after{left:8px}
 .fb .nd.gh{min-height:46px;padding:5px 4px;border-style:dashed;border-color:#3dd9a0;background:transparent;color:#c9ecdf}
 .fb .nd.gh b{font-size:14.5px}
 .fb .nd.gh b i{font-style:normal}
