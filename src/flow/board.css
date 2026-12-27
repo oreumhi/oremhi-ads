@@ -143,7 +143,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .h3 .bt{margin-top:5px;min-height:36px}
 /* 오늘 꼭 정하실 것: 나무의 번호(①②③)가 붙은 일. 맨 위 칸과 정하실 것 띠에 같은 말로 있다 */
 .fb .hot{border:1px solid #ff6b74;border-radius:999px;background:transparent;color:#ff6b74;font-size:13.5px;font-weight:700;line-height:1.5;min-height:24px;padding:0 9px;cursor:pointer;white-space:nowrap}
-.fb .hero .k.hot,.fb .hero .k.hot:hover{background:transparent;cursor:default}
+.fb .hero .k.hot,.fb .hero .k.hot:hover{border:0;background:transparent;padding:0;min-height:0;font-size:13.5px;cursor:default}   /* 맨 위 칸의 이름표는 알약이 아니라 글자로 */
 .fb .hot:hover{background:rgba(255,107,116,.16)}
 .fb .hot[aria-pressed=true]{border-color:#f2f2f2;background:#f2f2f2;color:#212121}
 .fb .h2 .ac.hold{opacity:.45;pointer-events:none}
