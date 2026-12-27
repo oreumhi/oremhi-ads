@@ -18,14 +18,14 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { C } from '../config';
-import { sb, fetchAdDaily, fetchAdDailyWindow, fetchUsers, fetchBrandTargets } from '../store';
+import { sb, fetchAdDaily, fetchAdDailyWindow, fetchUsers, fetchBrandTargets, fetchEndedBrands } from '../store';
 import { fetchTodayPromises, fetchOpenPerfAlerts, fetchPerfAlertsRange, fetchReportsByDate, fetchOpenActions, fetchEventsRange } from '../team';
 import { fetchChatScores, fetchChatUploads, fetchReviewChecks, fetchReviewStoreMap } from '../chat';
 import { fetchRankHistory, fetchRankProducts } from '../rank';
 import { fmtNum, uid, today } from '../utils';
 import {
   addDays, won, dayLabel, mdLabel, timeAgo, MIN_DATE, endOfDayKstISO,
-  computeHero, computeBoard, computeJobs,
+  computeHero, computeBoard, computeJobs, nMatch,
 } from '../homeCompute';
 
 // 공용 카드
@@ -581,6 +581,7 @@ export default function Home({ currentUser, allowedBrands, setTab }) {
         ]);
         const g = (i, d) => (R[i] && R[i].status === 'fulfilled' && R[i].value != null) ? R[i].value : d;
         const targets = await T(fetchBrandTargets(), []);
+        const ended = await T(fetchEndedBrands(), []);
         const lyAd = await T(fetchAdDailyWindow(addDays(t, -373), addDays(t, -364)), []);
         if (!alive) return;
         const radarRes = g(13, { data: [] }), hbRes = g(14, { data: [] });
@@ -591,7 +592,7 @@ export default function Home({ currentUser, allowedBrands, setTab }) {
           rankHist: g(7, []), rankProds: g(8, []),
           users: g(9, []), reports: g(10, []), actions: g(11, []), events: g(12, []),
           radar: (radarRes && radarRes.data) || [], hb: (hbRes && hbRes.data) || [],
-          targets: targets || [], lyAd: lyAd || [],
+          targets: targets || [], lyAd: lyAd || [], ended: ended || [],
         });
       } catch (e) {
         console.error('[홈] 로드 실패:', e);
@@ -643,7 +644,9 @@ export default function Home({ currentUser, allowedBrands, setTab }) {
   const computed = useMemo(() => {
     if (!D) return null;
     const b = computeBoard(D, { asOf: t, allowedBrands });
-    return { rows: b.rows, todos: b.todos, jobs: computeJobs(D, t) };
+    // 이관 종료 브랜드는 오늘 화면에서만 뺀다 (지난 날짜 보기와 자료는 그대로)
+    const on = (x) => !(D.ended || []).some(e => nMatch(e, x.brand));
+    return { rows: b.rows.filter(on), todos: b.todos.filter(on), jobs: computeJobs(D, t) };
   }, [D, allowedBrands, t]);
 
   // ── 지난 날짜 계산 ──

@@ -675,6 +675,14 @@ export async function fetchScaleupKeywords(brand, fromDate, toDate) {
   return { rows: [], ok: false };
 }
 
+// ─── 이관 종료 브랜드 (홈의 챙길 것·신호등에서만 숨김, 자료는 그대로) ───
+export async function fetchEndedBrands() {
+  if (!sb) return [];
+  const { data, error } = await sb.rpc('ended_brands');
+  if (error) { console.error('[ended_brands]', error.message); return []; }   // 실패하면 숨기지 않고 예전처럼 보여 줌
+  return data || [];
+}
+
 // ─── 브랜드 목표·YOY 기준치 (담당자 기재) ───
 export async function fetchBrandTargets() {
   if (!sb) return [];
