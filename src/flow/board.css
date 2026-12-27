@@ -70,7 +70,7 @@
 .fb .sp.old i.y::before{background:#8b93ad}
 .fb .sp i.gap::before{height:100%;background:transparent;border:1.5px dashed #ffd08a;border-bottom:0}
 .fb [data-t]:hover::before{filter:brightness(1.35)}
-.fb [data-t]:hover::after{content:attr(data-t);position:absolute;z-index:6;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;border-radius:6px;background:#e4e7ed;color:#10131c;font-size:13px;font-weight:600;line-height:1.5;padding:1px 8px;box-shadow:0 6px 20px #000a;pointer-events:none}
+.fb [data-t]:hover::after{content:attr(data-t);position:absolute;z-index:6;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;border-radius:6px;background:#e4e7ed;color:#10131c;font-size:13px;font-style:normal;font-weight:600;line-height:1.5;padding:1px 8px;box-shadow:0 6px 20px #000a;pointer-events:none}
 .fb [data-t]:nth-child(-n+4):hover::after{left:0;transform:none}
 .fb [data-t]:nth-last-child(-n+4):hover::after{left:auto;right:0;transform:none}
 .fb .h1 p{margin:0}
@@ -353,7 +353,7 @@
 
 /* ── 말풍선. 누른 동그라미 옆에 뜬다(자리는 board.js). 등록하기(.dr)는 오른쪽에서 나온다 ── */
 .fb .dimb{position:fixed;inset:0;z-index:21;background:#0009;touch-action:none}
-.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:400px;max-width:calc(100vw - 20px);max-height:min(680px,calc(100vh - 20px - var(--btm,0px) - var(--cut)));overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;border:1px solid #6b7490;border-radius:16px;background:#1a1e2c;box-shadow:0 18px 60px #000c;padding:12px 18px 18px}
+.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:400px;max-width:calc(100vw - 20px);max-height:min(680px,calc(100vh - 20px - var(--btm,0px) - var(--cut)));overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;border:1px solid #6b7490;border-radius:16px;background:#1a1e2c;box-shadow:0 18px 60px #000c;padding:12px 18px 0}
 .fb .pn>*{flex:none}
 .fb .pn.dr{top:var(--cut);right:0;bottom:var(--btm,0px);width:480px;max-height:none;border-width:0 0 0 1px;border-radius:0;background:#131620;padding:18px 22px 26px}
 .fb .pn header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:#a3aac0;font-size:14px;padding-right:40px;min-height:34px}
@@ -368,8 +368,10 @@
 .fb .nxt small{display:block;margin-top:4px;font-size:13.5px;color:#c4cadb}
 .fb .nxt small .lnk{min-height:28px}
 .fb .pn .af{font-size:15px}
-/* 아래에 붙어 있는 단추 칸: 자세히 보기를 펴거나 안에서 스크롤해도 승인 단추가 밀려나지 않는다 */
-.fb .pf{position:sticky;z-index:2;bottom:0;display:flex;flex-direction:column;gap:8px;margin:0 -18px -18px;padding:10px 18px 16px;background:#1a1e2c;box-shadow:0 -12px 14px -12px #000c}
+/* 아래에 붙어 있는 단추 칸: 자세히 보기를 펴거나 안에서 스크롤해도 승인 단추가 밀려나지 않는다
+   말풍선의 아래 여백은 이 칸이 갖는다(칸 아래로 스크롤되는 글이 비치지 않게). 단추가 없는 말풍선에서는 여백만 남는다 */
+.fb .pf{position:sticky;z-index:2;bottom:0;display:flex;flex-direction:column;gap:8px;margin:0 -18px;padding:10px 18px 18px;background:#1a1e2c;box-shadow:0 -12px 14px -12px #000c}
+.fb .pf:empty{position:static;padding:0 0 8px;box-shadow:none}
 .fb .pn footer,.fb .my footer{display:flex;gap:8px;flex-wrap:wrap}
 .fb .pn footer .bt{flex:1 1 0;padding:0 10px;white-space:nowrap}
 .fb .pn .btns .bt{min-height:50px}
@@ -531,7 +533,7 @@
 .fb .pc:last-child::before{bottom:auto;height:34px}
 .fb .pc.add::after{border-top:2px dashed #3dd9a0}
 .fb .pc .hd{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:baseline;gap:0 10px;min-height:48px;padding:8px 14px;text-align:left}
-.fb .pc>.hd{position:sticky;z-index:3;top:calc(var(--top) + var(--cut) + var(--lz) + 6px);box-shadow:0 -8px 0 #0c0e14}
+.fb .pc>.hd{position:sticky;z-index:3;top:calc(var(--top) + var(--cut) + var(--lz) + 6px);box-shadow:0 -8px 0 #0c0e14,5px -5px 0 #0c0e14}
 .fb .pc .hd.k-chk>span{order:2;flex-basis:100%;justify-content:flex-start}
 .fb .pk{margin-left:20px}
 .fb .tp .nd{padding:8px 14px 9px}
@@ -541,8 +543,10 @@
 .fb .tp .lgd{margin-top:12px}
 .fb.ph .lgd button[aria-pressed],.fb.ph .tb{min-height:40px}
 .fb.ph .bd header .bt{margin-left:0;flex:1 1 100%}
-.fb.ph .pn{top:auto;left:0;right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 16px - var(--top) - var(--cut) - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 20px}
-.fb.ph .pf{margin:0 -16px -20px;padding:10px 16px 20px}
+.fb.ph .pn{top:auto;left:0;right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 16px - var(--top) - var(--cut) - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 0}
+.fb.ph .pn.dr{padding-bottom:20px}
+.fb.ph .pf{margin:0 -16px;padding:10px 16px 20px}
+.fb.ph .pf:empty{padding:0 0 10px}
 .fb.ph .ts{left:12px;right:12px;top:calc(10px + var(--top) + var(--cut));transform:none;width:auto}
 .fb.ph .lz{padding-left:14px;font-size:14.5px}
 .fb .tp .nt0{padding:0;margin:14px 0}
