@@ -40,7 +40,7 @@ export function startBoard(host, api, opt = {}) {
   let D = null, WALL = null, V = null, T = null, err = '', tab = 'main', sel = 0, bsel = '', toast = null, busy = 0, msg = '', ask = '', no = 0, pk = 0, re = 0, at0 = 0, edit = null, rv = null, gone = false, poll = 0, reg = 'boss', f = {}, wait = null;
   let pick = null, lensY = null, qi = 0, flash = [], flashRow = [], btop = false, root = false, sure = 0, guard = 0;   // 모아 보기와 그 전의 스크롤 자리, 맨 위 "가장 급한 것"의 자리, 방금 움직인 할 일, 말풍선을 맨 위 칸에서 열었는지, 뿌리 말풍선, 자료가 늦은 날의 한 번 더 묻기, 연달아 눌림 막기
   let tip = '', soft = 0, softT = 0;   // 경고(자료가 늦은 날, 시트 끊김)를 누르면 뜨는 말풍선, 누른 자리에 새로 뜬 단추가 잠깐 눌리지 않는 때까지
-  let lock = false, touched = 0, lastY = 0, dkOn = false;   // 보낸 것의 뒷정리가 끝날 때까지 다른 것을 보내지 않기, 마지막으로 누르거나 친 때, 스크롤 방향(휴대폰의 구석 단추)
+  let lock = false, touched = 0, lastY = 0, dkOn = false;   // 보낸 것의 뒷정리가 끝날 때까지 다른 것을 보내지 않기, 마지막으로 누르거나 친 때, 스크롤 방향(구석 단추)
   const wide = {}, seen = new Map();                  // 할 일이 많아 접힌 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
   const order = []; let orderDay = '';                // 광고주 줄의 차례. 하루 동안은 제 자리를 지킨다(tree.js의 arrange)
   let shown = null, hide = 0;                         // 화면에 띄운 알림과 그것을 거두는 시계
@@ -470,10 +470,10 @@ export function startBoard(host, api, opt = {}) {
   const key = (e) => { if (e.key !== 'Escape' || !D || !D.admin) return; if (sel || bsel || root || tip || tab === 'reg') shut(); else if (pick && !typing()) lens(null); };
   let rs = 0, ow = 0; const size = () => { clearTimeout(rs); rs = setTimeout(() => { if (host.clientWidth !== ow && !typing()) { ow = host.clientWidth; render(); } }, 120); };
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null;   // 세로 스크롤 막대가 생겨 폭이 줄 때도 다시 그린다
-  /* 스크롤해도 말풍선은 누른 것 옆에. 내려가면 구석에 "맨 위로"와 광고주 찾기. 휴대폰에서는 그 단추가 글을 가리므로 읽으며 내려가는 동안에는 숨기고, 위로 올리거나 맨 아래에 닿으면 보인다 */
+  /* 스크롤해도 말풍선은 누른 것 옆에. 내려가면 구석에 "맨 위로"와 광고주 찾기. 그 단추가 글을 가리므로 읽으며 내려가는 동안에는 숨기고(치고 있는 중이면 그대로), 위로 올리거나 맨 아래에 닿으면 보인다 */
   const scroll = (e) => { const y = window.scrollY, end = y + window.innerHeight > document.documentElement.scrollHeight - 60;
     if (end || y < lastY - 4) dkOn = true; else if (y > lastY + 4) dkOn = false; lastY = y;
-    host.classList.toggle('sc', y > 420 && (dkOn || !host.classList.contains('ph'))); edges(); seat(); if ((sel || bsel || root || tip) && !(e.target.closest && e.target.closest('.pn'))) place(); };
+    host.classList.toggle('sc', y > 420 && (dkOn || !!host.querySelector('.dk :focus'))); edges(); seat(); if ((sel || bsel || root || tip) && !(e.target.closest && e.target.closest('.pn'))) place(); };
   const fold = () => place(true);   // 자세히 보기를 펴고 접을 때
   host.addEventListener('click', click); host.addEventListener('input', input); host.addEventListener('keydown', kdown, true); host.addEventListener('pointerdown', pdown, true); host.addEventListener('toggle', fold, true); document.addEventListener('keydown', key); window.addEventListener('resize', size); window.addEventListener('scroll', scroll, true); if (watch) watch.observe(host);
   /* ── 거의 바로 뜨게 ──
