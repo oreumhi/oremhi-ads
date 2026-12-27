@@ -1,0 +1,120 @@
+// ============================================
+// 승인하기 화면의 자료. 화면(DOM)을 모른다
+//   숫자는 받은 자료에서만 만든다. 자료가 없으면 null로 두고, 화면은 "모름"이라고 쓴다
+//   adapt 카드 한 장 · rank 급한 순서 · clients 광고주 한 번씩 · total 전체 매출 · queue 대표가 볼 순서
+// ============================================
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
+const dt = (s) => new Date(`${s}T00:00:00`);
+export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const md = (s) => { const d = dt(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+export const wk = (s) => WK[dt(s).getDay()];
+export const mdw = (s) => `${md(s)}(${wk(s)})`;
+export const gap = (a, b) => Math.round((dt(a) - dt(b)) / DAY);   // a가 b보다 며칠 뒤인지
+
+/* 돈: 2억 3,383만 원 / 2,465만 원 / 8,400원. 늘고 준 금액은 부호를 붙이고, 5천 원이 안 되면 0원 */
+export function won(n) {
+  const a = Math.abs(n), s = n < 0 ? '−' : '';
+  if (a < 9999.5) return `${s}${num(a)}원`;
+  const m = Math.round(a / 1e4), e = Math.floor(m / 1e4), r = m % 1e4;
+  return `${s}${e ? `${num(e)}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${num(r)}만` : ''} 원`;
+}
+export const dwon = (n) => (Math.abs(n) < 5e3 ? '0원' : `${n > 0 ? '+' : '−'}${won(Math.abs(n))}`);
+export const way = (n) => (n >= 5e3 ? 'up' : n <= -5e3 ? 'dn' : 'eq');
+
+const firstLine = (t) => { const x = String(t || '').split(/(?<=[요다]\.)\s|\n/)[0]; return x.length > 70 ? `${x.slice(0, 68)}…` : x; };
+/* 확인할 때 저장한 숫자(하루 평균). 없으면 null: 얼마나 좋아졌는지 말하지 않는다 */
+export function gainOf(x) {
+  const k = x.checks.filter((y) => y.verdict && y.numbers && y.numbers.days > 0 && y.numbers.after && y.numbers.before).slice(-1)[0];
+  return k ? { b: k.numbers.before, a: k.numbers.after, days: k.numbers.days, d: k.numbers.after.sales - k.numbers.before.sales } : null;
+}
+
+/* DB 카드 한 장 → 그림에 쓰는 모양
+   stage: ask 정하실 것, noone 승인했는데 담당 없음, work 진행 중, stop 직원이 멈춤, watch 지켜보는 중, end 끝 · dec: 보류, 반려 */
+export function adapt(c, today) {
+  const v = c.view || {}, open = c.checks.filter((k) => k.status === '대기'), last = c.checks.filter((k) => k.verdict).slice(-1)[0], direct = ['boss', 'client'].includes(c.source);
+  let stage = 'ask', dec = '', dect = '', out = '';
+  if (c.rejected_at) dec = '반려';
+  else if (c.reverted_at && c.closed_at) { stage = 'end'; out = '되돌림'; }
+  else if (c.closed_at) { stage = 'end'; out = last ? last.verdict : ''; }
+  else if (c.approval === '보류' && !(c.hold_until && c.hold_until <= today)) { dec = '보류'; dect = c.hold_until ? mdw(c.hold_until) : c.hold_reason || ''; }
+  else if (c.approval !== '승인') stage = 'ask';
+  else if (c.status === '완료') { stage = open.length ? 'watch' : 'end'; if (!open.length && last) out = last.verdict; }
+  else if (c.status === '보류') stage = 'stop';
+  else if (!c.worker) stage = 'noone';
+  else stage = 'work';
+  return { id: c.id, raw: c, brand: c.brand, s: direct ? '' : `${c.brand}|${c.strategy || ''}`, t: v.short || c.title, full: c.title, ez: (v.easy && v.easy.t) || c.title, w: (v.easy && v.easy.w) || v.one || firstLine(c.why), k: c.kind || '', who: c.worker || '담당 없음', hold: c.worker || '담당 없음', stage, dec, dect, out, due: c.due || '',
+    by: c.source === 'boss' || c.source === 'staff' || c.source === 'client' ? c.source : '', src: ['boss', 'staff', 'client', 'move'].includes(c.source) ? c.source : 'claude',
+    lose: v.lose || 0, lt: v.lt || v.one || '', look: !!v.look, chk: open.filter((k) => k.on).map((k) => ({ n: k.days <= 1 ? 'day' : k.days < 25 ? 'week' : 'month', d: k.on, t: k.what })),
+    next: open.filter((k) => k.on).map((k) => k.on).sort()[0] || '', mid: last ? last.verdict : '', news: last && last.at ? iso(new Date(last.at)) : '', bad: !c.reverted_at && !!last && last.verdict === '나빠짐' };
+}
+export function strategies(cards, S) {
+  const m = new Map(); cards.forEach((c) => { if (c.s && !m.has(c.s)) { const n = c.raw.strategy || '', o = S.find((x) => x.brand === c.brand && x.name === n); m.set(c.s, { id: c.s, brand: c.brand, name: n || '할 일', why: o ? o.why : '' }); } }); return [...m.values()];
+}
+
+/* 한 할 일의 상태. lv: 0 대표님 차례(승인 대기, 담당 없음, 멈춤), 1 진행중, 2 지켜보는 중, 3 보류와 반려, 4 완료 */
+function at(c) {
+  if (c.stage === 'stop') return { k: 'ask', lv: 0, b: '멈춤', s: '멈춤' };
+  if (c.stage === 'noone') return { k: 'ask', lv: 0, b: '담당 없음', s: '담당 없음' };
+  if (c.stage === 'end') return { k: c.out === '좋아짐' ? 'good' : c.out === '되돌림' || c.out === '나빠짐' ? 'no' : 'end', lv: 4, b: '완료', s: c.out };
+  if (c.dec === '보류') return { k: 'hold', lv: 3, b: '보류', s: c.dect };
+  if (c.dec === '반려') return { k: 'off', lv: 3, b: '반려', s: '' };
+  if (c.stage === 'watch') return { k: 'watch', lv: 2, b: '지켜보는 중', s: c.next ? md(c.next) : '' };
+  return c.stage === 'work' ? { k: 'work', lv: 1, b: '진행중', s: c.hold } : { k: 'ask', lv: 0, b: '승인 대기', s: '' };
+}
+/* 급한 정도(제안): 매출이 새는 것 > 멈춘 것 > 담당 없는 것 > 날짜 지난 것 > 오늘까지. 카드에 근거가 있는 값만 쓴다 */
+function urg(c, now) {
+  const a = at(c), x = c.raw || {};
+  if (c.stage === 'stop') return { p: 5e5, red: true, t: '멈췄어요' };
+  if (c.stage === 'work' && x.apply && x.apply.stuck) return { p: 6e5, red: true, t: '아직 안 바뀜' };
+  if (c.stage === 'noone') return { p: 2e4, red: false, t: '담당 없음' };
+  if (a.lv > 1 || (!c.due && !c.lose)) return null;
+  const d = !c.due ? -1 : gap(now.slice(0, 10), c.due), lose = a.lv ? 0 : c.lose || 0;
+  if (!lose && d < 0) return null;
+  return { p: lose ? 1e6 + lose : d > 0 ? 1e4 + d : 1, red: !!lose || d > 0, t: lose ? `하루 −${lose}만 원` : d > 0 ? `${d}일 ${a.lv ? '늦음' : '지남'}` : '오늘까지' };
+}
+/* 대표님 차례이면서 급한 것: 정하실 것, 담당 없는 것, 멈춘 것, 승인했는데 광고가 안 바뀐 것 */
+const hot = (r) => !!r.u && (r.a.lv === 0 || !!(r.c.raw && r.c.raw.apply && r.c.raw.apply.stuck));
+/* 급한 순서. 같은 급이면 최근 7일 매출이 더 많이 빠진 광고주가 먼저(drop: 광고주 → 늘고 준 금액) */
+export function rank(cards, now, drop = () => 0) {
+  const a = cards.map((c) => ({ c, a: at(c), u: urg(c, now) })).sort((x, y) => (y.u ? y.u.p : 0) - (x.u ? x.u.p : 0) || x.a.lv - y.a.lv || (x.c.due || '9').localeCompare(y.c.due || '9') || drop(x.c.brand) - drop(y.c.brand) || x.c.id - y.c.id);
+  let n = 0; a.forEach((x, i) => { x.i = i; x.n = x.u && !x.c.dec && hot(x) ? ++n : 0; }); return a;   // 번호는 대표님이 정할 급한 것에만
+}
+/* 그림의 어느 띠에 놓이는지 */
+export const BANDS = [['ask', '정하실 것'], ['work', '진행 중'], ['watch', '지켜보는 중'], ['end', '결과']];
+export const band = (c) => (c.dec || c.stage === 'ask' || c.stage === 'noone' ? 'ask' : c.stage === 'stop' ? 'work' : c.stage);
+
+/* 대표가 지금 볼 순서: 정할 수 있는 급한 것(번호 붙은 것) → 갓 나온 나쁜 결과(이틀 동안) → 나머지 정하실 것 → 늦어지는 직원 일 */
+export function queue(R, today) {
+  const L = R.filter((r) => !r.c.dec), news = (r) => !r.u && r.c.bad && r.c.news && gap(today, r.c.news) <= 2;
+  return [...L.filter(hot), ...L.filter(news), ...L.filter((r) => !r.u && r.a.lv === 0), ...L.filter((r) => r.u && !hot(r))];
+}
+/* 직원마다 맡은 일과 늦은 일. 승인돼서 아직 안 끝난 일만 센다 */
+export function people(R, today) {
+  const m = new Map();
+  R.forEach((r) => { if (r.c.dec || !['work', 'stop'].includes(r.c.stage)) return; const k = r.c.who, o = m.get(k) || { n: k, cnt: 0, late: 0 }; o.cnt++; if (r.c.due && r.c.due < today) o.late++; m.set(k, o); });
+  return [...m.values()].sort((a, b) => b.late - a.late || b.cnt - a.cnt || a.n.localeCompare(b.n, 'ko'));
+}
+
+const un = (s) => String(s || '').replace(/&(amp|lt|gt|quot);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"' }[k]));
+/* 광고주마다 한 줄(C)과 급한 순서로 세운 할 일(R). W 관제 화면이 계산한 광고주(이름이 이미 HTML로 바뀌어 있어 되돌린다), extra 이름만 아는 곳
+   kind: data 매출 자료 있음, none 자료 없음, new 새로 맡음, co 광고주가 아닌 회사 일. d 최근 7일 매출이 앞 7일보다 늘고 준 금액 */
+export function clients(W, extra, cards, now) {
+  const m = new Map(), put = (n, o) => { if (!m.has(n)) m.set(n, { n, own: '', kind: 'none', r: [], ...o }); return m.get(n); };
+  W.forEach((b) => {
+    const n = un(b.name); if (!b.day) return put(n, { last: b.l && b.l !== '없음' ? b.l : '' });
+    const y = b.day[13], w = b.day[6], s = b.s || {};
+    put(n, { kind: 'data', own: un(b.own), goal: b.goal || null, a: b.a.r, p: b.p.r, d: b.d, days: b.n, cut: b.cut || 0, off: !!b.off, roas: b.a.k ? b.roas : null, y: y ? y.r : null, w: w ? w.r : null, bars: b.day.map((x) => (x ? x.r : null)), say: s.say || '', act: !s.auto && s.act ? s.act.d : '' });
+  });
+  (extra || []).forEach((e) => { const o = put(e.brand, {}); if (o.kind === 'data') return; if (e.state === '자료 없음') o.seen = e.seen_on || ''; else { o.kind = 'new'; o.starts = e.starts_on || ''; } });
+  const R = rank(cards, now, (n) => (m.has(n) && m.get(n).d) || 0);
+  R.forEach((r) => put(r.c.brand, r.c.brand === '공통' ? { kind: 'co' } : {}).r.push(r));
+  return { C: [...m.values()], R };
+}
+/* 전체 매출. day 자료의 마지막 날. y 그날, w 지난주 같은 요일(둘 다 자료가 있는 곳끼리 견준다), r7 최근 7일과 p7 앞 7일 */
+export function total(W, day, today) {
+  const L = W.filter((b) => b.day); if (!L.length || !day) return null;
+  const s = (a, i, k) => a.reduce((t, b) => t + (b.day[i] ? b.day[i][k] : 0), 0), on = L.filter((b) => b.day[13]), both = on.filter((b) => b.day[6]);
+  return { day, old: gap(today, day) - 1, n: L.length, miss: L.length - on.length, y: s(on, 13, 'r'), cost: s(on, 13, 'k'), diff: both.length ? s(both, 13, 'r') - s(both, 6, 'r') : null,
+    bars: Array.from({ length: 14 }, (_, i) => s(L, i, 'r')), r7: L.reduce((t, b) => t + b.a.r, 0), p7: L.reduce((t, b) => t + b.p.r, 0) };
+}
