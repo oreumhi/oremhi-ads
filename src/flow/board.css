@@ -1,6 +1,6 @@
 /* 승인하기 화면. 사이트의 다른 화면에 번지지 않게 모두 .fb 안에서만.
-   순서: 바탕 → 맨 위 세 가지 → 나무(뿌리, 광고주, 띠, 동그라미, 선) → 할 일이 없는 광고주 → 말풍선 → 직원 화면과 등록 → 휴대폰 */
-.fb{position:relative;color:#e4e7ed;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;word-break:keep-all;--line:#6b7490;--grn:#3dd9a0;--amb:#f5a445;--red:#ff6b6b;--blu:#7ab0ff}
+   순서: 바탕 → 맨 위 세 가지 → 나무(뿌리, 광고주, 띠, 동그라미, 선, 나무에 못 세운 광고주) → 할 일이 없는 광고주 → 말풍선 → 직원 화면과 등록 → 휴대폰 */
+.fb{position:relative;color:#e4e7ed;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;word-break:keep-all;--line:#6b7490}
 .fb *{box-sizing:border-box}
 .fb [hidden]{display:none!important}
 .fb button,.fb input,.fb textarea,.fb select{font-family:inherit}
