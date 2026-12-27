@@ -5,6 +5,8 @@
 //   맨 아래 막대는 시험판 도구다. 대표 화면이 아니다. 막대 높이만큼 본문 아래를 비워 진짜 화면의 맨 아래를 가리지 않는다. "시트에 한 줄 적기"는 구글 시트에 적은 것처럼 몇 초 뒤 새 일을 들여보낸다(상황 sheet)
 //   시험판은 시트 주소를 열지 않는다(지어낸 주소다). 대신 막대에 그렇게 적는다
 //   틀 안(&w=)에서는 틀이 창보다 커서 바깥 창이 스크롤되면 틀의 위나 아래가 가려진다. 가려진 높이를 화면에 알려 알림과 말풍선이 보이는 곳 안에 뜨게 한다(진짜 화면은 틀이 없어 늘 0이다)
+//   &live=1 이면 지금 정식 화면의 디자인(claude/tree의 src/flow)을 같은 지어낸 자료로 띄운다(public/demo/live.js. build.sh가 따로 묶는다). 새 디자인과 나란히 견줄 때 쓴다
+//   대표가 보는 나무 화면에서는 메뉴 자리도 나무 화면과 같은 숯색이다(진짜 화면의 Layout.jsx와 같게). 직원 화면(&as=)과 지금 정식 디자인(&live=1)은 남색 그대로
 // ============================================
 import css from '../src/flow/board.css' with { type: 'text' };
 import bar from './demo.css' with { type: 'text' };
@@ -12,7 +14,8 @@ import { startBoard } from '../src/flow/board.js';
 import { makeServer } from './server.js';
 import { scenario, fromFiles, SCENES } from './data.js';
 
-const Q = new URLSearchParams(location.search), sc = SCENES.some((x) => x[0] === Q.get('s')) ? Q.get('s') : 'morning', wid = Math.max(0, Math.min(2400, +Q.get('w') || 0)), hei = Math.max(0, Math.min(3000, +Q.get('h') || 0)), framed = Q.get('frame') === '1', as = ['s1', 's2'].includes(Q.get('as')) ? Q.get('as') : '';
+const LIVE = typeof DEMO_LIVE !== 'undefined' && !!DEMO_LIVE;   // 지금 정식 디자인으로 묶은 것(build.sh)
+const Q = new URLSearchParams(location.search), look = (Q.get('look') || '').split(/[ +,]/).filter((x) => /^v[A-Z]$/.test(x)).join(' '), more = `${LIVE ? '&live=1' : ''}${look ? `&look=${look.replace(/ /g, '+')}` : ''}`, sc = SCENES.some((x) => x[0] === Q.get('s')) ? Q.get('s') : 'morning', wid = Math.max(0, Math.min(2400, +Q.get('w') || 0)), hei = Math.max(0, Math.min(3000, +Q.get('h') || 0)), framed = Q.get('frame') === '1', as = ['s1', 's2'].includes(Q.get('as')) ? Q.get('as') : '';
 const WK = '일월화수목금토', dayText = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`;
 document.head.insertAdjacentHTML('beforeend', `<style>${css}</style><style>${bar}</style>`);
 const root = document.getElementById('app');
@@ -27,28 +30,28 @@ function mount(host) {
   const fe = framed ? window.frameElement : null;
   const cut = () => { if (!fe) return [0, framed ? 0 : barH()]; const r = fe.getBoundingClientRect(), b = parent.document.querySelector('.dbar'), low = parent.innerHeight - (b ? b.offsetHeight : 0); return [Math.max(0, Math.round(-r.top - fe.clientTop)), Math.max(0, Math.round(r.bottom - fe.clientTop - low))]; };
   if (fe) { const poke = () => window.dispatchEvent(new Event('scroll')); parent.addEventListener('scroll', poke, { passive: true }); parent.addEventListener('resize', poke); window.addEventListener('pagehide', () => { parent.removeEventListener('scroll', poke); parent.removeEventListener('resize', poke); }); }   // 바깥 창이 움직이면 화면이 자리를 다시 잡는다
-  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, top: () => cut()[0], bottom: () => cut()[1], open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
+  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, top: () => cut()[0], bottom: () => cut()[1], look, open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
   start(scenario(sc));
   return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)), lines: () => (server.S.lines || []).length, line: () => server.line(),
     async tick() { server.tick(); await board.wall(); await board.load(); } };
 }
 
 /* 진짜 화면의 틀: 메뉴 자리와 본문 */
-const shell = (cls) => { root.className = cls; root.innerHTML = '<div class="menu" aria-hidden="true"><i class="lg"><img src="/logo.png" alt=""><small>오름히 운영시스템</small></i><b>메뉴 자리</b><span>진짜 화면에서는 여기에 메뉴가 있어요</span></div><div class="main"><div></div></div>'; return root.querySelector('.main > div'); };
+const shell = (cls) => { root.className = `${cls}${as || LIVE ? '' : ' oreum'}`; root.innerHTML = '<div class="menu" aria-hidden="true"><i class="lg"><img src="/logo.png" alt=""><small>오름히 운영시스템</small></i><b>메뉴 자리</b><span>진짜 화면에서는 여기에 메뉴가 있어요</span></div><div class="main"><div></div></div>'; return root.querySelector('.main > div'); };
 if (framed) window.demo = mount(shell('page in'));
 else {
   let demo;
-  if (wid) { root.className = 'stage'; root.innerHTML = `<iframe title="시험판 화면" class="${wid <= 820 ? 'phone' : ''}" style="width:${wid}px${hei ? `;height:${hei}px` : ''}" src="?s=${sc}&frame=1${as ? `&as=${as}` : ''}"></iframe>`; }
+  if (wid) { root.className = 'stage'; root.innerHTML = `<iframe title="시험판 화면" class="${wid <= 820 ? 'phone' : ''}" style="width:${wid}px${hei ? `;height:${hei}px` : ''}" src="?s=${sc}&frame=1${as ? `&as=${as}` : ''}${more}"></iframe>`; }
   else demo = mount(shell('page'));
-  const target = () => demo || (root.querySelector('iframe').contentWindow || {}).demo, link = (w, t) => `<a href="?s=${sc}${w ? `&w=${w}` : ''}${as ? `&as=${as}` : ''}" aria-current="${wid === w}">${t}</a>`;
+  const target = () => demo || (root.querySelector('iframe').contentWindow || {}).demo, link = (w, t) => `<a href="?s=${sc}${w ? `&w=${w}` : ''}${as ? `&as=${as}` : ''}${more}" aria-current="${wid === w}">${t}</a>`, skin = (l, t) => `<a href="?s=${sc}${wid ? `&w=${wid}` : ''}${hei ? `&h=${hei}` : ''}${as ? `&as=${as}` : ''}${l ? '&live=1' : ''}" aria-current="${LIVE === l}">${t}</a>`;
   document.body.insertAdjacentHTML('beforeend', `<div class="dbar" role="group" aria-label="시험판 도구"><b>시험판</b><span>지어낸 자료예요. 누른 것은 이 브라우저 안에서만 바뀌어요.</span>
     <label>상황 <select id="d-sc">${SCENES.map(([k, t]) => `<option value="${k}" ${k === sc ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <span class="ws">폭 ${link(0, '넓게')}${link(1366, '1366')}${link(390, '휴대폰')}</span>
+    <span class="ws">폭 ${link(0, '넓게')}${link(1366, '1366')}${link(390, '휴대폰')}</span><span class="ws">디자인 ${skin(false, '새 디자인')}${skin(true, '지금 정식')}</span>
     <button type="button" id="d-tick">하루 넘기기 ▶ <i id="d-day"></i></button><button type="button" id="d-line" hidden>시트에 한 줄 적기 ▶</button><button type="button" id="d-reset">처음으로</button>
     <span class="fs">진짜 자료로 보기 <label>할 일 <input type="file" id="d-f1" accept=".json,application/json"></label><label>매출 <input type="file" id="d-f2" accept=".json,application/json"></label><i id="d-msg"></i></span></div>`);
   const $ = (s) => document.querySelector(s), show = () => { const t = target(); $('#d-day').textContent = t ? `지금 ${t.day()}` : ''; $('#d-line').hidden = !(t && t.lines()); };
   $('#d-line').addEventListener('click', () => { const t = target(); if (!t) return; $('#d-msg').textContent = t.line() ? '시트에 적었어요. 몇 초 뒤 화면에 들어와요' : '더 적을 줄이 없어요'; show(); });
-  $('#d-sc').addEventListener('change', (e) => { location.search = `?s=${e.target.value}${wid ? `&w=${wid}` : ''}${as ? `&as=${as}` : ''}`; });
+  $('#d-sc').addEventListener('change', (e) => { location.search = `?s=${e.target.value}${wid ? `&w=${wid}` : ''}${hei ? `&h=${hei}` : ''}${as ? `&as=${as}` : ''}${more}`; });
   $('#d-tick').addEventListener('click', async () => { const t = target(); if (t) { await t.tick(); show(); } });
   $('#d-reset').addEventListener('click', () => { const t = target(); if (t) { t.reset(); $('#d-msg').textContent = ''; show(); } });
   const read = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { try { ok(JSON.parse(r.result)); } catch (e) { no(e); } }; r.onerror = no; r.readAsText(f); });

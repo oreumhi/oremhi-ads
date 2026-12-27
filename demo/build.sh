@@ -2,6 +2,9 @@
 # 시험판 묶기: public/demo/app.js 하나로. 저장소 맨 위에서 sh demo/build.sh
 set -e
 bun build demo/main.js --outfile public/demo/app.js --target browser --minify
+# 지금 정식 화면의 디자인(claude/tree의 src)도 같은 시험판 자료로 한 벌 더 묶는다: public/demo/live.js (주소에 &live=1). 새 디자인과 나란히 견줄 때 쓴다
+T=$(mktemp -d); git archive claude/tree src | tar -x -C "$T"; mkdir "$T/demo"; cp demo/main.js demo/server.js demo/data.js demo/demo.css "$T/demo/"
+(cd "$T" && bun build demo/main.js --outfile live.js --target browser --minify --define DEMO_LIVE=true); cp "$T/live.js" public/demo/live.js; rm -rf "$T"
 cat > public/demo/index.html <<'HTML'
 <!DOCTYPE html>
 <html lang="ko">
@@ -17,7 +20,7 @@ cat > public/demo/index.html <<'HTML'
 </head>
 <body>
   <div id="app"></div>
-  <script type="module" src="/demo/app.js"></script>
+  <script type="module">import(new URLSearchParams(location.search).get('live') === '1' ? '/demo/live.js' : '/demo/app.js');</script>
 </body>
 </html>
 HTML

@@ -6,6 +6,11 @@ html,body{margin:0;background:#0c0e14;color:#e4e7ed;font-family:"Noto Sans KR","
 .page .menu .lg{display:block;margin:0 -14px 6px;padding:0 14px 12px;border-bottom:1px solid #282d40;font-style:normal}
 .page .menu .lg img{display:block;height:30px}
 .page .menu .lg small{display:block;margin-top:6px;font-size:10px;color:#8890a6}
+/* 대표가 나무 화면을 보고 있을 때의 메뉴 자리: 나무 화면과 같은 숯색(진짜 화면의 Layout.jsx와 같게). 직원 화면과 지금 정식 디자인은 위의 남색 그대로 */
+.page.oreum .menu{border-color:rgba(255,255,255,.12);background:#1c1c1c;color:#a6a6a6}
+.page.oreum .menu b{color:#c4c4c4}
+.page.oreum .menu .lg{border-bottom-color:rgba(255,255,255,.12)}
+.page.oreum .menu .lg small{color:#a6a6a6}
 .page .main{margin-left:200px;padding:20px 24px calc(var(--dbar,46px) + 22px)}
 .page.in .main{padding-bottom:20px}
 .stage{display:flex;justify-content:center;padding:14px 0 calc(var(--dbar,46px) + 18px)}

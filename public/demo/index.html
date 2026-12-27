@@ -12,6 +12,6 @@
 </head>
 <body>
   <div id="app"></div>
-  <script type="module" src="/demo/app.js"></script>
+  <script type="module">import(new URLSearchParams(location.search).get('live') === '1' ? '/demo/live.js' : '/demo/app.js');</script>
 </body>
 </html>
