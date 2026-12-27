@@ -180,7 +180,7 @@ var ie=`/* 승인하기 화면. 사이트의 다른 화면에 번지지 않게 �
 .fb .tight .nw{padding-left:14px}
 .fb .tight .nd{padding-left:5px;padding-right:5px}
 .fb .tight .nd b{font-size:14px}
-.fb .tight .no2,.fb .tight .nw1{left:-15px}
+.fb .tight .no2,.fb .tight .nw1{left:-16px}
 .fb .tight .hw.rl::after{left:8px}
 .fb .nd.gh{min-height:46px;padding:5px 4px;border-style:dashed;border-color:#3dd9a0;background:transparent;color:#c9ecdf}
 .fb .nd.gh b{font-size:14.5px}
