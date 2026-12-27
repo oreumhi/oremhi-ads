@@ -24,7 +24,7 @@ export function startBoard(host, api, opt = {}) {
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
   let D = null, WALL = null, V = null, err = '', tab = 'main', sel = 0, bsel = '', toast = null, busy = 0, msg = '', ask = '', no = 0, pk = 0, re = 0, at0 = 0, edit = null, rv = null, gone = false, poll = 0, reg = 'boss', f = {}, wait = null;
   let pick = null, qi = 0, off = false, flash = [], btop = false;   // 골라 보기, 맨 위 "가장 급한 것"의 자리, 미룬 것 보기, 방금 움직인 할 일, 말풍선을 맨 위 칸에서 열었는지
-  const wide = {}, seen = new Map();                  // 3건 넘는 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
+  const wide = {}, seen = new Map();                  // 할 일이 많아 접힌 칸을 펼친 광고주, 화면에 띄운 입찰가 표의 지문
   const order = []; let orderDay = '';                // 광고주 줄의 차례. 하루 동안은 바꾸지 않는다
   let shown = null, hide = 0;                         // 화면에 띄운 알림과 그것을 거두는 시계
   let SH = null, shOK = !!api.sheet, pm = api.pulse ? 'on' : 'off', sig = null, okAt = null, skew = 0, reading = false, stale = false, fade = 0;   // 시트 상태, 달라졌는지 묻기(on 5초마다 · down 답이 없어 쉬는 중 · off 그 함수가 없음), 마지막으로 읽은 때
