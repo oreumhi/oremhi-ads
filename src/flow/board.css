@@ -417,7 +417,7 @@
 .fb .pc:last-child::before{bottom:auto;height:34px}
 .fb .pc.add::after{border-top:2px dashed #3dd9a0}
 .fb .pc .hd{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:baseline;gap:0 10px;min-height:48px;padding:8px 14px;text-align:left}
-.fb .pc .hd.k-chk>span,.fb .pc .hd.k-all>span{order:2;flex-basis:100%}
+.fb .pc .hd.k-chk>span{order:2;flex-basis:100%;justify-content:flex-start}
 .fb .pk{margin-left:20px}
 .fb .tp .nd{padding:8px 14px 9px}
 .fb .tp .nd.mk1{padding-top:12px}
