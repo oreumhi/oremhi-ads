@@ -155,7 +155,9 @@ export default function App() {
   const [tab, setTab] = useState(() => sessionStorage.getItem('oha_tab') || 'home');
 
   // 현재 탭을 저장 → F5 새로고침해도 같은 화면 유지
-  useEffect(() => { try { sessionStorage.setItem('oha_tab', tab); } catch { /* ignore */ } }, [tab]);
+  // 로그인 전에는 저장하지 않는다 → 대표가 처음 들어올 때는 '오늘의 작업'(나무)이 첫 화면
+  const [fresh] = useState(() => !sessionStorage.getItem('oha_tab'));
+  useEffect(() => { if (currentUser) try { sessionStorage.setItem('oha_tab', tab); } catch { /* ignore */ } }, [tab, currentUser]);
 
   const { data, loading: dataLoading, rangeLoading, ensureData, uploadAdData, addMapping, removeMapping, removeBrand, clearAdData, deleteAdDataByKeys, changeRange, changeCustomRange } = useStore(currentUser);
 
@@ -200,7 +202,7 @@ export default function App() {
   const enter = async () => {
     const me = await whoAmI();
     setUnknownEmail(me.state === 'unknown' ? me.email : '');
-    if (me.state === 'in') { if (me.user.role === 'viewer') setTab('wall'); setCurrentUser(me.user); setMode('app'); }
+    if (me.state === 'in') { if (me.user.role === 'viewer') setTab('wall'); else if (me.user.role === 'admin' && fresh) setTab('work'); setCurrentUser(me.user); setMode('app'); }
     else setMode(me.state === 'slow' ? 'db_slow' : 'login');
   };
 
