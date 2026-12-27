@@ -121,8 +121,7 @@
 .fb .hd small.nw0{color:#b79cff}
 .fb .hd em{font-style:normal;font-size:13px;color:#a3aac0}
 .fb .hd.k-new{border-color:#b79cff}
-.fb .hd.k-none,.fb .hd.k-co,.fb .hd.k-etc{border-style:dashed}
-.fb .hd.k-etc{background:transparent;cursor:default}
+.fb .hd.k-none,.fb .hd.k-co{border-style:dashed}
 /* 띠 */
 .fb .bn{margin:2px 0;border-radius:12px;background:#ffffff0d}
 .fb .bn.b-ask{background:#f5a44517}
@@ -208,10 +207,8 @@
 .fb .ce.add::before{content:'';align-self:center;height:11px;border-left:2px dashed #3dd9a0}
 .fb .ce.add .nd{margin-bottom:6px}
 .fb .ce.add .nd::before{content:'';position:absolute;left:50%;top:-9px;width:7px;height:7px;margin-left:-4.5px;border-right:2px solid #3dd9a0;border-bottom:2px solid #3dd9a0;transform:rotate(45deg)}
-/* 자리가 모자라 묶인 광고주 */
-.fb .ce.etc{padding:8px 8px 8px 0;gap:6px}
-.fb .mi{display:flex;flex-direction:column;gap:2px;border:1.5px solid #6b7490;border-radius:14px;background:#131620;color:#fff;padding:6px 10px;font-size:14px;line-height:1.3;text-align:left;cursor:pointer}
-.fb .mi>span{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px}
+/* 자리가 모자라 나무에 못 세운 광고주: 나무 바로 아래에 이름, 점(할 일마다 하나), 먼저 볼 일 */
+.fb .mi{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:38px;border:1.5px solid #6b7490;border-radius:999px;background:#131620;color:#fff;padding:4px 14px;font-size:14px;line-height:1.3;text-align:left;cursor:pointer}
 .fb .mi small{font-size:13px;color:#c4cadb}
 .fb .mi:hover{background:#1f2433}
 .fb .mi.m-ask{border-color:#f5a445}
@@ -237,10 +234,11 @@
 .fb .dn2{margin-left:auto}
 
 /* ── 할 일이 없는 광고주: 이름은 모두, 작게 ── */
-.fb .bd{margin-top:10px;border-top:1px solid #282d40;padding-top:8px}
-.fb .bd header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:8px}
-.fb .bd h2{font-size:16px}
-.fb .bd header span{font-size:13.5px;color:#a3aac0}
+.fb .bd,.fb .ov{margin-top:10px;border-top:1px solid #282d40;padding-top:8px}
+.fb .bd header,.fb .ov header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:8px}
+.fb .ov header{min-height:38px}
+.fb .bd h2,.fb .ov h2{font-size:16px}
+.fb .bd header span,.fb .ov header span{font-size:13.5px;color:#a3aac0}
 .fb .bd header .bt{margin-left:auto;min-height:38px;font-size:14px}
 .fb .tbs{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
 .fb .grp{display:contents}
