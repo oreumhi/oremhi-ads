@@ -84,7 +84,7 @@ export function startBoard(host, api, opt = {}) {
     if (can && ap) seen.set(i, ap.print);                                      // 이 표를 띄웠다는 표시. 승인은 이 지문으로만 보낸다
     let foot = '';
     if (busy && !inline) foot = '<p class="dimp" role="status">저장하는 중이에요</p>';
-    else if (rv) foot = `<h4 class="rvh">바꾸기 전 값으로 되돌려요</h4>${rows(rv)}<footer><button type="button" class="bt ok" data-rv2="1">이대로 되돌리기</button><button type="button" class="bt" data-rvx="1">그만두기</button></footer>`;
+    else if (rv) foot = `<h4>바꾸기 전 값으로 되돌려요</h4>${rows(rv)}<footer><button type="button" class="bt ok" data-rv2="1">이대로 되돌리기</button><button type="button" class="bt" data-rvx="1">그만두기</button></footer>`;
     else if (inline) foot = `<p class="af">${no === i ? '이번에는 어떻게 할까요?' : after(c)}</p>${acts(c, true)}`;
     else if (re === i) foot = `<p class="q">누구에게 맡길까요?</p>${staff('as', cancel)}`;
     else if (adm) {

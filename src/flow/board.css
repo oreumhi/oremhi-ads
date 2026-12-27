@@ -24,7 +24,6 @@
 .fb .m-boss,.fb .o-boss{background:#b79cff}
 .fb .m-staff,.fb .o-staff{background:#ff9ecb}
 .fb .m-client,.fb .o-client{background:#3dd9a0}
-.fb .m-move,.fb .o-move{background:#c4cadb}
 .fb .pre{margin:0 0 8px;border-radius:10px;background:#3a2a10;color:#ffd08a;padding:9px 14px;font-size:14.5px}
 .fb .bad{margin:0;border-radius:8px;background:#3a1518;color:#ffb3b3;padding:8px 12px;font-size:14.5px}
 .fb .good{margin:0;border-radius:8px;background:#0f3a2c;color:#c9ecdf;padding:8px 12px;font-size:14.5px}
@@ -328,6 +327,12 @@
 .fb .my h3{margin:0;font-size:19px;line-height:1.35}
 .fb .my header{display:flex;flex-wrap:wrap;gap:4px 12px;color:#a3aac0;font-size:14px;align-items:center}
 .fb .to{margin:0}
+.fb .nm2{margin:0;color:#a3aac0}
+.fb .why2{display:flex;flex-wrap:wrap;gap:8px}
+.fb .tkr{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #282d40;padding:10px 2px;font-size:14px;color:#c4cadb}
+.fb .tw{display:grid;min-width:0}
+.fb .tw small{font-size:13px;color:#a3aac0}
+.fb .tw b{color:#fff;font-weight:600}
 .fb .chip{border:1px solid #3a4156;background:transparent;color:#c4cadb;border-radius:999px;min-height:44px;padding:0 15px;font-size:14px;cursor:pointer}
 .fb .regi{max-width:680px;border:1px solid #282d40;border-radius:14px;background:#131620;padding:18px}
 .fb .pn .regi{border:0;padding:0;max-width:none}

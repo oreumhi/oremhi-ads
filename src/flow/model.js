@@ -5,7 +5,7 @@
 // ============================================
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
-export const dt = (s) => new Date(`${s}T00:00:00`);
+const dt = (s) => new Date(`${s}T00:00:00`);
 export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const md = (s) => { const d = dt(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
 export const wk = (s) => WK[dt(s).getDay()];
@@ -53,7 +53,7 @@ export function strategies(cards, S) {
 }
 
 /* 한 할 일의 상태. lv: 0 대표님 차례(승인 대기, 담당 없음, 멈춤), 1 진행중, 2 지켜보는 중, 3 보류와 반려, 4 완료 */
-export function at(c) {
+function at(c) {
   if (c.stage === 'stop') return { k: 'ask', lv: 0, b: '멈춤', s: '멈춤' };
   if (c.stage === 'noone') return { k: 'ask', lv: 0, b: '담당 없음', s: '담당 없음' };
   if (c.stage === 'end') return { k: c.out === '좋아짐' ? 'good' : c.out === '되돌림' || c.out === '나빠짐' ? 'no' : 'end', lv: 4, b: '완료', s: c.out };
@@ -63,7 +63,7 @@ export function at(c) {
   return c.stage === 'work' ? { k: 'work', lv: 1, b: '진행중', s: c.hold } : { k: 'ask', lv: 0, b: '승인 대기', s: '' };
 }
 /* 급한 정도(제안): 매출이 새는 것 > 멈춘 것 > 담당 없는 것 > 날짜 지난 것 > 오늘까지. 카드에 근거가 있는 값만 쓴다 */
-export function urg(c, now) {
+function urg(c, now) {
   const a = at(c), x = c.raw || {};
   if (c.stage === 'stop') return { p: 5e5, red: true, t: '멈췄어요' };
   if (c.stage === 'work' && x.apply && x.apply.stuck) return { p: 6e5, red: true, t: '아직 안 바뀜' };

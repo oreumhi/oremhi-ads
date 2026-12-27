@@ -2,7 +2,7 @@
 // 시험판의 가짜 서버. 브라우저 안에서만 돈다(아무 데도 보내지 않는다)
 //   진짜 서버 규칙(sql/7_승인흐름.sql)을 흉내 낸다: 승인, 나중에 다시, 하지 않기, 되돌리기, 담당, 등록, 입찰가 표의 지문 확인
 //   tick() 하루를 넘긴다: 직원이 일을 끝내고, 확인할 날이 되면 결과가 들어오고, 매출 자료가 하루 늘어난다
-//   상태 S = { now, cards, brands, people, strategies, shop, none, inbox, late } 는 data.js가 만든다
+//   상태 S = { now, cards, brands, people, strategies, shop, none, inbox, late } 는 data.js가 만든다. S.me가 직원 번호면 그 직원이 보는 화면
 // ============================================
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, add = (s, n) => { const d = new Date(`${s}T00:00:00`); d.setDate(d.getDate() + n); return iso(d); };
 const bad = (m) => { throw new Error(m); }, copy = (x) => JSON.parse(JSON.stringify(x));
@@ -30,9 +30,9 @@ export function wallOf(S) {
 }
 
 export function makeServer(S) {
-  const today = () => iso(S.now), me = 'boss', card = (id) => S.cards.find((c) => c.id === +id) || bad('없는 일이에요');
+  const today = () => iso(S.now), me = S.me || 'boss', adm = !S.me, myName = adm ? '대표' : (S.people.find((p) => p.id === S.me) || {}).name || '직원', card = (id) => S.cards.find((c) => c.id === +id) || bad('없는 일이에요');
   const worker = (c) => (c.apply || c.doer === 'Claude' ? 'Claude' : c.owner_id ? c.owner_name : null);
-  const note = (c, what, nw, memo) => c.log.push({ at: S.now.toISOString(), who: '대표', what, new: nw || null, memo: memo || null });
+  const note = (c, what, nw, memo) => c.log.push({ at: S.now.toISOString(), who: myName, what, new: nw || null, memo: memo || null });
   const take = (id) => { const c = card(id); if (c.closed_at && !c.rejected_at) bad('이미 끝난 일이에요'); return c; };
   const staff = (id) => S.people.find((p) => p.id === id) || bad('없는 직원이에요');
   let seq = Math.max(0, ...S.cards.map((c) => c.id), ...(S.inbox || []).map((x) => x.card.id || 0)), kid = 1000;
@@ -88,7 +88,7 @@ export function makeServer(S) {
         return { brand: b, n: 4 };
       }
       const c = fresh({ brand: b, title: t.split('\n')[0].slice(0, 80), why: { boss: '대표님이 시키신 일', staff: '직원이 제안한 일', client: '광고주가 요청한 일' }[k], change: t, due: p.due || null, owner_id: o ? o.id : null, owner_name: o ? o.name : '', kind: k === 'client' ? '요청' : '지시', source: k, asked_by: me, asked_text: t, approval: k === 'boss' ? '승인' : '대기', approved_at: k === 'boss' ? S.now.toISOString() : null, _left: 2 });
-      c.log.push({ at: S.now.toISOString(), who: '대표', what: '등록', new: k, memo: null }); S.cards.push(c); return { id: c.id };
+      c.log.push({ at: S.now.toISOString(), who: myName, what: '등록', new: k, memo: null }); S.cards.push(c); return { id: c.id };
     },
     flow_revert_view({ p_id }) {
       const c = card(p_id); if (!c.applied_at) bad('광고에 적용된 카드가 아니에요'); if (c.reverted_at) bad('이미 되돌린 카드예요');
@@ -121,10 +121,10 @@ export function makeServer(S) {
   return {
     S, tick, today,
     api: {
-      async list() { settle(); return { at: S.now.toISOString(), me, on: true, name: '대표', admin: true, people: copy(S.people), brands: copy(S.brands), strategies: copy(S.strategies || []), cards: S.cards.filter((c) => !c.closed_at || dayNo(iso(new Date(c.closed_at))) > dayNo(today()) - 14).map(shown).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.id - b.id) }; },
+      async list() { settle(); return { at: S.now.toISOString(), me, on: true, name: myName, admin: adm, people: copy(S.people), brands: copy(S.brands), strategies: copy(S.strategies || []), cards: S.cards.filter((c) => adm || (c.owner_id === me && c.approval === '승인') || c.asked_by === me).filter((c) => !c.closed_at || dayNo(iso(new Date(c.closed_at))) > dayNo(today()) - 14).map(shown).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.id - b.id) }; },
       async wall() { return S.wallRaw ? copy(S.wallRaw) : wallOf(S); },
       async call(name, a) { await new Promise((r) => setTimeout(r, 120)); if (!F[name]) bad('없는 기능이에요'); settle(); return F[name](a || {}); },
-      async status(id, s, memo) { const c = card(id); c.status = s; c.status_at = S.now.toISOString(); if (s === '보류') c.status_reason = memo; if (s === '완료') { c.result = memo; plan(c); } return { id: c.id }; },
+      async status(id, s, memo) { const c = card(id); c.status = s; c.status_at = S.now.toISOString(); if (s === '보류') c.status_reason = memo; if (s === '완료') { c.result = memo; plan(c); if (!c.checks.some((k) => k.status === '대기')) c.closed_at = c.status_at; } c.log.push({ at: c.status_at, who: myName, what: s, new: s, memo: memo || null }); return { id: c.id }; },
     },
   };
 }

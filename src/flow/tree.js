@@ -83,8 +83,9 @@ function legend(P, L) {
 /* ── 나무 ── */
 export function tree(P) {
   const vis = (r) => P.off || !r.c.dec, L = P.R.filter(vis), fresh = (r) => !!r.c.news && gap(P.today, r.c.news) <= 1;
-  /* 왼쪽부터: 대표님이 정할 급한 것이 있는 곳 → 어제오늘 결과가 나온 곳 → 나머지는 급한 차례 */
-  const key = (r) => (r.n ? 0 : fresh(r) ? 1e3 : 2e3) + r.i, first = (o) => Math.min(...o.r.filter(vis).map(key));
+  /* 왼쪽부터: 대표님이 정할 급한 것 → 어제오늘 나빠진 결과 → 나머지 정하실 것 → 어제오늘 좋아진 결과 → 그 밖은 급한 차례(늦은 일부터) */
+  const good = (r) => (r.c.stage === 'end' ? r.c.out : r.c.mid) === '좋아짐';
+  const key = (r) => (r.n ? 0 : fresh(r) && r.c.bad ? 1e3 : !r.c.dec && band(r.c) === 'ask' ? 2e3 : fresh(r) && good(r) ? 3e3 : 4e3) + r.i, first = (o) => Math.min(...o.r.filter(vis).map(key));
   /* 다만 화면을 연 뒤에는 자리를 바꾸지 않는다: 승인한 일이 제 줄에서 아래로만 내려가야 눈으로 따라갈 수 있다 */
   const at = (o) => { const i = P.order.indexOf(o.n); return i < 0 ? 1e6 + first(o) : i; }, work = P.C.filter((o) => o.r.some(vis)).sort((a, b) => at(a) - at(b)), free = P.C.filter((o) => o.kind !== 'co').length - work.filter((o) => o.kind !== 'co').length;
   const goal = `<div class="gl"><p><b>매출 키우기</b><small>정한 ROAS 지키면서</small></p>${P.T ? `<small class="m">최근 7일 ${won(P.T.r7)} · 앞 7일보다 <em class="${way(P.T.r7 - P.T.p7)}">${dwon(P.T.r7 - P.T.p7)}</em></small>` : ''}</div>`;
