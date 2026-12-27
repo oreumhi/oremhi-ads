@@ -30,7 +30,8 @@ let SEQ = 0;   // 화면마다 다른 번호(광고주 찾기 목록의 id)
 const FONTS = ['https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css', 'https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap'];
 function fonts() {
   const h = typeof document !== 'undefined' && document.head; if (!h || h.querySelector('link[data-fbf]')) return;
-  FONTS.forEach((u) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; l.referrerPolicy = 'no-referrer'; l.dataset.fbf = '1'; h.append(l); });
+  const add = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; l.referrerPolicy = 'no-referrer'; l.dataset.fbf = '1'; if (rel === 'preconnect') l.crossOrigin = 'anonymous'; h.append(l); };
+  add('preconnect', 'https://cdn.jsdelivr.net'); FONTS.forEach((u) => add('stylesheet', u));
 }
 
 export function startBoard(host, api, opt = {}) {
