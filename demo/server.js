@@ -16,9 +16,9 @@ const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h <
 const WKF = [0.8, 1.08, 1.1, 1.05, 1, 0.95, 0.72], noise = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const dayNo = (s) => Math.round(new Date(`${s}T00:00:00`).getTime() / 864e5);
 export function sales(b, i, day, base) {
-  const d = dayNo(day), w = new Date(`${day}T00:00:00`).getDay(); let m = Math.max(0.15, 1 + (b.trend || 0) * ((d - dayNo(base)) / 7));
-  (b.mods || []).forEach((x) => { if (day >= x.from && (!x.to || day <= x.to)) m *= x.mul; });
-  const z = b.calm ? 0.03 : 0.24, r = Math.round((b.base * 1e4 * WKF[w] * m * (1 - z / 2 + z * noise(i + 1, d))) / 100) * 100, k = Math.round((r / (b.roas / 100)) * (0.93 + 0.14 * noise(i + 7, d)) / 10) * 10;
+  const d = dayNo(day), w = new Date(`${day}T00:00:00`).getDay(); let m = Math.max(0.15, 1 + (b.trend || 0) * ((d - dayNo(base)) / 7)), sub = 0;
+  (b.mods || []).forEach((x) => { if (day >= x.from && (!x.to || day <= x.to)) { m *= x.mul == null ? 1 : x.mul; sub += x.sub || 0; } });   // mul: 그날 매출에 곱한다. sub: 그날 매출에서 그 금액(만 원)을 뺀다
+  const z = b.flat ? 0 : b.calm ? 0.03 : 0.24, r = Math.max(0, Math.round((b.base * 1e4 * WKF[w] * m * (1 - z / 2 + z * noise(i + 1, d))) / 100) * 100 - sub * 1e4), k = Math.round((r / (b.roas / 100)) * (0.93 + 0.14 * noise(i + 7, d)) / 10) * 10;
   const c = Math.round(k / (b.cpc || 420)), v = Math.max(r ? 1 : 0, Math.round(r / (b.aov || 38000)));
   return [c * 38, c, k, v, r];
 }

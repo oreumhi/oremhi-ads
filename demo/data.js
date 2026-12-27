@@ -21,7 +21,8 @@ const SHOP = [
 ];
 /* 광고 자리(지어낸 것): [종류, 이름, 매출에서 차지하는 몫]과 무엇이 달라졌는지(why). 없는 곳은 아래 GEN을 쓰고, NOG는 자리 자료가 없는 곳(까닭을 못 찾는 경우를 보려고)
    w: 늘고 준 금액을 자리마다 얼마씩 나누는지(없으면 첫 자리 70%, 둘째 30%). 한 자리에서만 일이 난 곳은 [1, 0]
-   CALM: 할 일에 금액이 적힌 이야기가 있는 곳. 하루 매출의 흔들림을 줄여 그 금액이 한 주 숫자에서도 읽히게 한다 */
+   CALM: 할 일에 금액이 적힌 이야기가 있는 곳. 하루 매출의 흔들림을 줄여 그 금액이 한 주 숫자에서도 읽히게 한다.
+   "하루 38만 원이 비었어요"처럼 하루 금액을 적은 곳은 mods의 sub(그날 매출에서 그대로 뺌)와 flat(흔들림 없음)으로 넣는다: 이틀이면 한 주 숫자가 꼭 −76만 원 */
 const SPOT = {
   나래침구: { why: 'cvr', a: [['쇼핑', '극세사 이불', 0.5], ['파워링크', '겨울이불', 0.3], ['쇼핑', '차렵이불', 0.2]] }, 다온주방: { why: 'imp', a: [['쇼핑', '프라이팬 28cm', 0.55], ['쇼핑', '냄비 세트', 0.3], ['파워링크', '주방용품', 0.15]] },
   가온식품: { why: 'imp', w: [1, 0], a: [['쇼핑', '한과 선물세트', 0.45], ['쇼핑', '견과 선물세트', 0.35], ['파워링크', '설 선물', 0.2]] }, 라온스포츠: { why: 'imp', a: [['쇼핑', '러닝화 모델명', 0.14], ['쇼핑', '러닝화 모음', 0.56], ['파워링크', '겨울 러닝화', 0.3]] },
@@ -59,7 +60,7 @@ export function scenario(name, now = new Date()) {
   };
   const shop = (n) => S.shop.find((b) => b.name === n), push = (...a) => { S.cards.push(...a); return a[0]; };
   /* 할 일과 글에 적은 이야기를 매출에도: 한과 세트가 이틀 전부터 품절(하루 38만 원), 거실 조명 광고가 사흘 전부터 거의 안 나감(그 자리가 매출의 60%) */
-  shop('가온식품').mods = [{ from: d(-2), mul: 1 - 38 / 331 }]; shop('솔빛조명').mods = [{ from: d(-3), mul: 0.4 }];
+  Object.assign(shop('가온식품'), { mods: [{ from: d(-2), sub: 38 }], flat: true }); shop('솔빛조명').mods = [{ from: d(-3), mul: 0.4 }];
   S.brands.push({ memo: null, brand: '하늘가방', state: '자료 없음', made_at: at(-3), made_by: 'Claude', seen_on: d(-3), owner_id: null, starts_on: null }, { memo: null, brand: '꿈결베개', state: '자료 없음', made_at: at(-3), made_by: 'Claude', seen_on: d(-11), owner_id: null, starts_on: null });
   S.strategies.push({ brand: '나래침구', name: '이름으로 더 찾게', why: "사람들이 찾는 '겨울이불'이 상품 이름에 없어요." }, { brand: '나래침구', name: '1월 준비', why: '할인이 있는지 알아야 1월 광고비를 정해요. 목표 ROAS는 300%예요.' }, { brand: '가온식품', name: '품절 빈자리 메우기', why: '선물세트가 품절돼 하루 38만 원이 비었어요.' }, { brand: '아람펫', name: '덜 사는 이유 찾기', why: '눌러도 덜 사요. 후기와 품절부터 봐요.' });
 
@@ -113,7 +114,7 @@ export function scenario(name, now = new Date()) {
     morning(); inbox();
     if (name === 'stopped') {
       const c = push(card({ brand: '라온스포츠', kind: '확인', who: LEE, due: d(0), lose: 81, s: '모델명 광고 다시 켜기', t: '멈춘 러닝화 모델명 광고 다시 켜기', w: '하루 81만 원을 팔던 자리가 이틀째 한 번도 안 나갔어요.', change: '모델명 광고 그룹이 왜 꺼졌는지 보고 다시 켜기', back: '사흘 합친 ROAS가 1,000% 아래면 끄기', checks: [ck(3, '모델명 광고 매출', '사흘 합친 ROAS가 1,000% 아래면 끄기')], _done: '모델명 광고를 다시 켬, 11:05', _res: [{ verdict: '좋아짐', result: '다시 켠 뒤 잘 팔려요', before: { sales: 40000, roas: 300 }, after: { sales: 810000, roas: 1390 } }] }));
-      S.cards = S.cards.filter((x) => x.title !== c.title || x === c); Object.assign(shop('라온스포츠'), { mods: [{ from: d(-2), mul: 1 - 81 / 589 }], fix: c.id, spots: { ...SPOT.라온스포츠, w: [1, 0] } });   // 하루 81만 원을 팔던 자리가 이틀 전부터 멈춤
+      S.cards = S.cards.filter((x) => x.title !== c.title || x === c); Object.assign(shop('라온스포츠'), { mods: [{ from: d(-2), sub: 81 }], flat: true, fix: c.id, spots: { ...SPOT.라온스포츠, w: [1, 0] } });   // 하루 81만 원을 팔던 자리가 이틀 전부터 멈춤
       S.off = [{ brand: '미르골프', at: at(0, 7) }];
       S.notes.라온스포츠 = note('러닝화 모델명 광고가 {n}일째 한 번도 안 나갔어요.', '모델명 광고가 멈춤', [['확인', '러닝화 모델명 광고가 멈췄어요', '{g0}', '노출이 하루 1,900번에서 0번이 됐어요. 멈추기 전에는 하루 81만 원을 팔았어요.', '일부러 껐는지는 몰라요.'], ['확인', '다른 광고가 빈자리를 못 메웠어요', '', '러닝화 모음 광고의 매출은 그대로예요.']], '멈춘 모델명 광고를 확인하고 다시 켜기', `${md(d(-2))}부터 모델명 광고 노출 0번`);
     }
