@@ -31,7 +31,7 @@ function node(P, r, own) {
   const { c, a, u } = r, g = gainOf(c.raw), s = sub(r, own).filter(Boolean), k = c.stage === 'stop' ? 'stop' : c.stage === 'noone' ? 'noone' : a.k, mark = SRC[c.src][0], v = c.stage === 'end' ? c.out : c.mid;
   const cl = [`n-${k}`, u && a.lv === 0 ? `big${u.red ? ' red' : ''}` : '', u && a.lv === 1 && u.red ? 'late' : '', c.bad ? 'bad' : '', g && a.lv > 1 && (v === '좋아짐' || v === '나빠짐') ? way(g.d) : '',
     hit(P.pick, r) ? '' : 'dim', P.open === c.id ? 'on' : '', P.top === c.id ? 'nx' : '', P.flash.includes(c.id) ? 'fl' : ''].filter(Boolean).join(' ');
-  return `<button type="button" class="nd ${cl}" data-open="${c.id}" title="${esc(`${c.ez}\n${c.w}`)}" aria-label="${esc(`${r.n ? `급한 것 ${r.n}번, ` : ''}${c.brand}, ${c.t}, ${BANDS[bi(c)][1]}${s.length ? `, ${s.join(', ')}` : ''}`)}">${r.n ? `<i class="no2">${r.n}</i>` : ''}${mark ? `<i class="og o-${c.src}">${mark}</i>` : ''}<b>${esc(c.t)}</b>${s.length ? `<small>${s.map((x) => `<span>${esc(x)}</span>`).join('')}</small>` : ''}</button>`;
+  return `<button type="button" class="nd ${cl}" data-open="${c.id}" data-band="${band(c)}" title="${esc(`${c.ez}\n${c.w}`)}" aria-label="${esc(`${r.n ? `급한 것 ${r.n}번, ` : ''}${c.brand}, ${c.t}, ${BANDS[bi(c)][1]}${s.length ? `, ${s.join(', ')}` : ''}`)}">${r.n ? `<i class="no2">${r.n}</i>` : ''}${mark ? `<i class="og o-${c.src}">${mark}</i>` : ''}<b>${esc(c.t)}</b>${s.length ? `<small>${s.map((x) => `<span>${esc(x)}</span>`).join('')}</small>` : ''}</button>`;
 }
 /* 광고주 한 곳: 이름, 최근 7일 매출이 앞 7일보다 늘고 준 금액, 담당 */
 const delta = (o) => (o.kind === 'data' ? `<small class="${way(o.d)}">${dwon(o.d)}</small>` : o.kind === 'new' ? `<small class="nw0">${o.starts ? `${md(o.starts)} 시작` : '새로 맡음'}</small>` : o.kind === 'co' ? '<small>회사 일</small>' : '<small class="na">매출 자료 없음</small>');
@@ -54,7 +54,7 @@ export function hero(P) {
       + (old ? '<p class="s warn">어제 자료가 아직 안 들어왔어요</p>' : T.miss ? `<p class="s warn">${T.n}곳 중 ${T.miss}곳은 어제 자료가 없어요</p>` : '');
   }
   if (r) {
-    const { c } = r, g = gainOf(c.raw), k = r.u ? '지금 가장 급한 것' : c.bad ? '결과가 나빠졌어요' : '정하실 것';
+    const { c } = r, g = gainOf(c.raw), k = r.n ? '지금 가장 급한 것' : c.bad ? '결과가 나빠졌어요' : r.u ? '늦어지는 일' : '정하실 것';
     const why = c.bad && g ? `하루 매출이 ${won(g.b.sales)}에서 ${won(g.a.sales)}이 됐어요 (${g.days}일 평균).` : c.w;
     two = `<span class="k${r.u && r.u.red ? ' hot' : ''}">${P.qi ? '그다음' : k}${Q.length > 1 ? ` <i>${P.qi + 1} / ${Q.length}</i>` : ''}</span><div class="row"><button type="button" class="t" data-open="${c.id}"><span class="h"><i class="br">${esc(c.brand)}</i>${r.u ? `<i class="tg${r.u.red ? ' no' : ''}">${esc(r.u.t)}</i>` : ''}${SRC[c.src][0] ? `<i class="mk m-${c.src}">${SRC[c.src][1]}</i>` : ''}</span><strong>${esc(c.ez)}</strong>${why ? `<span class="w">${esc(why)}</span>` : ''}</button><div class="ac">${P.qact}${Q.length > 1 ? '<button type="button" class="lnk" data-next="1">다음 것 보기 ›</button>' : ''}</div></div>`;
   } else {

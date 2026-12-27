@@ -39,7 +39,7 @@ export function adapt(c, today) {
   else if (c.closed_at) { stage = 'end'; out = last ? last.verdict : ''; }
   else if (c.approval === '보류' && !(c.hold_until && c.hold_until <= today)) { dec = '보류'; dect = c.hold_until ? mdw(c.hold_until) : c.hold_reason || ''; }
   else if (c.approval !== '승인') stage = 'ask';
-  else if (c.status === '완료') { stage = open.length ? 'watch' : 'end'; }
+  else if (c.status === '완료') { stage = open.length ? 'watch' : 'end'; if (!open.length && last) out = last.verdict; }
   else if (c.status === '보류') stage = 'stop';
   else if (!c.worker) stage = 'noone';
   else stage = 'work';
@@ -73,19 +73,21 @@ export function urg(c, now) {
   if (!lose && d < 0) return null;
   return { p: lose ? 1e6 + lose : d > 0 ? 1e4 + d : 1, red: !!lose || d > 0, t: lose ? `하루 −${lose}만 원` : d > 0 ? `${d}일 ${a.lv ? '늦음' : '지남'}` : '오늘까지' };
 }
+/* 대표님 차례이면서 급한 것: 정하실 것, 담당 없는 것, 멈춘 것, 승인했는데 광고가 안 바뀐 것 */
+const hot = (r) => !!r.u && (r.a.lv === 0 || !!(r.c.raw && r.c.raw.apply && r.c.raw.apply.stuck));
 /* 급한 순서. 같은 급이면 최근 7일 매출이 더 많이 빠진 광고주가 먼저(drop: 광고주 → 늘고 준 금액) */
 export function rank(cards, now, drop = () => 0) {
   const a = cards.map((c) => ({ c, a: at(c), u: urg(c, now) })).sort((x, y) => (y.u ? y.u.p : 0) - (x.u ? x.u.p : 0) || x.a.lv - y.a.lv || (x.c.due || '9').localeCompare(y.c.due || '9') || drop(x.c.brand) - drop(y.c.brand) || x.c.id - y.c.id);
-  let n = 0; a.forEach((x, i) => { x.i = i; x.n = x.u && !x.c.dec ? ++n : 0; }); return a;
+  let n = 0; a.forEach((x, i) => { x.i = i; x.n = x.u && !x.c.dec && hot(x) ? ++n : 0; }); return a;   // 번호는 대표님이 정할 급한 것에만
 }
 /* 그림의 어느 띠에 놓이는지 */
 export const BANDS = [['ask', '정하실 것'], ['work', '진행 중'], ['watch', '지켜보는 중'], ['end', '결과']];
 export const band = (c) => (c.dec || c.stage === 'ask' || c.stage === 'noone' ? 'ask' : c.stage === 'stop' ? 'work' : c.stage);
 
-/* 대표가 지금 볼 순서: 급한 것(번호 붙은 것) → 갓 나온 나쁜 결과(이틀 동안) → 나머지 정하실 것 */
+/* 대표가 지금 볼 순서: 정할 수 있는 급한 것(번호 붙은 것) → 갓 나온 나쁜 결과(이틀 동안) → 나머지 정하실 것 → 늦어지는 직원 일 */
 export function queue(R, today) {
-  const L = R.filter((r) => !r.c.dec);
-  return [...L.filter((r) => r.u), ...L.filter((r) => !r.u && r.c.bad && r.c.news && gap(today, r.c.news) <= 2), ...L.filter((r) => !r.u && r.a.lv === 0)];
+  const L = R.filter((r) => !r.c.dec), news = (r) => !r.u && r.c.bad && r.c.news && gap(today, r.c.news) <= 2;
+  return [...L.filter(hot), ...L.filter(news), ...L.filter((r) => !r.u && r.a.lv === 0), ...L.filter((r) => r.u && !hot(r))];
 }
 /* 직원마다 맡은 일과 늦은 일. 승인돼서 아직 안 끝난 일만 센다 */
 export function people(R, today) {
