@@ -90,7 +90,7 @@ function lensSel(P) {
 function news(P) {
   const a = [], late = P.who.filter((p) => p.n !== 'Claude' && p.late), piled = P.who.filter((p) => p.n !== 'Claude' && !p.late && p.cnt >= 5), res = P.R.filter((r) => isNew(r, P.today)), S = P.set;
   const st = P.R.filter((r) => match({ k: 'ask', v: 'staff' }, r, P.today)).length, n1 = bornN(P);
-  if (st) a.push(`<button type="button" class="nz st" ${pick(P, 'ask', 'staff')}><i>직원 제안</i><b>${st}건</b><span>정하실 것</span></button>`);
+  if (st) a.push(`<button type="button" class="nz st" ${pick(P, 'ask', 'staff')} title="직원이 제안한 일 가운데 아직 정하지 않으신 것. 누르면 그 일만 모여요"><i>직원 제안</i><b>${st}건</b></button>`);
   if (late.length) a.push(`<span class="nz no"><i>늦은 일</i>${late.map((p) => `<button type="button" ${pick(P, 'late', p.n)}><b>${esc(p.n)}</b> 님 ${p.late}건</button>`).join('')}</span>`);
   else if (piled.length) a.push(`<span class="nz"><i>쌓인 일</i>${piled.map((p) => `<button type="button" ${pick(P, 'who', p.n)}><b>${esc(p.n)}</b> 님 ${p.cnt}건</button>`).join('')}</span>`);
   if (S) a.push(`<button type="button" class="nz" ${pick(P, 'set')}><i>${S.when} ${S.what}</i><b>${S.n}건</b><span>${S.parts.map(([k, n]) => `${k} ${n}`).join(' · ')}</span></button>`);
