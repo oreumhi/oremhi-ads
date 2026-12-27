@@ -369,6 +369,7 @@
 .fb .ln b em{font-style:normal;font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
 .fb .ln b em.up{color:#3dd9a0}
 .fb .ln b em.dn{color:#ff9a9a}
+.fb .ln.one{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;min-height:42px;padding:7px 14px}
 /* 광고주 말풍선의 "왜": 한 줄 까닭, 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리 */
 .fb .wb{border-radius:12px;background:#131620;padding:10px 14px 12px;display:grid;gap:6px}
 .fb .wb h4{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13.5px;color:#a3aac0;font-weight:600}
