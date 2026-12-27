@@ -4,6 +4,7 @@
 //   글(notes)은 자료와 같은 날짜 것만 서버가 준다. 없는 브랜드는 auto.js가 숫자로만 만든다.
 // ============================================
 import { autoNote } from './auto.js';
+import { flowScenes } from './flow.js';
 
 const ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
 const clean=x=>typeof x==='string'?x.replace(/[&<>"]/g,c=>ESC[c]):Array.isArray(x)?x.map(clean):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[clean(k),clean(v)])):x;
@@ -132,9 +133,14 @@ const measure=x=>{const d=document.createElement('div');d.innerHTML=x.h();const 
 const all={id:'전체',k:'전체',h:sAll},urg={id:'급한 브랜드',k:'급한 것',h:sUrg},year={id:'작년 이맘때',k:'작년',h:sYear},hour={id:'시간대',k:'시간',h:sHour},data={id:'자료 상태',k:'자료',h:sData};
 const hasUrg=by('red').length>0,ORDER=[all];by('red').forEach(b=>ORDER.push(...story(b)));if(hasYear)ORDER.push(year);
 [...by('amb'),...by('grn'),...by('gry')].forEach((b,i,a)=>{ORDER.push(...story(b));if(hasUrg&&i%2&&i<a.length-1)ORDER.push(urg);if(i===Math.max(0,by('amb').length-1)&&HR.length===24)ORDER.push(hour)});ORDER.push(data);
+/* 업무 진행도: 맨 앞에 한 번, 급한 것 요약이 다시 나올 때마다 전체와 누구 차례를 다시 */
+const kw=(r,r0)=>({now:cm(r/1e4),d:sg(r-r0),c:cls(r-r0)});
+const FLOW=flowScenes(payload.flow,{head,man,sg,cls,brand:n=>{if(n==='*')return kw(sum(T.slice(7),'r'),sum(T.slice(0,7),'r'));const b=B.find(x=>x.name===n&&x.day);return b?kw(b.a.r,b.p.r):null}});
+FLOW.forEach((x,i)=>{x.n=i;x.all=FLOW.map(y=>y.k)});
+if(FLOW.length){const s2=FLOW.filter(x=>x.k==='전체'||x.k==='누구 차례');for(let i=ORDER.length-1;i>0;i--)if(ORDER[i]===urg)ORDER.splice(i+1,0,...s2);ORDER.splice(1,0,...FLOW)}
 ORDER.forEach(measure);
 const ROUND=Math.round(ORDER.reduce((s,x)=>s+x.ms,0)/6e4);
-const cells=[{name:'전체',st:'',go:'전체'},...B.map(b=>({name:b.name,st:b.st,go:b.st==='few'||b.st==='none'?'자료 상태':b.name}))];
+const cells=[{name:'전체',st:'',go:'전체'},...(FLOW.length?[{name:'진행도',st:'',go:'진행도'}]:[]),...B.map(b=>({name:b.name,st:b.st,go:b.st==='few'||b.st==='none'?'자료 상태':b.name}))];
 let strip='';const per=Math.ceil(cells.length/3);for(let i=0;i<cells.length;i+=per)strip+=`<div class="sr">${cells.slice(i,i+per).map(c=>`<button type="button" class="s-${c.st}" data-go="${c.go}" data-n="${c.name}" aria-label="${c.name}${c.st?', '+ST[c.st][0]:''}">${c.st?gl(c.st):''}<span class="a">${c.name}</span></button>`).join('')}</div>`;
 const foot=`<span class="lg">${gl('red')}급함</span><span class="lg">${gl('amb')}살핌</span><span class="lg">${gl('grn')}키움</span><span class="lg">${gl('gry')}보통</span><span class="lg">${gl('few')}구매 적음</span><span>자료 ${hm(payload.at)}에 계산 · 한 바퀴 약 ${ROUND}분</span>`;
 return{ORDER,strip,foot,day:D0,dayText:`${md(D0)}(${WK[D0.getDay()]})`,off:LIVE.off||[],alarm:sAlarm,brands:B};

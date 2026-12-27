@@ -47,7 +47,7 @@ export function startWall(host, payload, opt = {}) {
   const nextText = () => {
     if (inAlarm) return '';
     const n = W.ORDER[(i + 1) % W.ORDER.length];
-    return mode === 'pin' ? '이 브랜드만 보는 중' : mode === 'pause' ? '멈춤' : `다음 <b>${n.id === cur.id ? n.k : n.id}</b>`;
+    return mode === 'pin' ? (cur.id === '진행도' ? '진행도만 보는 중' : '이 브랜드만 보는 중') : mode === 'pause' ? '멈춤' : `다음 <b>${n.id === cur.id ? n.k : n.id}</b>`;
   };
   const paint = (x) => {
     $('stage').innerHTML = x.h();
@@ -170,10 +170,13 @@ export function startWall(host, payload, opt = {}) {
   window.addEventListener('online', net); window.addEventListener('offline', net);
   document.addEventListener('visibilitychange', wake);
 
-  load(payload); clock(); net(); wake(); go(0, true);
+  load(payload); clock(); net(); wake(); go(opt.start ? Math.max(0, first(opt.start)) : 0, true);
+  if (opt.pin) setMode('pin', 0);
   const timer = setInterval(tick, 250), pollTimer = setInterval(poll, opt.pollMs || 3e5);
   return {
     alarm: (off) => queueAlarm(off),   // 확인용
+    jump(id, k) { const j = W.ORDER.findIndex((x) => x.id === id && (!k || x.k === k)); if (j >= 0) go(j, true); },
+    list: (id) => W.ORDER.filter((x, j) => x.id === id && W.ORDER.findIndex((y) => y.id === id && y.k === x.k) === j).map((x) => x.k),
     stop() {
       stopped = true;
       clearInterval(timer); clearInterval(pollTimer); clearTimeout(swap); clearTimeout(sayT);
