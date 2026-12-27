@@ -323,6 +323,8 @@ export function startBoard(host, api, opt = {}) {
       else if (tip) { const t = tpanel(); if (t) box.innerHTML = (ph ? dim : '') + t; else tip = ''; }
       if (box.innerHTML) { host.append(box); const p = $('.pn'), d = $('.pn details'); if (d && dt0) d.open = true; p.scrollTop = pt; p.addEventListener('wheel', wheel, { passive: false }); }
       const z = $('.lz'); host.style.setProperty('--lz', `${z ? z.offsetHeight + 6 : 0}px`);   // 모아 보는 동안 위에 붙는 줄의 높이: 광고주 머리와 띠 이름이 그 아래에 붙는다
+      /* 맨 위 소식 줄이 두 줄로 넘칠 때(넓은 화면): 좋은 소식(새 확인)부터 둘째 줄로 내린다. 끝 토막 하나만 둘째 줄에 혼자 남지 않게 */
+      { const zs = !ph && $('.nzs'), g = zs && zs.querySelector('.nz.gd'), f0 = zs && zs.querySelector('.nz'), l0 = zs && zs.lastElementChild; if (g && f0 !== g && l0.offsetTop > f0.offsetTop && g.offsetTop === f0.offsetTop) zs.classList.add('two'); }
       const e = fd && $(fd.dk ? '.dk [data-find]' : '.lsw [data-find]'); if (e) { e.value = fd.v; e.focus({ preventScroll: true }); }
     }
     if (window.scrollY !== y) window.scrollTo(0, y);
