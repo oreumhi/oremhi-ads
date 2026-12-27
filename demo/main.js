@@ -15,7 +15,7 @@ import { makeServer } from './server.js';
 import { scenario, fromFiles, SCENES } from './data.js';
 
 const LIVE = typeof DEMO_LIVE !== 'undefined' && !!DEMO_LIVE;   // 지금 정식 디자인으로 묶은 것(build.sh)
-const Q = new URLSearchParams(location.search), look = (Q.get('look') || '').split(/[ +,]/).filter((x) => /^v[A-Z]$/.test(x)).join(' '), more = `${LIVE ? '&live=1' : ''}${look ? `&look=${look.replace(/ /g, '+')}` : ''}`, sc = SCENES.some((x) => x[0] === Q.get('s')) ? Q.get('s') : 'morning', wid = Math.max(0, Math.min(2400, +Q.get('w') || 0)), hei = Math.max(0, Math.min(3000, +Q.get('h') || 0)), framed = Q.get('frame') === '1', as = ['s1', 's2'].includes(Q.get('as')) ? Q.get('as') : '';
+const Q = new URLSearchParams(location.search), more = LIVE ? '&live=1' : '', sc = SCENES.some((x) => x[0] === Q.get('s')) ? Q.get('s') : 'morning', wid = Math.max(0, Math.min(2400, +Q.get('w') || 0)), hei = Math.max(0, Math.min(3000, +Q.get('h') || 0)), framed = Q.get('frame') === '1', as = ['s1', 's2'].includes(Q.get('as')) ? Q.get('as') : '';
 const WK = '일월화수목금토', dayText = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`;
 document.head.insertAdjacentHTML('beforeend', `<style>${css}</style><style>${bar}</style>`);
 const root = document.getElementById('app');
@@ -30,7 +30,7 @@ function mount(host) {
   const fe = framed ? window.frameElement : null;
   const cut = () => { if (!fe) return [0, framed ? 0 : barH()]; const r = fe.getBoundingClientRect(), b = parent.document.querySelector('.dbar'), low = parent.innerHeight - (b ? b.offsetHeight : 0); return [Math.max(0, Math.round(-r.top - fe.clientTop)), Math.max(0, Math.round(r.bottom - fe.clientTop - low))]; };
   if (fe) { const poke = () => window.dispatchEvent(new Event('scroll')); parent.addEventListener('scroll', poke, { passive: true }); parent.addEventListener('resize', poke); window.addEventListener('pagehide', () => { parent.removeEventListener('scroll', poke); parent.removeEventListener('resize', poke); }); }   // 바깥 창이 움직이면 화면이 자리를 다시 잡는다
-  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, top: () => cut()[0], bottom: () => cut()[1], look, open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
+  const start = (S) => { if (board) board.stop(); if (as) S.me = as; server = makeServer(S); board = startBoard(host, server.api, { now: () => new Date(server.S.now), pulse: 1500, every: 20000, wait: 700, top: () => cut()[0], bottom: () => cut()[1], open: () => say('시험판이라 시트는 열지 않아요. 진짜 화면에서는 새 탭에서 열려요') }); };
   start(scenario(sc));
   return { day: () => dayText(server.S.now), reset: () => start(scenario(sc)), files: (flow, wall) => start(fromFiles(flow, wall)), lines: () => (server.S.lines || []).length, line: () => server.line(),
     async tick() { server.tick(); await board.wall(); await board.load(); } };
