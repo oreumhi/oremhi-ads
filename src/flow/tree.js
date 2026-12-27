@@ -4,7 +4,7 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 const md = (s) => { if (!s) return ''; const [, m, d] = s.split('-').map(Number); return `${m}/${d}`; }, DAY = 864e5, fx = (n) => +n.toFixed(1);
 const C = { line: '#6b7490', good: '#3dd9a0' };
 
-/* 한 할 일의 상태. lv: 0 진형 님 차례(승인 대기, 담당 없음, 멈춤), 1 진행중, 2 지켜보는 중, 3 보류와 반려, 4 완료 */
+/* 한 할 일의 상태. lv: 0 대표님 차례(승인 대기, 담당 없음, 멈춤), 1 진행중, 2 지켜보는 중, 3 보류와 반려, 4 완료 */
 export function at(c, now) {
   if (c.stage === 'stop') return { k: 'ask', lv: 0, b: '멈춤', s: '멈춤' };
   if (c.stage === 'noone') return { k: 'ask', lv: 0, b: '담당 없음', s: '담당 없음' };

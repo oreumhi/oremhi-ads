@@ -1,6 +1,6 @@
 // 관제 화면에 넣을 업무 진행도 자료. 할 일(DB) → 장면이 읽는 모양. 장면은 src/wall/flow.js
 import { adapt, strategies } from './board.js';
-const OUT = { 좋아짐: '키우기', 그대로: '유지', 나빠짐: '되돌리기', 되돌림: '되돌리기' }, BOSS = '진형 님';
+const OUT = { 좋아짐: '키우기', 그대로: '유지', 나빠짐: '되돌리기', 되돌림: '되돌리기' }, BOSS = '대표님';
 export function toFlow(D, now = new Date()) {
   if (!D || !D.cards) return null;
   const p = (n) => String(n).padStart(2, '0'), day = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`, nm = (x) => (x === 'Claude' ? x : `${x} 님`);

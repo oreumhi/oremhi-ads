@@ -52,7 +52,7 @@ export function flowScenes(F, { head, brand, man, sg, cls }) {
       + ln(`M${X.end} ${Y + 142}V484H${X.find}V${Y + 156}`, 'dim', 'stroke-dasharray="12 11"') + arr(X.find, Y + 146, 'dim', 180))
       + pill(470, 2, 596, 72, 'goal', goalTxt)
       + `<div class="fq" style="left:115rem;top:3rem">광고주 요청 <b class="n">${req.length}</b>건<br>찾기를 거치지 않고 바로</div>`
-      + node(X.find, f.n || 0, '찾은 일', f.sub || '1~2시간마다', 'gry', 0) + node(X.ask, n.ask, '승인 대기', at('ask').filter(late).length ? `진형 님, <span class="red">${at('ask').filter(late).length}건은 날짜 지남</span>` : '진형 님', 'amb', jam && top === 'ask') + node(X.work, n.work, '작업 중', '직원, 광고주, Claude', 'ink', jam && top === 'work') + node(X.watch, n.watch, '관찰 중', '매일, 3~7일, 한 달', 'blu', jam && top === 'watch') + node(X.end, n.end, '효과 확인', '여기까지 와야 끝', 'grn', 0)
+      + node(X.find, f.n || 0, '찾은 일', f.sub || '1~2시간마다', 'gry', 0) + node(X.ask, n.ask, '승인 대기', at('ask').filter(late).length ? `대표님, <span class="red">${at('ask').filter(late).length}건은 날짜 지남</span>` : '대표님', 'amb', jam && top === 'ask') + node(X.work, n.work, '작업 중', '직원, 광고주, Claude', 'ink', jam && top === 'work') + node(X.watch, n.watch, '관찰 중', '매일, 3~7일, 한 달', 'blu', jam && top === 'watch') + node(X.end, n.end, '효과 확인', '여기까지 와야 끝', 'grn', 0)
       + exits.map(([k, v], i) => pill(X.end + 104, Y - 74 + i * 74 - 28, 166, 56, `ex ${OUT[k]} ${v ? '' : 'zero'}`, `<span>${k}</span><b class="n">${v}</b>`)).join('')
       + list(X.ask, 'ask') + list(X.work, 'work') + list(X.watch, 'watch')
       + `<div class="fq mid" style="left:46rem;top:46.6rem"><span>배운 것은 다음 제안에 씀${nx ? ` <b class="n">${nx}</b>건` : ''}</span></div>`;

@@ -43,7 +43,8 @@ import ProductAnalysis from './pages/ProductAnalysis';
 import Briefing from './pages/Briefing';
 import Settings from './pages/Settings';
 import Wall from './pages/Wall';
-import Flow from './pages/Flow';
+import Flow from './pages/Flow';   // 대표 화면
+import Work from './pages/Work';   // 직원 화면
 
 // ─── 로딩 화면 ───
 function Loading() {
@@ -295,7 +296,7 @@ export default function App() {
   return (
     <Layout tab={tab} setTab={setTab} currentUser={currentUser} onLogout={handleLogout}>
       {tab === 'home' && <Home currentUser={currentUser} allowedBrands={allowedBrands} setTab={setTab} />}
-      {tab === 'work' && <Flow />}
+      {tab === 'work' && (isAdmin ? <Flow /> : <Work />)}
       {tab === 'dashboard' && <Dashboard data={data} allowedBrands={allowedBrands} changeRange={changeRange} changeCustomRange={changeCustomRange} rangeLoading={rangeLoading} />}
       {tab === 'overview' && <Overview data={data} allowedBrands={allowedBrands} changeRange={changeRange} changeCustomRange={changeCustomRange} rangeLoading={rangeLoading} currentUser={currentUser} />}
       {tab === 'upload' && <Upload data={data} uploadAdData={uploadAdData} currentUser={currentUser} />}

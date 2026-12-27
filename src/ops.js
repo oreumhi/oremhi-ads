@@ -11,7 +11,7 @@ async function call(name, args) {
   if (!error) return data;
   const gate = error.code === '42501' || error.code === 'PGRST301' || error.code === 'PGRST202' || /permission denied|app_private|JWT/i.test(error.message || '');
   const ours = /[가-힣]/.test(error.message || '');
-  throw Object.assign(new Error(ours ? error.message : gate ? '회사 구글 계정으로 로그인하면 열려요' : '서버가 답하지 않아요. 잠시 뒤 다시 눌러 주세요'), { kind: gate && !ours ? 'gate' : 'fail' });
+  throw Object.assign(new Error(ours ? error.message : gate ? '회사 구글 계정으로 로그인하면 열려요' : '서버가 답하지 않아요. 잠시 뒤 다시 눌러 주세요'), { kind: gate && !ours ? 'gate' : 'fail', none: error.code === 'PGRST202' });
 }
 
 export const wallToday = () => call('wall_today');
@@ -21,8 +21,14 @@ export const cardApprove = (id, approval, reason) => call('card_approve', { p_id
 export const cardStatus = (id, status, memo) => call('card_status', { p_id: id, p_status: status, p_memo: memo || null });
 // 승인하기 화면(src/flow). 이름은 정해진 것만 부른다
 const FLOW = ['flow_approve', 'flow_hold', 'flow_reject', 'flow_undo', 'flow_revert_view', 'flow_revert', 'flow_resume', 'flow_assign', 'flow_add'];
-export const flowList = () => call('flow_list');
-export const flowCall = (name, args) => (FLOW.includes(name) ? call(name, args) : Promise.reject(new Error('없는 기능이에요')));
+const EARLY = '아직 미리보기예요. 정식으로 열리면 눌러져요';
+// 서버에 새 기능을 넣기 전에도 화면은 볼 수 있게, 지금 있는 할 일 목록으로 대신 보여 준다(누르기는 안 됨)
+export const flowList = () => call('flow_list').catch(async (e) => {
+  if (!e.none) throw e;
+  const w = await workList();
+  return { ...w, on: false, at: new Date().toISOString(), people: [], brands: [], strategies: [], cards: w.cards.map((c) => ({ ...c, worker: c.owner_name || null, checks: [], log: [] })) };
+});
+export const flowCall = (name, args) => (FLOW.includes(name) ? call(name, args).catch((e) => { throw e.none ? new Error(EARLY) : e; }) : Promise.reject(new Error('없는 기능이에요')));
 export const flowWall = () => call('flow_wall');
 // 관제 화면 자료에 업무 진행도를 붙인다. 진행도를 못 읽어도 관제 화면은 그대로 뜬다
 export const wallAll = async () => { const [p, f] = await Promise.all([wallToday(), flowWall().catch(() => null)]); return p && f ? { ...p, flow: f } : p; };
