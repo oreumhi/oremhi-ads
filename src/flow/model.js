@@ -4,6 +4,7 @@
 //   adapt 카드 한 장 · join 시키신 일과 그 승인 카드를 한 줄기로, 되돌리라고 시킨 일 잇기 · rank 급한 순서 · clients 광고주 한 번씩 · total 전체 매출 · queue 대표가 볼 순서
 //   match 모아 보기(그 일만 남겨 나무를 다시 그림)에 드는 일인지 · sets 어제오늘 승인하거나 시키신 일의 뒷소식
 //   sug 그 광고주에 지금 시킬 만한 일(Claude가 권하는 일, 꺼진 곳은 충전 확인) · asked 그 이름으로 이미 시키셨는지
+//   verdict 확인해 보니 어땠는지 · toneOf 앞뒤 숫자 짝의 색 · rose 좋아진 결과인지 · wonPair 앞뒤 금액의 짝
 // ============================================
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -24,6 +25,8 @@ export function won(n) {
 }
 export const dwon = (n) => (Math.abs(n) < 5e3 ? '0원' : `${n > 0 ? '+' : '−'}${won(Math.abs(n))}`);
 export const way = (n) => (n >= 5e3 ? 'up' : n <= -5e3 ? 'dn' : 'eq');
+/* 앞뒤 금액의 짝: [앞, 뒤]. "54만 → 66만 원"처럼 앞의 "원"을 줄인다(둘 다 만 원 단위이거나 둘 다 원 단위일 때만) */
+export const wonPair = (b, a) => { const big = (n) => Math.abs(n) >= 9999.5, x = won(b); return [big(b) === big(a) ? x.replace(/ ?원$/, '') : x, won(a)]; };
 
 const firstLine = (t) => { const x = String(t || '').split(/(?<=[요다]\.)\s|\n/)[0]; return x.length > 70 ? `${x.slice(0, 68)}…` : x; };
 /* 첫 문장만 통째로. 그림의 할 일마다 보이는 "왜 한 줄"에 쓴다(중간에서 자르지 않는다) */
@@ -37,6 +40,13 @@ export function gainOf(x) {
   const k = x.checks.filter((y) => y.verdict && y.numbers && y.numbers.days > 0 && y.numbers.after && y.numbers.before).slice(-1)[0];
   return k ? { b: k.numbers.before, a: k.numbers.after, days: k.numbers.days, d: k.numbers.after.sales - k.numbers.before.sales } : null;
 }
+
+/* 확인해 보니 어땠는지(좋아짐, 그대로, 나빠짐, 되돌림). 끝낸 일에만 있다 */
+export const verdict = (c) => (c.dec || !['watch', 'end'].includes(c.stage) ? '' : c.stage === 'end' ? c.out : c.mid);
+/* 앞뒤 숫자 짝의 색. 판정과 숫자가 같은 쪽일 때만 색을 쓴다: up 좋아졌고 매출도 늘었다(뒤가 초록), dn 나빠졌고 매출도 줄었다(뒤가 빨강), eq 그 밖(둘 다 회색). 숫자가 없으면 '' */
+export const toneOf = (c) => { const v = verdict(c), g = gainOf(c.raw); return !g ? '' : v === '좋아짐' && g.d >= 5e3 ? 'up' : v === '나빠짐' && g.d <= -5e3 ? 'dn' : 'eq'; };
+/* 좋아진 결과인지(그 광고주의 줄기가 초록이 된다) */
+export const rose = (r) => verdict(r.c) === '좋아짐';
 
 /* DB 카드 한 장 → 그림에 쓰는 모양
    stage: ask 정하실 것, noone 승인했는데 담당 없음, work 진행 중, stop 직원이 멈춤, watch 지켜보는 중, end 끝 · dec: 보류, 반려 */
