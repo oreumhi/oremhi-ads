@@ -23,3 +23,6 @@ export const cardStatus = (id, status, memo) => call('card_status', { p_id: id, 
 const FLOW = ['flow_approve', 'flow_hold', 'flow_reject', 'flow_undo', 'flow_revert_view', 'flow_revert', 'flow_resume', 'flow_assign', 'flow_add'];
 export const flowList = () => call('flow_list');
 export const flowCall = (name, args) => (FLOW.includes(name) ? call(name, args) : Promise.reject(new Error('없는 기능이에요')));
+export const flowWall = () => call('flow_wall');
+// 관제 화면 자료에 업무 진행도를 붙인다. 진행도를 못 읽어도 관제 화면은 그대로 뜬다
+export const wallAll = async () => { const [p, f] = await Promise.all([wallToday(), flowWall().catch(() => null)]); return p && f ? { ...p, flow: f } : p; };

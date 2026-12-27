@@ -209,6 +209,7 @@
 .fb .bars{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:6px}.fb .bars i{flex:1;background:#3a4156;border-radius:3px 3px 0 0;min-height:2px}.fb .bars i:last-child{background:#5b8def}.fb .bk2{font-size:13px;color:#a3aac0}
 .fb .pp{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.fb .pp div{flex:1 1 180px;border:1px solid #333a52;border-radius:12px;background:#131620;padding:10px 14px}.fb .pp b{font-size:15.5px;margin-right:8px}.fb .pp span{font-size:14px;color:#c4cadb}.fb .pp .no{font-weight:700}
 .fb .my{display:grid;gap:12px;margin-top:10px}.fb .my article{border:1px solid #333a52;border-radius:14px;background:#131620;padding:16px;display:grid;gap:10px}.fb .my h3{margin:0;font-size:19px;line-height:1.35}.fb .my footer{display:flex;gap:8px;flex-wrap:wrap}.fb .my header{display:flex;flex-wrap:wrap;gap:4px 12px;color:#a3aac0;font-size:14px;align-items:center}
+.fb .to{margin:8px 0 0;color:#3dd9a0;font-weight:600;font-size:16px}.fb .my p{margin:0}.fb .own{align-items:flex-start}
 .fb .regi{max-width:680px;border:1px solid #282d40;border-radius:14px;background:#131620;padding:18px}
 /* 좁은 화면(폭 820 아래). ph는 board.js가 붙임 */
 .fb.ph .bt.go{margin-left:0;width:100%}

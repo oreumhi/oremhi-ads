@@ -6,8 +6,12 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import css from '../wall/wall.css?inline';
+import flowCss from '../wall/flow.css?inline';
 import { startWall } from '../wall/engine.js';
-import { wallToday, wallLive } from '../ops';
+import { toFlow } from '../flow/wallflow.js';
+import { wallAll, wallLive } from '../ops';
+
+const read = async () => { const p = await wallAll(); return p && p.flow ? { ...p, flow: toFlow(p.flow) } : p; };   // 업무 진행도까지 붙은 자료
 
 const FONTS = ['https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css', 'https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap'];
 
@@ -18,7 +22,7 @@ export default function Wall({ onExit }) {
 
   useEffect(() => {
     const style = document.createElement('style');
-    style.textContent = css;
+    style.textContent = css + flowCss;
     const links = FONTS.map((href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; return l; });
     links.forEach((l) => document.head.appendChild(l));
     document.head.appendChild(style);
@@ -29,11 +33,11 @@ export default function Wall({ onExit }) {
     let wall = null, gone = false, again = 0;
     (async () => {
       try {
-        const p = await wallToday();
+        const p = await read();
         if (gone) return;
         if (!p || !p.data) { setState({ step: 'wait', title: '아직 계산된 자료가 없어요', text: '새벽 자료가 들어오면 아침 7시쯤 저절로 떠요.' }); again = setTimeout(() => setRound((n) => n + 1), 3e5); return; }
         setState({ step: 'run' });
-        wall = startWall(host.current, p, { onExit, load: wallToday, live: wallLive });
+        wall = startWall(host.current, p, { onExit, load: read, live: wallLive });
       } catch (e) {
         if (gone) return;
         const gate = e.kind === 'gate';
