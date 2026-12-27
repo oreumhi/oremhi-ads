@@ -36,7 +36,8 @@ export function wallOf(S) {
     const wk = [0, 1, 2, 3].map((w) => [0, 1, 2, 3, 4].map((k) => all.slice(w * 7, w * 7 + 7).reduce((t, x) => t + (x ? x[k] : 0), 0)));
     return { name: b.name, own: b.own || undefined, goal: b.goal || undefined, day: all.slice(14), wk, ly: null, g: b.cut ? [] : spots(b, all), k: [] };
   });
-  return { at: S.now.toISOString(), data: { v: 1, day, brands, none: S.none, fresh: { kw: day } }, live: { at: S.now.toISOString(), off: S.off || [] }, notes: S.notes || {}, notes_at: S.now.toISOString() };
+  const at = new Date(`${add(day, 1)}T06:40:00`).toISOString();   // 매출 자료는 그 날의 다음 날 새벽에 들어온다
+  return { at, data: { v: 1, day, brands, none: S.none, fresh: { kw: day } }, live: { at: S.now.toISOString(), off: S.off || [] }, notes: S.notes || {}, notes_at: at };
 }
 
 export function makeServer(S) {
