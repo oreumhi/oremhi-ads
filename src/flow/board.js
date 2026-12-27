@@ -25,6 +25,13 @@ const flat = (t) => String(t || '').replace(/[\s.,·:"'“”‘’]/g, '');   /
 /* 미리 정한 기준(잘 안 되면 어떻게 할지). 되돌릴 값이 없는 일과, 되돌리기 단추를 누르라는 말뿐인 입찰가 카드는 기준이 없는 것으로 본다 */
 const crit = (x) => { const t = String(x.back || '').trim(); return t && !/^(해당 )?없음\.?$/.test(t) && !/되돌릴 값이 없|되돌리기를 누르면/.test(t) ? t : ''; };
 let SEQ = 0;   // 화면마다 다른 번호(광고주 찾기 목록의 id)
+/* 글꼴: 회사 사이트와 같은 Pretendard(한글)와 Montserrat(숫자). 둘 다 SIL 오픈 폰트 라이선스이고, 파일은 저장소에 두지 않고 공개된 곳에서 읽는다
+   화면을 그리는 것을 기다리게 하지 않는다. 못 읽으면 index.html이 이미 불러 둔 Noto Sans KR로 보인다 */
+const FONTS = ['https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css', 'https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap'];
+function fonts() {
+  const h = typeof document !== 'undefined' && document.head; if (!h || h.querySelector('link[data-fbf]')) return;
+  FONTS.forEach((u) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; l.referrerPolicy = 'no-referrer'; l.dataset.fbf = '1'; h.append(l); });
+}
 
 export function startBoard(host, api, opt = {}) {
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
@@ -37,7 +44,8 @@ export function startBoard(host, api, opt = {}) {
   let SH = null, shOK = !!api.sheet, pm = api.pulse ? 'on' : 'off', sig = null, okAt = null, skew = 0, reading = false, stale = false, fade = 0;   // 시트 상태, 달라졌는지 묻기(on 5초마다 · down 답이 없어 쉬는 중 · off 그 함수가 없음), 마지막으로 읽은 때
   let known = null, knownRow = null; const born = new Map(), bornRow = new Map(), NEW = opt.fresh || 18e5, nid = `fbn${++SEQ}`;   // 처음 읽은 뒤에 새로 들어온 할 일(과 이름을 못 알아본 시트 줄)과 들어온 때, 날. NEW 동안 표시가 붙는다
   const edge = (v) => (typeof v === 'function' ? v() : v || 0), btm = () => edge(opt.bottom), cut = () => edge(opt.top);
-  host.classList.add('fb');
+  host.classList.add('fb'); fonts();
+  let rise = 0;   // 처음 그릴 때 한 번만 붙였다 떼는 표시(.in): 막대가 자라고 선이 내려온다(board.css). 다시 그릴 때는 움직이지 않는다
   const clock = opt.now || (() => new Date()), today = () => iso(clock()), plus = (n) => { const d = clock(); d.setDate(d.getDate() + n); return iso(d); };
   /* 글을 쓰거나 고르는 중인지. 말풍선, 등록하기, 직원 화면의 칸은 초점이 있는 동안 내내. 나무 위의 고르는 칸과 찾기 칸은 마지막으로 만진 지 8초까지만:
      고르다 만 칸에 초점이 남았다고 화면이 언제까지나 멈춰 있으면 새 일도 알림도 뜨지 않는다 */
@@ -286,6 +294,7 @@ export function startBoard(host, api, opt = {}) {
     const y = window.scrollY, pt = $('.pn') ? $('.pn').scrollTop : 0, dt0 = $('.pn details') && $('.pn details').open, old = spots(), ph = (host.clientWidth || 340) <= 820; let h;
     const fa = document.activeElement, fd = fa && host.contains(fa) && fa.dataset.find ? { v: fa.value, dk: !!fa.closest('.dk') } : null;   // 찾기 칸에 치던 글자는 다시 그려도 남긴다
     host.classList.toggle('ph', ph); edges();
+    if (!rise) { host.classList.add('in'); rise = setTimeout(() => host.classList.remove('in'), 1200); }
     if (D.admin) { V = view(); h = V.html; } else h = `<div class="top"><button type="button" aria-pressed="${tab === 'main'}" data-tab="main">내 할 일</button><button type="button" aria-pressed="${tab === 'reg'}" data-tab="reg">등록하기</button><em>${hm(D.at)}에 읽음</em></div>${tab === 'reg' ? form() : mine()}`;
     host.innerHTML = `${D.on ? '' : '<p class="pre">미리보기예요. 버튼은 정식으로 열리면 눌러져요.</p>'}${err ? `<p class="bad">새 내용을 읽지 못했어요. ${esc(err.message)}${okAt ? ` 지금 보이는 것은 ${hm(okAt)}에 읽은 것이에요.` : ''}</p>` : ''}${h}${toast ? `<div class="ts${toast.bad ? ' bad' : ''}" role="${toast.bad ? 'alert' : 'status'}"><span>${esc(toast.t)}</span>${toast.undo ? '<button type="button" class="lnk" data-undos="1">되돌리기</button>' : ''}${toast.see ? `<button type="button" class="lnk" data-see="${toast.see}">보기</button>` : ''}${toast.row ? `<button type="button" class="lnk" data-seerow="${esc(toast.row)}">${toast.see ? '그 줄 보기' : '보기'}</button>` : ''}<button type="button" class="lnk" data-tx="1" aria-label="알림 닫기">✕</button></div>` : ''}`;
     if (D.admin) {
@@ -464,5 +473,5 @@ export function startBoard(host, api, opt = {}) {
   document.addEventListener('visibilitychange', back);
   render(); (async () => { reading = true; await Promise.all([loadWall(), read()]); if (pm === 'on' && D && D.admin) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } } reading = false; ow = host.clientWidth; render(); })();
   poll = setInterval(slow, opt.every || 60000); const tick = setInterval(beat, opt.pulse || 5000);
-  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', fold, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc'); ['--btm', '--cut', '--lz'].forEach((k) => host.style.removeProperty(k)); host.innerHTML = ''; }, load, wall: loadWall };
+  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); clearTimeout(rise); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', fold, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc', 'in'); ['--btm', '--cut', '--lz'].forEach((k) => host.style.removeProperty(k)); host.innerHTML = ''; }, load, wall: loadWall };
 }

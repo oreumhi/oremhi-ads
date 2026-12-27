@@ -192,7 +192,7 @@ const lone = (o) => `<div class="nw"><p class="nt">${o.off ? `${OFFSAY}.${found(
 /* ── 나무 ── */
 export function tree(P) {
   const L = P.L, stems = P.stems, lens = P.pick, idle = !!lens && lens.k === 'idle';
-  const goal = `<button type="button" class="gl" data-root="1" aria-label="매출 키우기, 어디서 늘고 줄었는지 보기"><span class="g1"><b>매출 키우기</b><small>정한 ROAS 지키면서</small></span>${P.T ? `<small class="m">${P.T.old > 0 ? `${md(P.T.day)}까지 ` : '최근 '}7일 ${won(P.T.r7)} · 앞 7일보다 <em class="${way(P.T.r7 - P.T.p7)}">${dwon(P.T.r7 - P.T.p7)}</em></small>` : ''}</button>`;
+  const goal = `<button type="button" class="gl${P.T ? ` ${way(P.T.r7 - P.T.p7)}` : ''}" data-root="1" aria-label="매출 키우기, 어디서 늘고 줄었는지 보기"><span class="g1"><b>매출 키우기</b><small>정한 ROAS 지키면서</small></span>${P.T ? `<small class="m">${P.T.old > 0 ? `${md(P.T.day)}까지 ` : '최근 '}7일 ${won(P.T.r7)} · 앞 7일보다 <em class="${way(P.T.r7 - P.T.p7)}">${dwon(P.T.r7 - P.T.p7)}</em></small>` : ''}</button>`;
   const by = (k) => L.filter((r) => band(r.c) === k), add = '<button type="button" class="nd gh" data-go="boss"><b><i>＋</i> 일 시키기</b><small>바로 진행 중으로</small></button>';
   const none = lens && !stems.length ? '<p class="nt0">여기에 드는 것이 지금은 없어요. 위의 "전체 보기"를 누르면 나무가 돌아와요.</p>' : '';
   if (P.W <= 820) return phone(P, goal, add, none);
