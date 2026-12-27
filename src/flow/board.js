@@ -48,9 +48,11 @@ export function startBoard(host, api, opt = {}) {
     } catch (e) { err = e; }
     if (!err && D.admin && shOK) { try { SH = await api.sheet(); const a = SH && SH.on ? (SH.check || []).map((x) => x.row) : []; if (knownRow) rows = a.filter((x) => !knownRow.has(x)); knownRow = new Set([...(knownRow || []), ...a]); } catch (e) { if (e.none) { shOK = false; SH = null; } } }
     if (fresh.length || rows.length) {   // 새로 들어온 일은 잠깐 눈에 띄게: 빛나고, "방금" 표시가 붙고, 조용히 읽은 것이면 알림도 뜬다. 광고주 이름을 못 알아본 시트 줄도 같다
-      const t = Date.now(), c = D.cards.find((x) => x.id === fresh[0]), x = SH && (SH.check || []).find((y) => y.row === rows[0]), n = fresh.length + rows.length;
+      const t = Date.now(), c = D.cards.find((x) => x.id === fresh[0]), x = SH && (SH.check || []).find((y) => y.row === rows[0]);
       fresh.forEach((i) => born.set(i, t)); rows.forEach((i) => bornRow.set(i, t)); flash = [...new Set([...flash, ...fresh])]; flashRow = rows;
-      if (quiet && !toast) toast = c ? { t: `새 일이 들어왔어요: ${c.brand}, ${(c.view && c.view.short) || c.title}${n > 1 ? ` 외 ${n - 1}건` : ''}`, see: c.id } : { t: `시트에 적으신 줄의 광고주 이름을 못 알아봤어요: '${x.brand}'${n > 1 ? ` 외 ${n - 1}건` : ''}`, row: x.row };
+      /* 알림: 되돌리기가 붙은 알림과 광고 적용을 기다리는 알림은 덮지 않는다. 이름을 못 알아본 줄은 "외 1건"에 묻지 않고 따로 밝힌다 */
+      if (quiet && (!toast || (!toast.ids && !toast.keep))) { const a = c ? `새 일이 들어왔어요: ${c.brand}, ${(c.view && c.view.short) || c.title}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ''}` : '';
+        toast = c && x ? { t: `${a} · 광고주 이름을 못 알아본 시트 줄도 ${rows.length}줄 있어요`, see: c.id, row: x.row } : c ? { t: a, see: c.id } : { t: `시트에 적으신 줄의 광고주 이름을 못 알아봤어요: '${x.brand}'${rows.length > 1 ? ` 외 ${rows.length - 1}줄` : ''}`, row: x.row }; }
       clearTimeout(fade); fade = setTimeout(() => { if (!gone && !held()) render(); }, NEW + 300);
     }
     if (gone) return; if (quiet && held()) stale = true; else render();
@@ -60,7 +62,7 @@ export function startBoard(host, api, opt = {}) {
     if (pm === 'on' && D && D.admin) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } }
     await read(quiet);
   }
-  async function loadWall() { try { const p = await api.wall(); WALL = p && p.data ? buildWall(p) : null; } catch { WALL = null; } }
+  async function loadWall() { try { const p = await api.wall(); WALL = p && p.data ? Object.assign(buildWall(p), { at: p.at || '' }) : null; } catch { WALL = null; } }   // at 매출 자료가 들어온 때
 
   /* ── 누르면 열리는 칸에 들어가는 조각 ── */
   const rows = (a) => `<div class="ap">${a.rows.map((r) => `<div><small>${esc(r.name)}, ${esc(r.item)}</small><b><i>${esc(r.from)}</i> → <em>${esc(r.to)}</em></b><small>${esc(r.scope)}${r.why ? `. ${esc(r.why)}` : ''}</small>${r.status !== 'waiting' && r.note ? `<span class="x">${esc(r.note)}</span>` : ''}</div>`).join('')}</div>`;
@@ -135,20 +137,23 @@ export function startBoard(host, api, opt = {}) {
       if (['watch', 'end'].includes(c.stage) && !c.dec && !c.redo && (v === '나빠짐' || v === '그대로')) b.push(`<button type="button" class="bt" data-go="boss" data-bn="${esc(c.brand)}">새 일 시키기</button>`);   // 나빠졌거나 그대로인 결과: 다음 행동이 바로 보이게
       foot = b.length ? `<footer>${b.join('')}</footer>` : '';
     }
-    const bad = c.stage === 'stop' || c.stage === 'noone' || (ap && ap.stuck) || c.bad || (!c.dec && v === '나빠짐' && ['watch', 'end'].includes(c.stage)), good = !bad && !c.dec && v === '좋아짐' && ['watch', 'end'].includes(c.stage), st = esc(state(c));
     /* 늦는 까닭: 맡은 사람이 적어 둔 말이 있으면 그 말을, 없으면 없다고 쓴다 */
-    const lateN = doing && c.due && c.due < today() ? gap(today(), c.due) : 0, memo = doing && x.worker && x.worker !== 'Claude' ? (c.memo && !flat(st).includes(flat(c.memo)) ? `${nim(x.worker)} 적은 말: "${esc(c.memo)}"` : lateN && c.stage !== 'stop' ? '늦는 까닭은 적어 둔 것이 없어요' : '') : '';
+    const lateN = doing && c.due && c.due < today() ? gap(today(), c.due) : 0, st = esc(state(c));
+    const bad = c.stage === 'stop' || c.stage === 'noone' || (ap && ap.stuck) || c.bad || lateN > 0 || (!c.dec && v === '나빠짐' && ['watch', 'end'].includes(c.stage)), good = !bad && !c.dec && v === '좋아짐' && ['watch', 'end'].includes(c.stage);
+    const memo = doing && x.worker && x.worker !== 'Claude' ? (c.memo && !flat(st).includes(flat(c.memo)) ? `${nim(x.worker)} 적은 말: "${esc(c.memo)}"` : lateN && c.stage !== 'stop' ? '늦는 까닭은 적어 둔 것이 없어요' : '') : '';
     const redo = c.redo ? `<p class="st"><b>되돌리라고 시키셨어요</b> ${nim0(c.redo.who)} · ${esc(state(c.redo))} <button type="button" class="lnk" data-open="${c.redo.id}">시킨 일 보기</button></p>` : '';
     const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>시키신 말</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
     return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${wt}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>
     ${top}${ap ? rows(ap) + (can && ap.ok && ap.live_at ? `<p class="dimp">${hm(ap.live_at)}에 읽은 값이에요. 누르시면 한 번 더 확인하고, 다르면 바꾸지 않아요.</p>` : '') : ''}
     ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(x)}`}${redo}${(c.bad || (bad && v === '나빠짐')) && x.back && x.back !== '해당 없음' ? `<p class="nxt"><b>약속한 기준</b>${esc(x.back)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${x.asked_text || ''} ${c.ask || ''} ${can ? '' : state(c)}`)}${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}</div>`;
   }
-  /* 왜: 관제 화면 글에 이미 있는 한 줄과 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리. 지어내지 않는다. 못 찾았으면 그렇게 쓴다 */
+  /* 왜: 관제 화면 글에 이미 있는 한 줄과 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리. 지어내지 않는다
+     줄었는데 까닭을 못 찾았으면 그 말만 쓴다(자리는 숫자라 그대로 보인다). 광고가 꺼진 곳은 위의 빨간 줄이 먼저라, 못 찾았다는 말을 겹쳐 쓰지 않는다 */
   function wbox(o) {
-    const w = o.why; if (o.kind !== 'data' || !w || o.cut) return '';
+    const w = o.why, ok = found(o); if (o.kind !== 'data' || !w || o.cut || (o.off && !ok)) return '';
     const dn = o.d <= -1e5, up = o.d >= 1e5, TG = { 확인: 'ok', 추정: 'g', 아님: 'n0', 모름: 'q' };
-    return `<div class="wb"><h4>${dn ? '왜 줄었나' : up ? '왜 늘었나' : '지금 어떤가'}${w.auto ? '<small>숫자로만 나눈 계산이에요</small>' : ''}</h4><p class="sy">${found(o) || !dn ? o.say : '아직 까닭을 못 찾았어요.'}</p>${w.sus.length ? `<ul>${w.sus.map(([t, s, a]) => `<li>${t ? `<i class="t-${TG[t] || 'q'}">${t}</i>` : ''}<span>${s}</span>${a ? `<b>${a}</b>` : ''}</li>`).join('')}</ul>` : ''}${w.G.length ? `<p class="sp2"><b>${o.d < 0 ? '가장 많이 준 자리' : '가장 많이 는 자리'}</b>${w.G.map((g) => `<span>${g.t} · ${g.n} <em class="${way(g.d)}">${won(g.a)} → ${won(g.b)}</em></span>`).join('')}</p>` : ''}${w.ev ? `<p class="sp2"><b>있던 일</b><span>${w.ev}</span></p>` : ''}</div>`;
+    if (dn && !ok) return `<div class="wb"><h4>왜 줄었나</h4><p class="sy">아직 까닭을 못 찾았어요.</p>${w.G.length ? `<p class="sp2"><b>가장 많이 준 자리</b>${w.G.map((g) => `<span>${g.t} · ${g.n} <em class="${way(g.d)}">${won(g.a)} → ${won(g.b)}</em></span>`).join('')}</p>` : ''}</div>`;
+    return `<div class="wb"><h4>${dn ? '왜 줄었나' : up ? '왜 늘었나' : '지금 어떤가'}${w.auto ? '<small>숫자로만 나눈 계산이에요</small>' : ''}</h4><p class="sy">${o.say}</p>${w.sus.length ? `<ul>${w.sus.map(([t, s, a]) => `<li>${t ? `<i class="t-${TG[t] || 'q'}">${t}</i>` : ''}<span>${s}</span>${a ? `<b>${a}</b>` : ''}</li>`).join('')}</ul>` : ''}${w.G.length ? `<p class="sp2"><b>${o.d < 0 ? '가장 많이 준 자리' : '가장 많이 는 자리'}</b>${w.G.map((g) => `<span>${g.t} · ${g.n} <em class="${way(g.d)}">${won(g.a)} → ${won(g.b)}</em></span>`).join('')}</p>` : ''}${w.ev ? `<p class="sp2"><b>있던 일</b><span>${w.ev}</span></p>` : ''}</div>`;
   }
   /* ── 말풍선: 광고주 한 곳. 돈은 관제 화면 자료에 있는 것만, 없으면 모름 ── */
   function bpanel(o) {
@@ -161,7 +166,7 @@ export function startBoard(host, api, opt = {}) {
   }
   /* ── 말풍선: 뿌리(매출 키우기). 어디서 늘고 줄었는지 큰 차례로 몇 곳. 이름을 누르면 그 광고주 말풍선 ── */
   function gpanel() {
-    const L = V.C.filter((o) => o.kind === 'data' && !o.cut), dn = L.filter((o) => o.d <= -1e5).sort((a, b) => a.d - b.d).slice(0, 4), up = L.filter((o) => o.d >= 1e5).sort((a, b) => b.d - a.d).slice(0, 4);
+    const L = V.C.filter((o) => o.kind === 'data' && !o.cut), dn = L.filter((o) => o.d <= -1e5).sort((a, b) => a.d - b.d).slice(0, 3), up = L.filter((o) => o.d >= 1e5).sort((a, b) => b.d - a.d).slice(0, 3);
     const row = (o) => `<button type="button" class="ln" data-b="${esc(o.n)}"><b>${esc(o.n)} <em class="${way(o.d)}">${dwon(o.d)}</em></b><small>${o.v0.length ? `할 일 ${o.v0.length}건` : '하고 있는 일이 없어요'}${o.own ? ` · 담당 ${esc(o.own)}` : ''}</small></button>`;
     return `<div class="pn" role="dialog" aria-label="매출 키우기"><header><span class="br">매출 키우기</span>${T ? `<span>${T.old > 0 ? `${mdw(T.day)}까지` : '최근'} 7일</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">어디서 늘고 줄었나</h3>${T ? `<p class="wy">${T.n}곳의 7일 매출 ${won(T.r7)} · 앞 7일보다 <b class="${way(T.r7 - T.p7)}">${dwon(T.r7 - T.p7)}</b></p>` : '<p class="wy">매출 자료를 읽지 못했어요.</p>'}${dn.length ? `<h4>많이 준 곳</h4>${dn.map(row).join('')}` : ''}${up.length ? `<h4>많이 는 곳</h4>${up.map(row).join('')}` : ''}${T && !dn.length && !up.length ? '<p class="dimp">10만 원 넘게 늘거나 준 곳이 없어요.</p>' : ''}</div>`;
   }
@@ -174,11 +179,11 @@ export function startBoard(host, api, opt = {}) {
     if (qi >= Q.length) qi = 0;
     if (orderDay !== day) { order.length = 0; orderDay = day; }
     T = WALL ? total(W, iso(WALL.day), day) : null;
-    const P = arrange({ W: host.clientWidth || 340, today: day, R, C, T, Q, qi, who: people(R, day), set: sets(R, day), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, flash, flashRow, guard: Date.now() < guard, qact: Q[qi] ? qact(Q[qi]) : '', sheet, glyph: !(SH && SH.on === false), born: live(born), bornRow: sheet ? live(bornRow) : [] });
+    const P = arrange({ W: host.clientWidth || 340, today: day, R, C, T, Q, qi, who: people(R, day), set: sets(R, day), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, flash, flashRow, guard: Date.now() < guard, qact: Q[qi] ? qact(Q[qi]) : '', wallAt: WALL && WALL.at ? hm(WALL.at) : '', sheet, glyph: !(SH && SH.on === false), born: live(born), bornRow: sheet ? live(bornRow) : [] });
     P.offs = WALL && WALL.off ? WALL.off.map((x) => x.brand) : [];   // 광고가 꺼진 곳(이름은 이미 HTML로 바뀌어 있다). 금액은 보여 주지 않는다
     const out = P.offs.length ? `<p class="bad offs"><b>비즈머니가 없어 광고가 꺼진 곳</b>${P.offs.map((n) => `<button type="button" class="lk" data-b="${n}">${n}</button>`).join('')}</p>` : '';
     const many = P.work.length + P.idle.length > 12;
-    return { ...P, html: `${hero(P)}${out}${lensBar(P)}${tree(P)}${rest(P)}<p class="asof">할 일은 <b>${hm(okAt || D.at)}</b>에 확인했어요${T ? ` · 매출 자료는 ${mdw(T.day)}까지` : ''}${sheet && sheet.seenAt ? ` · 시트 소식은 ${sheet.seenAt}까지` : ''}</p><div class="dk">${many ? `<label class="dj"><span>광고주 찾기</span>${jumpSel(P)}</label>` : ''}<button type="button" class="up" data-top="1" aria-label="맨 위로">↑ 맨 위로</button></div>` };
+    return { ...P, html: `${hero(P)}${out}${lensBar(P)}${tree(P)}${rest(P)}<p class="asof">할 일은 <b>${hm(okAt || D.at)}</b>에 확인했어요${T ? ` · 매출 자료는 ${mdw(T.day)}까지` : ''}${sheet && sheet.seenAt ? ` · 시트 소식은 ${sheet.seenAt}까지` : ''}</p><div class="dk">${many ? jumpSel(P, '광고주 찾기') : ''}<button type="button" class="up" data-top="1" aria-label="맨 위로">↑ 맨 위로</button></div>` };
   }
   /* 직원: 승인된 내 일과 내가 올린 것 */
   function mine() {
@@ -236,7 +241,7 @@ export function startBoard(host, api, opt = {}) {
     const y = window.scrollY, pt = $('.pn') ? $('.pn').scrollTop : 0, dt0 = $('.pn details') && $('.pn details').open, old = spots(), ph = (host.clientWidth || 340) <= 820; let h;
     host.classList.toggle('ph', ph); host.style.setProperty('--btm', `${btm()}px`);
     if (D.admin) { V = view(); h = V.html; } else h = `<div class="top"><button type="button" aria-pressed="${tab === 'main'}" data-tab="main">내 할 일</button><button type="button" aria-pressed="${tab === 'reg'}" data-tab="reg">등록하기</button><em>${hm(D.at)}에 읽음</em></div>${tab === 'reg' ? form() : mine()}`;
-    host.innerHTML = `${D.on ? '' : '<p class="pre">미리보기예요. 버튼은 정식으로 열리면 눌러져요.</p>'}${err ? `<p class="bad">새 내용을 읽지 못했어요. ${esc(err.message)}${okAt ? ` 지금 보이는 것은 ${hm(okAt)}에 읽은 것이에요.` : ''}</p>` : ''}${h}${toast ? `<div class="ts" role="status"><span>${esc(toast.t)}</span>${toast.ids ? `<button type="button" class="lnk" data-undos="${toast.ids.join()}">되돌리기</button>` : ''}${toast.see ? `<button type="button" class="lnk" data-see="${toast.see}">보기</button>` : ''}${toast.row ? `<button type="button" class="lnk" data-seerow="${esc(toast.row)}">보기</button>` : ''}<button type="button" class="lnk" data-tx="1" aria-label="알림 닫기">✕</button></div>` : ''}`;
+    host.innerHTML = `${D.on ? '' : '<p class="pre">미리보기예요. 버튼은 정식으로 열리면 눌러져요.</p>'}${err ? `<p class="bad">새 내용을 읽지 못했어요. ${esc(err.message)}${okAt ? ` 지금 보이는 것은 ${hm(okAt)}에 읽은 것이에요.` : ''}</p>` : ''}${h}${toast ? `<div class="ts" role="status"><span>${esc(toast.t)}</span>${toast.ids ? `<button type="button" class="lnk" data-undos="${toast.ids.join()}">되돌리기</button>` : ''}${toast.see ? `<button type="button" class="lnk" data-see="${toast.see}">보기</button>` : ''}${toast.row ? `<button type="button" class="lnk" data-seerow="${esc(toast.row)}">${toast.see ? '그 줄 보기' : '보기'}</button>` : ''}<button type="button" class="lnk" data-tx="1" aria-label="알림 닫기">✕</button></div>` : ''}`;
     if (D.admin) {
       const r = sel && V.R.find((x) => x.c.id === sel), o = bsel && (V.C.find((x) => x.n === bsel) || (V.offs.includes(esc(bsel)) ? { n: bsel, own: '', kind: 'off', off: true, r: [] } : null)), box = document.createElement('div'), dim = '<div class="dimb" data-close="1"></div>';
       if (tab === 'reg') box.innerHTML = `${dim}<div class="pn dr" role="dialog" aria-label="등록하기"><header><span class="br">등록하기</span><button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${form()}</div>`;
@@ -272,10 +277,12 @@ export function startBoard(host, api, opt = {}) {
   }
   const find = (i = sel) => D.cards.find((c) => c.id === i);
   const open = (i) => { sel = i; bsel = ''; root = false; tab = 'main'; clear(); toast = null; render(); const h = $('.pn h3'); if (h) h.focus({ preventScroll: true }); };
-  /* 모아 보기를 켜고 끈다. 켤 때는 나무 머리가 보이게 올리고, 끌 때는 보던 자리로 돌아간다 */
+  /* 모아 보기를 켜고 끈다. 켤 때는 나무 머리가 보이게 데려오고(위로 지나갔으면 올리고, 휴대폰처럼 아래에 가려 있으면 내린다), 끌 때는 보던 자리로 돌아간다 */
   function lens(p) {
     const was = pick; pick = p; sel = 0; bsel = ''; root = false; clear(); toast = null; if (p && !was) lensY = window.scrollY; render();
-    const z = $('.lz'); if (p && z) { const t = z.getBoundingClientRect().top + window.scrollY - top0() - 6; if (window.scrollY > t) window.scrollTo(0, Math.max(0, t)); } else if (!p && lensY !== null) { window.scrollTo(0, lensY); lensY = null; }
+    const z = $('.lz'), tr = $('.tr, .tp');
+    if (p && z && tr) { const r = tr.getBoundingClientRect(), y = Math.max(0, Math.round(r.top + window.scrollY - z.offsetHeight - 12 - top0() - 6)); if ((window.scrollY > y || r.top > window.innerHeight - btm() - 180) && Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }   // 줄(.lz)은 위에 붙어 다녀서 제 자리를 나무에서 잰다
+    else if (!p && lensY !== null) { window.scrollTo(0, lensY); lensY = null; }
   }
   function approve(i, own) {
     const c = find(i), ck = edit && sel === i ? c.checks.map((k, j) => ({ days: k.days, what: k.what, rule: edit[j].trim() || k.rule })) : null, sent = '네이버에 보냈어요. 결과를 기다리는 중이에요';
