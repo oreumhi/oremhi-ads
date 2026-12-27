@@ -167,7 +167,7 @@ export function startBoard(host, api, opt = {}) {
   /* ── 말풍선: 뿌리(매출 키우기). 어디서 늘고 줄었는지 큰 차례로 몇 곳. 이름을 누르면 그 광고주 말풍선 ── */
   function gpanel() {
     const L = V.C.filter((o) => o.kind === 'data' && !o.cut), dn = L.filter((o) => o.d <= -1e5).sort((a, b) => a.d - b.d).slice(0, 3), up = L.filter((o) => o.d >= 1e5).sort((a, b) => b.d - a.d).slice(0, 3);
-    const row = (o) => `<button type="button" class="ln" data-b="${esc(o.n)}"><b>${esc(o.n)} <em class="${way(o.d)}">${dwon(o.d)}</em></b><small>${o.v0.length ? `할 일 ${o.v0.length}건` : '하고 있는 일이 없어요'}${o.own ? ` · 담당 ${esc(o.own)}` : ''}</small></button>`;
+    const row = (o) => `<button type="button" class="ln one" data-b="${esc(o.n)}"><b>${esc(o.n)} <em class="${way(o.d)}">${dwon(o.d)}</em></b><small>${o.v0.length ? `할 일 ${o.v0.length}건` : '하고 있는 일이 없어요'}${o.own ? ` · 담당 ${esc(o.own)}` : ''}</small></button>`;
     return `<div class="pn" role="dialog" aria-label="매출 키우기"><header><span class="br">매출 키우기</span>${T ? `<span>${T.old > 0 ? `${mdw(T.day)}까지` : '최근'} 7일</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">어디서 늘고 줄었나</h3>${T ? `<p class="wy">${T.n}곳의 7일 매출 ${won(T.r7)} · 앞 7일보다 <b class="${way(T.r7 - T.p7)}">${dwon(T.r7 - T.p7)}</b></p>` : '<p class="wy">매출 자료를 읽지 못했어요.</p>'}${dn.length ? `<h4>많이 준 곳</h4>${dn.map(row).join('')}` : ''}${up.length ? `<h4>많이 는 곳</h4>${up.map(row).join('')}` : ''}${T && !dn.length && !up.length ? '<p class="dimp">10만 원 넘게 늘거나 준 곳이 없어요.</p>' : ''}</div>`;
   }
 
@@ -224,16 +224,22 @@ export function startBoard(host, api, opt = {}) {
       const dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) + Math.abs(dy) > 3) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });
   }
-  /* 말풍선을 누른 것 옆에 둔다. 양옆 가운데 다른 할 일을 덜 가리는 쪽으로, 자리가 없으면 아래에. 자리를 모르면 CSS가 정한 자리 */
+  /* 말풍선을 누른 것 옆에 둔다. 양옆 가운데 다른 것(할 일, 광고주 머리, 뿌리)을 덜 가리는 쪽으로, 자리가 없으면 아래에. 자리를 모르면 CSS가 정한 자리 */
   function place() {
     const p = $('.pn'); if (!p || p.classList.contains('dr') || host.classList.contains('ph')) return;
     const r0 = sel && V && V.R.find((x) => x.c.id === sel), all = (n) => $$('[data-b]').filter((x) => x.dataset.b === n && !p.contains(x)), mi = (n) => all(n).find((x) => x.classList.contains('lk') === btop) || all(n)[0];
     const top = sel && btop && $('.h2 .t'), a = root ? $('.gl') : sel ? top || $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
     const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight - btm(), y0 = Math.round(Math.max(10 + top0(), Math.min(r.top - 14, vh - h - 10)));
-    const hits = (x) => $$('.nd[data-open]').filter((e) => { if (e === a) return false; const b = e.getBoundingClientRect(); return b.width && b.left < x + w && b.right > x && b.top < y0 + h && b.bottom > y0; }).length;
+    const hits = (x) => $$('.nd, .hw .hd, .nt, .gl').filter((e) => { if (e === a) return false; const b = e.getBoundingClientRect(); return b.width && b.left < x + w && b.right > x && b.top < y0 + h && b.bottom > y0; }).length;
     const R = r.right + 14, L = r.left - 14 - w, okR = R + w <= vw - 10, okL = L >= 10; let x = okR && okL ? (hits(L) < hits(R) ? L : R) : okR ? R : okL ? L : null, y = y0;
     if (x === null || top || root) { x = Math.max(10, Math.min(vw - w - 10, root ? r.left + r.width / 2 - w / 2 : r.left)); y = Math.round(Math.max(10 + top0(), Math.min(r.bottom + 10, vh - h - 10))); }   // 옆에 자리가 없거나 맨 위 칸, 뿌리에서 열었으면 그 아래에
     p.style.left = `${Math.round(x)}px`; p.style.top = `${y}px`; p.style.right = 'auto';
+  }
+  /* 알림 자리(PC): 맨 위 칸의 버튼 바로 아래, 방금 누른 곳 가까이. 맨 위 칸의 글과 "다음 것 보기", 버튼을 가리지 않는다. 맨 위 칸이 화면 밖이면 화면 위쪽. 휴대폰은 CSS가 정한 자리(위 막대 아래) */
+  function seat() {
+    const t = $('.ts'), h = $('.hero'), a = $('.h2'); if (!t || !h || !a || host.classList.contains('ph')) return;
+    const r = h.getBoundingClientRect(), b = a.getBoundingClientRect(), on = r.bottom > 60 + top0() && r.bottom < window.innerHeight - btm() - 120;
+    t.style.left = 'auto'; t.style.transform = 'none'; t.style.right = `${Math.max(12, Math.round(document.documentElement.clientWidth - b.right))}px`; t.style.top = `${Math.round(on ? r.bottom + 4 : 14 + top0())}px`;
   }
   function render() {
     if (gone) return;
@@ -250,7 +256,7 @@ export function startBoard(host, api, opt = {}) {
     }
     if (window.scrollY !== y) window.scrollTo(0, y);
     if (toast !== shown) { shown = toast; clearTimeout(hide); if (toast && !toast.keep) { const t = toast; hide = setTimeout(() => { if (toast !== t) return; toast = shown = null; const e = $('.ts'); if (e) e.remove(); }, toast.ids ? opt.undo || 15000 : opt.toast || 9000); } }   // 되돌리기가 붙은 알림은 더 오래 떠 있다
-    place(); glide(old); flash = []; flashRow = []; stale = false;
+    place(); seat(); glide(old); flash = []; flashRow = []; stale = false;
   }
   /* 달라진 것이 없을 때는 "언제 확인했는지"만 고쳐 쓴다 */
   const stamp = () => { const e = $('.asof b'); if (e && okAt) e.textContent = hm(okAt); };
@@ -357,15 +363,16 @@ export function startBoard(host, api, opt = {}) {
   const jump = (n) => { if (!n) return; if (pick) { pick = null; lensY = null; render(); } const h = $$('.pc .hd[data-b], .hw .hd[data-b]').find((x) => x.dataset.b === n); $$('[data-jump]').forEach((s) => { s.value = ''; s.blur(); }); if (!h) { bsel = n; sel = 0; root = false; btop = false; clear(); toast = null; return render(); } const box = h.closest('.pc') || h; if (box.scrollIntoView) box.scrollIntoView({ block: host.classList.contains('ph') ? 'start' : 'center', behavior: still() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); };
   const input = (e) => { const t = e.target, d = t.dataset;
     if (d.jump) return jump(t.value);
-    if (d.lens) { const [k, ...v] = t.value.split(':'); t.blur(); return lens(k ? { k, v: v.join(':') } : null); }
+    if (d.lens) { const [k, ...v] = t.value.split(':'), kb = keys; if (!kb) t.blur(); lens(k ? { k, v: v.join(':') } : null); const s = kb && $('[data-lens]'); if (s) s.focus({ preventScroll: true }); return; }   // 자판(화살표)으로 고르는 중이면 초점을 그대로 둔다: 차례차례 넘겨 볼 수 있게
     if (d.i) edit[+d.i] = t.value; if (d.m) f.memo = t.value;
     if (d.r) { f[d.r] = t.value; if (d.r === 'brand' && D.admin) { render(); const s = $('[data-r="brand"]'); return s && s.focus({ preventScroll: true }); }   // 광고주를 바꾸면 그곳 담당이 미리 골라진다
       const b = $('[data-add]'); if (b) b.disabled = !(reg === 'move' ? (f.name || '').trim() : (f.text || '').trim().length > 1 && (f.brand || reg === 'boss')); } };
+  let keys = false; const kdown = () => { keys = true; }, pdown = () => { keys = false; };   // 마지막으로 쓴 것이 자판인지 마우스(손가락)인지
   const key = (e) => { if (e.key !== 'Escape' || !D || !D.admin) return; if (sel || bsel || root || tab === 'reg') shut(); else if (pick && !typing()) lens(null); };
   let rs = 0, ow = 0; const size = () => { clearTimeout(rs); rs = setTimeout(() => { if (host.clientWidth !== ow && !typing()) { ow = host.clientWidth; render(); } }, 120); };
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null;   // 세로 스크롤 막대가 생겨 폭이 줄 때도 다시 그린다
-  const scroll = (e) => { host.classList.toggle('sc', window.scrollY > 420); if ((sel || bsel || root) && !(e.target.closest && e.target.closest('.pn'))) place(); };   // 스크롤해도 말풍선은 누른 것 옆에. 내려가면 구석에 "맨 위로"
-  host.addEventListener('click', click); host.addEventListener('input', input); host.addEventListener('toggle', place, true); document.addEventListener('keydown', key); window.addEventListener('resize', size); window.addEventListener('scroll', scroll, true); if (watch) watch.observe(host);
+  const scroll = (e) => { host.classList.toggle('sc', window.scrollY > 420); seat(); if ((sel || bsel || root) && !(e.target.closest && e.target.closest('.pn'))) place(); };   // 스크롤해도 말풍선은 누른 것 옆에. 내려가면 구석에 "맨 위로"
+  host.addEventListener('click', click); host.addEventListener('input', input); host.addEventListener('keydown', kdown, true); host.addEventListener('pointerdown', pdown, true); host.addEventListener('toggle', place, true); document.addEventListener('keydown', key); window.addEventListener('resize', size); window.addEventListener('scroll', scroll, true); if (watch) watch.observe(host);
   /* ── 거의 바로 뜨게 ──
      5초마다 "달라졌는지"만 묻고(pulse), 글자가 달라졌을 때만 할 일과 시트를 다시 읽는다. 화면이 가려져 있으면 쉬고, 돌아오면 바로 읽는다
      그 함수가 없거나 답이 없으면 예전처럼 every(60초)마다 통째로 읽는다. 직원 화면은 늘 그렇게 한다 */
@@ -387,5 +394,5 @@ export function startBoard(host, api, opt = {}) {
   document.addEventListener('visibilitychange', back);
   render(); (async () => { reading = true; await Promise.all([loadWall(), read()]); if (pm === 'on' && D && D.admin) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } } reading = false; ow = host.clientWidth; render(); })();
   poll = setInterval(slow, opt.every || 60000); const tick = setInterval(beat, opt.pulse || 5000);
-  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc'); host.style.removeProperty('--btm'); host.innerHTML = ''; }, load, wall: loadWall };
+  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc'); host.style.removeProperty('--btm'); host.innerHTML = ''; }, load, wall: loadWall };
 }
