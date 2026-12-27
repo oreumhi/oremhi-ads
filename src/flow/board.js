@@ -283,7 +283,7 @@ export function startBoard(host, api, opt = {}) {
   async function beat() {
     if (gone || document.hidden || reading || pm !== 'on' || !D || !D.admin) return;
     reading = true;
-    try { const s = await api.pulse(), ch = s !== sig; sig = s; okAt = clock(); if (ch || err || stale) await read(true); else stamp(); } catch (e) { pm = e.none ? 'off' : 'down'; await read(true); }
+    try { const s = await api.pulse(), ch = s !== sig; sig = s; okAt = clock(); if (ch || err) await read(true); else if (stale && !held()) render(); else stamp(); } catch (e) { pm = e.none ? 'off' : 'down'; await read(true); }
     reading = false;
   }
   let turn = 0;
@@ -296,7 +296,7 @@ export function startBoard(host, api, opt = {}) {
   }
   const back = () => { if (!document.hidden && D && !reading) load(true); };
   document.addEventListener('visibilitychange', back);
-  render(); (async () => { await Promise.all([loadWall(), read()]); if (pm === 'on' && D && D.admin) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } } ow = host.clientWidth; render(); })();
+  render(); (async () => { reading = true; await Promise.all([loadWall(), read()]); if (pm === 'on' && D && D.admin) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } } reading = false; ow = host.clientWidth; render(); })();
   poll = setInterval(slow, opt.every || 60000); const tick = setInterval(beat, opt.pulse || 5000);
   return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); if (watch) watch.disconnect(); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('toggle', place, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph'); host.style.removeProperty('--btm'); host.innerHTML = ''; }, load, wall: loadWall };
 }

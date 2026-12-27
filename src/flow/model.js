@@ -26,6 +26,7 @@ const firstLine = (t) => { const x = String(t || '').split(/(?<=[요다]\.)\s|\n
 /* 첫 문장만 통째로. 그림의 할 일마다 보이는 "왜 한 줄"에 쓴다(중간에서 자르지 않는다) */
 export const first = (t) => String(t || '').trim().split(/(?<=[.?!])\s+|\n/)[0].trim();
 const PLAIN = /^(대표님이 시키신 일|직원이 제안한 일|광고주가 요청한 일)$/;   // 표시(지시, 직원, 광고주)가 이미 말해 주는 까닭. 되풀이하지 않는다
+const WROTE = /님이 시트에 적은 일$|^시트에 다른 사람이 적은 일$/;                  // 누가 적었는지뿐인 까닭. 적은 말에 까닭이 따로 있으면 그것을 먼저 보인다
 /* 시트에서 지우신 줄: 끝난 일이 아니라 거둔 일이라 어디에도 그리지 않는다 */
 export const alive = (c) => !(c.status !== '완료' && typeof c.result === 'string' && c.result.startsWith('거둠'));
 /* 확인할 때 저장한 숫자(하루 평균). 없으면 null: 얼마나 좋아졌는지 말하지 않는다 */
@@ -50,7 +51,8 @@ export function adapt(c, today) {
   else stage = 'work';
   /* 그림에 보이는 "왜 한 줄"(y): 끝낸 일은 확인해 보니 어땠는지(없으면 한 일), 그 밖은 까닭. 시키거나 제안한 일은 이름 뒤에 덧붙인 말 */
   const w0 = String((v.easy && v.easy.w) || v.one || c.why || '').trim(), said = String(c.asked_text || '').trim(), name = String(c.title || '').trim();
-  const y = (['watch', 'end'].includes(stage) && !dec && first((last && last.result) || c.result)) || (PLAIN.test(w0) ? first(said.startsWith(name) ? said.slice(name.length) : said) : first(w0));
+  const more = first(said.startsWith(name) ? said.slice(name.length) : said);
+  const y = (['watch', 'end'].includes(stage) && !dec && first((last && last.result) || c.result)) || (PLAIN.test(w0) ? more : (WROTE.test(w0) && more) || first(w0));
   return { id: c.id, raw: c, brand: c.brand, s: direct ? '' : `${c.brand}|${c.strategy || ''}`, t: v.short || c.title, full: c.title, ez: (v.easy && v.easy.t) || c.title, w: (v.easy && v.easy.w) || v.one || firstLine(c.why), y, k: c.kind || '', who: c.worker || '담당 없음', hold: c.worker || '담당 없음', stage, dec, dect, out, due: c.due || '',
     by: c.source === 'boss' || c.source === 'staff' || c.source === 'client' ? c.source : '', src: ['boss', 'staff', 'client', 'move'].includes(c.source) ? c.source : 'claude',
     from: v.from === 'sheet' ? 'sheet' : '', wait: !!v.ad && stage === 'work' && !c.apply && c.worker === 'Claude',   // from 구글 시트에서 온 일, wait 광고 값을 바꾸라고 시키신 일인데 아직 승인 카드가 안 올라옴(값 확인 중)
