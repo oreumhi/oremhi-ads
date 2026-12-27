@@ -4,10 +4,10 @@
 import React, { useEffect, useRef } from 'react';
 import '../flow/board.css';
 import { startBoard } from '../flow/board.js';
-import { flowList, flowCall, cardStatus, wallToday } from '../ops';
+import { flowList, flowCall, flowPulse, flowSheet, cardStatus, wallToday } from '../ops';
 
 export default function Flow() {
   const host = useRef(null);
-  useEffect(() => { const b = startBoard(host.current, { list: flowList, call: flowCall, status: cardStatus, wall: wallToday }); return () => b.stop(); }, []);
+  useEffect(() => { const b = startBoard(host.current, { list: flowList, call: flowCall, status: cardStatus, wall: wallToday, pulse: flowPulse, sheet: flowSheet }); return () => b.stop(); }, []);
   return <div ref={host} />;
 }

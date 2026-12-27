@@ -30,5 +30,9 @@ export const flowList = () => call('flow_list').catch(async (e) => {
 });
 export const flowCall = (name, args) => (FLOW.includes(name) ? call(name, args).catch((e) => { throw e.none ? new Error(EARLY) : e; }) : Promise.reject(new Error('없는 기능이에요')));
 export const flowWall = () => call('flow_wall');
+// 대표 화면만 부른다. flowPulse는 달라졌는지만 알려 주는 짧은 글자, flowSheet는 구글 시트 "작업 지시"의 상태와 광고주 이름을 못 찾은 줄
+// 서버에 아직 없으면(e.none) 화면이 예전처럼 60초마다 할 일을 읽는다
+export const flowPulse = () => call('flow_pulse');
+export const flowSheet = () => call('flow_sheet');
 // 관제 화면 자료에 업무 진행도를 붙인다. 진행도를 못 읽어도 관제 화면은 그대로 뜬다
 export const wallAll = async () => { const [p, f] = await Promise.all([wallToday(), flowWall().catch(() => null)]); return p && f ? { ...p, flow: f } : p; };
