@@ -365,7 +365,7 @@ export function startBoard(host, api, opt = {}) {
     if (of && k === 'boss') { const last = of.c.raw.checks.filter((y) => y.verdict).slice(-1)[0]; p.title = redoName(of.c); p.why = `결과가 나빠져서 되돌리라고 시키신 일${last && last.result ? `: ${last.result}` : ''}`; }   // 이름을 정해 보낸다: 적으신 말을 고쳐도 원래 일에 이어진다
     return run(() => api.call('flow_add', { p }), async (r) => {
       f = {}; tab = 'main'; pick = null; lensY = null;                                                   // 방금 넣은 것이 보이게 모아 보기는 끈다
-      await done(k === 'move' ? `${p.brand.trim()}: 첫 할 일 4건을 만들었어요` : of && k === 'boss' ? '되돌리라고 시켰어요' : k === 'boss' ? '시켰어요. 바로 진행 중에 넣었어요' : '등록했어요. 정하실 것에 올렸어요', r && r.id ? [r.id] : null, false, r && r.id ? r.id : 0);
+      await done(k === 'move' ? `${p.brand.trim()}: 첫 할 일 4건을 만들었어요` : of && k === 'boss' ? '되돌리라고 시켰어요' : k === 'boss' ? (p.owner ? '시켰어요. 바로 진행 중에 넣었어요' : '올렸어요. 담당을 정하시면 시작돼요') : '등록했어요. 정하실 것에 올렸어요', r && r.id ? [r.id] : null, false, r && r.id ? r.id : 0);
       if (r && r.id) reveal(r.id); else if (k === 'move') bring($$('.hd[data-b]').find((x) => x.dataset.b === p.brand.trim()));   // 화면 밖이면 그 자리로 간다(접힌 칸에 들었으면 펼쳐서)
     });
   }
