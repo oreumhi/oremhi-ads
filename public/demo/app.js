@@ -7,10 +7,11 @@ var Sn=`/* 승인하기 화면. 사이트의 다른 화면에 번지지 않게 �
      한글 Pretendard, 숫자가 곧 내용인 곳(큰 숫자, 늘고 준 금액, 건수, 바꾸기 전과 뒤의 값)은 Montserrat(--num). 글꼴은 board.js가 불러오고, 못 불러와도 Noto Sans KR로 보인다
      모서리: 단추와 고르는 칸 5~6px, 할 일과 광고주 12px, 맨 위 칸과 말풍선 16px, 작은 표시만 알약 모양
    색의 뜻. 이것만 지킨다
-     초록 #00ff00 = 올랐다(늘어난 매출, 좋아진 결과). 다른 뜻으로는 쓰지 않는다: 단추, 고른 표시, "끝남"은 초록이 아니다
+     초록 #00ff00 = 오름. 두 곳에만 쓴다: 뿌리의 고리(목표인 "매출 키우기"가 곧 오름이다. 로고의 고리와 같다)와 실제로 오른 것(늘어난 매출, 좋아진 결과)
+                    다른 뜻으로는 쓰지 않는다: 단추, 고른 표시, "끝남"은 초록이 아니다
      빨강 = 급함과 나빠짐. 칠한 빨강(#c42632)은 대표님 차례이면서 급한 것, 글자 빨강(#ff6b74)은 줄어든 돈과 늦은 일
-     주황 #f5a445 = 정하실 것(대표님 차례)
-     흰색 = 누르는 것과 지금 고른 것. 회색 = 그 밖의 모든 것(진행 중은 밝은 테두리, 지켜보는 중과 끝난 일은 흐린 테두리)
+     주황 #f5a445 = 대표님 차례를 알리는 표시(정하실 것의 건수와 줄기 위의 점, 기한 알약, 오늘 꼭 정하실 것의 테두리)
+     흰색 = 누르는 것과 지금 고른 것(으뜸 단추, 정하실 것의 테두리, 모아 보는 줄). 회색 = 그 밖의 모든 것(진행 중은 중간 회색 테두리, 지켜보는 중과 끝난 일은 흐린 테두리)
    색만으로 뜻을 전하지 않는다: 돈에는 +와 −, 상태에는 글자, 단계는 띠의 자리가 함께 있다 */
 @property --fbg{syntax:'<number>';inherits:true;initial-value:1}
 .fb{position:relative;min-height:calc(100vh - 40px);background:#212121;box-shadow:0 0 0 24px #212121;color:#ededed;font-family:"Pretendard Variable",Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;word-break:keep-all;--num:Montserrat,"Pretendard Variable",Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;--line:#7d7d7d;--top:0px;--cut:0px;--lz:0px}
@@ -141,6 +142,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .h3 .bt{margin-top:5px;min-height:36px}
 /* 오늘 꼭 정하실 것: 나무의 번호(①②③)가 붙은 일. 맨 위 칸과 정하실 것 띠에 같은 말로 있다 */
 .fb .hot{border:1px solid #ff6b74;border-radius:999px;background:transparent;color:#ff6b74;font-size:13.5px;font-weight:700;line-height:1.5;min-height:24px;padding:0 9px;cursor:pointer;white-space:nowrap}
+.fb .hero .k.hot,.fb .hero .k.hot:hover{background:transparent;cursor:default}
 .fb .hot:hover{background:rgba(255,107,116,.16)}
 .fb .hot[aria-pressed=true]{border-color:#f2f2f2;background:#f2f2f2;color:#212121}
 .fb .h2 .ac.hold{opacity:.45;pointer-events:none}
@@ -197,12 +199,12 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .tr{position:relative;margin:0 auto;max-width:100%}
 .fb .tr,.fb .tp{isolation:isolate}   /* 나무 안의 번호와 "새" 표시가 사이트의 위 막대를 덮지 않게 */
 .fb .rt{position:relative;display:flex;justify-content:center;padding:0 var(--side) 0 calc(var(--lane) + var(--gut))}
-/* 뿌리: 로고의 고리를 닮은 고리가 이름 앞에 있다. 최근 7일 매출이 앞 7일보다 늘었을 때만 초록으로 켜진다 */
+/* 뿌리: 로고의 초록 고리가 이름 앞에 있다. 최근 7일 매출이 앞 7일보다 늘었으면 고리 속에 불이 들어온다(가운데 점과 둘레의 옅은 빛) */
 .fb .gl{position:relative;z-index:1;width:max-content;min-width:var(--rw);max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:999px;background:#212121;border:1px solid #9a9a9a;padding:7px 22px 7px;line-height:1.3;color:#fff;font-size:1em;cursor:pointer;transition:background-color .15s,border-color .15s}
 .fb .gl:hover{background:#333;border-color:#fff}
 .fb .gl .g1{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px}
-.fb .gl .g1::before{content:'';align-self:center;width:15px;height:15px;border:4px solid #7d7d7d;border-radius:50%}
-.fb .gl.up .g1::before{border-color:#00ff00}
+.fb .gl .g1::before{content:'';align-self:center;width:15px;height:15px;border:4px solid #00ff00;border-radius:50%}
+.fb .gl.up .g1::before{background:radial-gradient(circle,#00ff00 0 2.5px,transparent 3.2px);box-shadow:0 0 0 4px rgba(0,255,0,.16)}
 .fb .gl b{font-size:18px;letter-spacing:-.02em}
 .fb .gl small{font-size:13px;color:#c4c4c4}
 .fb .gl .m{color:#ededed;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -246,9 +248,8 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .hd.k-chk{border-color:#f5a445;background:#352c20}
 .fb .hd.k-chk small{font-weight:400;color:#f5a445}
 .fb .hd:disabled{cursor:default}
-/* 띠: 가는 선으로만 나눈다. 대표님 차례인 "정하실 것" 띠에만 옅은 주황이 깔린다. 그 줄에 할 일이 없는 띠(.thin)는 이름만 남기고 낮게 접힌다. 이름은 스크롤하는 동안 띠 위쪽에 붙어 있다 */
+/* 띠: 칠하지 않고 가는 선으로만 나눈다. 그 줄에 할 일이 없는 띠(.thin)는 이름만 남기고 낮게 접힌다. 이름은 스크롤하는 동안 띠 위쪽에 붙어 있다 */
 .fb .bn{border-top:1px solid rgba(255,255,255,.12)}
-.fb .bn.b-ask{background:rgba(245,164,69,.07)}
 .fb .blw{position:relative;z-index:1;padding:8px 4px 8px 12px;min-width:0}
 .fb .blw.thin{padding-top:5px;padding-bottom:5px}
 .fb .bl{position:sticky;top:calc(8px + var(--top) + var(--cut) + var(--lz));display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13.5px;color:#c4c4c4;line-height:1.35}
@@ -271,7 +272,6 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 /* 첫 줄에는 없고 아래 줄에만 있는 단계: 광고주 줄기 사이 빈 곳에 알약으로 */
 .fb .mx>.hint.dw{justify-self:start;margin-left:24px;min-height:22px;padding:0 10px;border:1px solid rgba(255,255,255,.34);border-radius:999px;background:#212121;color:#c4c4c4;font-size:13px;line-height:1.5;cursor:pointer}
 .fb .mx>.hint.dw:hover{background:#333}
-.fb .bn.b-idle{background:rgba(255,107,116,.07)}
 .fb .nt{margin:0;font-size:13.5px;line-height:1.45;color:#c4c4c4;overflow-wrap:anywhere}
 .fb .nt span{display:block;margin-top:5px;color:#ededed}
 .fb .nt span b{display:block;font-size:13px;font-weight:600;color:#a6a6a6}
@@ -298,35 +298,36 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .nw>.n-chk::before{background:#212121}
 .fb .nw>.n-good::before,.fb .nw>.nd.up::before{border-color:#00ff00;background:#00ff00}
 .fb .nw>.n-no::before,.fb .nw>.n-stop::before,.fb .nw>.nd.late::before,.fb .nw>.nd.bad::before,.fb .nw>.nd.dn::before,.fb .nw>.nd.big.red::before{border-color:#ff6b74;background:#ff6b74}
-/* 할 일 한 건: 무엇을(굵게) · 왜(한 문장, 흐리게) · 지금 어떤지(색). 칠한 것은 대표님 차례이면서 급한 것뿐이다 */
-.fb .nd{position:relative;width:100%;min-height:48px;display:flex;flex-direction:column;justify-content:center;text-align:left;margin:0;border:1px solid #f5a445;border-radius:12px;padding:8px 12px 9px;line-height:1.3;letter-spacing:-.02em;background:#2a2a2a;color:#fff;font-size:1em;font-weight:400;cursor:pointer;transition:opacity .2s,background-color .15s}
+/* 할 일 한 건: 무엇을(굵게) · 왜(한 문장, 흐리게) · 지금 어떤지(색). 칠한 것은 대표님 차례이면서 급한 것뿐이다
+   테두리: 흰색은 정하실 것(누르면 정할 수 있다), 주황은 오늘 꼭 정하실 것, 빨강은 급하거나 늦거나 나빠진 것, 초록은 좋아진 결과, 회색은 굴러가고 있는 일(진행 중은 중간 회색, 지켜보는 중과 끝난 일은 흐리게) */
+.fb .nd{position:relative;width:100%;min-height:48px;display:flex;flex-direction:column;justify-content:center;text-align:left;margin:0;border:1px solid #f2f2f2;border-radius:12px;padding:8px 12px 9px;line-height:1.3;letter-spacing:-.02em;background:#2a2a2a;color:#fff;font-size:1em;font-weight:400;cursor:pointer;transition:opacity .2s,background-color .15s}
 .fb .nd b{font-size:15px;font-weight:700;overflow-wrap:anywhere}
 .fb .nd .y{margin-top:2px;font-size:13px;font-weight:400;line-height:1.42;letter-spacing:-.01em;color:#b8b8b8;overflow-wrap:anywhere}
 .fb .nd small{display:flex;flex-wrap:wrap;gap:0 8px;margin-top:3px;font-family:var(--num);font-size:13px;font-weight:600;letter-spacing:0;color:#d0d0d0}
 .fb .nd small span{overflow-wrap:anywhere}
 .fb .nd:hover{background:#333}
-.fb .nd.big{background:#47382a}
+.fb .nd.big{border-color:#f5a445;background:#3d3225}
 .fb .nd.big.red{border-color:#ff6b74;background:#c42632}
 .fb .nd.big b{font-weight:800}
 .fb .nd.big .y{color:#e6e0d8}
 .fb .nd.big.red .y{color:#fff}
 .fb .nd.big small{color:#fff;font-weight:700}
 .fb .nd.big:hover{filter:brightness(1.12)}
-.fb .n-work{border-color:#9a9a9a}
+.fb .n-work{border-color:#8a8a8a}
 .fb .n-work.late,.fb .n-stop,.fb .n-no,.fb .n-watch.bad{border-color:#ff6b74}
 .fb .n-work.late small,.fb .n-stop small{color:#ff6b74;font-weight:700}
 .fb .n-work.wt small{color:#c4c4c4}
 .fb .n-stop,.fb .n-no{background:#3b282a}
-.fb .n-watch{border-color:#6e6e6e;background:transparent}
+.fb .n-watch{border-color:#5c5c5c;background:transparent}
 .fb .n-good{border-color:rgba(0,255,0,.6);background:transparent}
-.fb .n-end{border-color:#6e6e6e;background:transparent}
+.fb .n-end{border-color:#5c5c5c;background:transparent}
 .fb .nd.up small{color:#00ff00;font-weight:700}
 .fb .nd.dn small{color:#ff6b74;font-weight:700}
 .fb .n-hold{border-style:dashed;border-color:#8a8a8a;background:transparent;color:#c4c4c4}
 .fb .n-off{border-style:dotted;border-color:#7d7d7d;background:transparent;color:#a6a6a6}
 .fb .n-off b{text-decoration:line-through}
 .fb .n-off .y{color:#a6a6a6}
-.fb .n-chk{border-style:dashed;background:#352c20}
+.fb .n-chk{border-style:dashed;border-color:#f5a445;background:#352c20}
 .fb .n-chk small{color:#f5a445}
 .fb .nd:disabled{cursor:default}
 .fb .nd.gh{min-height:46px;align-items:center;text-align:center;padding:6px 3px;border-radius:999px;border-style:dashed;border-color:#8a8a8a;background:transparent;color:#ededed}
