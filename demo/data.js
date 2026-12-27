@@ -114,7 +114,7 @@ export function scenario(name, now = new Date()) {
         said('아람펫', '간식 3종 묶음 상품 만들기\n주문 넷 중 하나가 간식을 2개 넘게 샀어요', { by: 'staff', from: LEE, who: LEE, due: d(4) }));
       S.sheet.check = [{ row: 'r90', brand: '해솔가구', text: '썸네일 바꾸기', note: '혹시 해솔침대, 마루가구인가요? 새 광고주면 이름 뒤에 (신규)를 붙여 주세요.', at: at(0, 8) }];
       /* 시험판 막대의 "시트에 한 줄 적기"를 누를 때마다 차례로 들어오는 줄 */
-      const put = (x, c) => { const n = x.fresh({ ...c, id: undefined, made_at: x.S.now.toISOString() }); delete n._at; x.S.cards.push(n); x.S.sheet.seen = x.S.now.toISOString(); return n; };
+      const put = (x, { id: old, ...c }) => { const n = x.fresh({ ...c, made_at: x.S.now.toISOString() }); x.S.cards.push(n); x.S.sheet.seen = x.S.now.toISOString(); return n; };   // 번호는 가짜 서버가 새로 매긴다
       S.lines = [
         (x) => put(x, said('라온스포츠', '겨울 러닝화 모음전 배너 만들기\n모음전으로 들어온 손님이 두 켤레씩 사요', { who: LEE, due: d(1) })),
         (x) => { const a = put(x, said('새벽양말', '양말 5켤레 세트 입찰가 680원에서 720원으로 올리기', { ad: true, due: d(1) }));

@@ -51,10 +51,10 @@ export function makeServer(S) {
       if (k.status === '완료') { c.status = '완료'; c.status_at = c.closed_at = S.now.toISOString(); c.result = k.result; } else if (k.rejected_at) { c.approval = '보류'; c.approved_at = null; c.hold_reason = k.hold_reason; c.rejected_at = c.closed_at = S.now.toISOString(); } });
     (S.due || []).filter((x) => Date.now() >= x.at).forEach((x) => { S.due.splice(S.due.indexOf(x), 1); x.run(); });   // 시트에 적은 줄이 들어올 때가 됨
   }
-  /* 시트에 한 줄 적기: 몇 초 뒤에 들어온다. 남은 줄이 없으면 false */
-  function line() {
+  /* 시트에 한 줄 적기: 몇 초 뒤에 들어온다. 남은 줄이 없으면 false. k는 기다리는 시간을 줄이는 배수(시험용) */
+  function line(k = 1) {
     const f = (S.lines || []).shift(); if (!f) return false;
-    S.due = S.due || []; S.due.push({ at: Date.now() + 2500, run: () => f({ S, fresh, later: (ms, run) => S.due.push({ at: Date.now() + ms, run }) }) }); return true;
+    S.due = S.due || []; S.due.push({ at: Date.now() + 2500 * k, run: () => f({ S, fresh, later: (ms, run) => S.due.push({ at: Date.now() + ms * k, run }) }) }); return true;
   }
   const shown = (c) => { const o = copy(c); Object.keys(o).forEach((k) => { if (k[0] === '_') delete o[k]; }); o.worker = worker(c); return o; };
   const F = {
