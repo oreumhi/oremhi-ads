@@ -1,0 +1,130 @@
+// ============================================
+// 시험판의 가짜 서버. 브라우저 안에서만 돈다(아무 데도 보내지 않는다)
+//   진짜 서버 규칙(sql/7_승인흐름.sql)을 흉내 낸다: 승인, 나중에 다시, 하지 않기, 되돌리기, 담당, 등록, 입찰가 표의 지문 확인
+//   tick() 하루를 넘긴다: 직원이 일을 끝내고, 확인할 날이 되면 결과가 들어오고, 매출 자료가 하루 늘어난다
+//   상태 S = { now, cards, brands, people, strategies, shop, none, inbox, late } 는 data.js가 만든다
+// ============================================
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, add = (s, n) => { const d = new Date(`${s}T00:00:00`); d.setDate(d.getDate() + n); return iso(d); };
+const bad = (m) => { throw new Error(m); }, copy = (x) => JSON.parse(JSON.stringify(x));
+const WON = (n) => `${n.toLocaleString('ko-KR')}원`;
+
+/* 하루 매출 흉내: 요일마다 다르고, 광고주마다 조금씩 늘거나 준다. 같은 날은 언제 불러도 같은 값 */
+const WKF = [0.8, 1.08, 1.1, 1.05, 1, 0.95, 0.72], noise = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+const dayNo = (s) => Math.round(new Date(`${s}T00:00:00`).getTime() / 864e5);
+export function sales(b, i, day, base) {
+  const d = dayNo(day), w = new Date(`${day}T00:00:00`).getDay(); let m = Math.max(0.15, 1 + (b.trend || 0) * ((d - dayNo(base)) / 7));
+  (b.mods || []).forEach((x) => { if (day >= x.from && (!x.to || day <= x.to)) m *= x.mul; });
+  const r = Math.round((b.base * 1e4 * WKF[w] * m * (0.88 + 0.24 * noise(i + 1, d))) / 100) * 100, k = Math.round((r / (b.roas / 100)) * (0.93 + 0.14 * noise(i + 7, d)) / 10) * 10;
+  const c = Math.round(k / (b.cpc || 420)), v = Math.max(r ? 1 : 0, Math.round(r / (b.aov || 38000)));
+  return [c * 38, c, k, v, r];
+}
+/* 관제 화면 자료 모양(wall_today). day까지 14일과 4주 */
+export function wallOf(S) {
+  const day = S.late ? add(iso(S.now), -1 - S.late) : add(iso(S.now), -1), base = S.base;
+  const brands = S.shop.map((b, i) => {
+    const all = Array.from({ length: 28 }, (_, j) => (b.from && add(day, j - 27) < b.from ? null : b.cut && j > 27 - b.cut ? null : sales(b, i, add(day, j - 27), base)));
+    const wk = [0, 1, 2, 3].map((w) => [0, 1, 2, 3, 4].map((k) => all.slice(w * 7, w * 7 + 7).reduce((t, x) => t + (x ? x[k] : 0), 0)));
+    return { name: b.name, own: b.own || undefined, goal: b.goal || undefined, day: all.slice(14), wk, ly: null, g: [], k: [] };
+  });
+  return { at: S.now.toISOString(), data: { v: 1, day, brands, none: S.none, fresh: { kw: day } }, live: { at: S.now.toISOString(), off: S.off || [] }, notes: S.notes || {}, notes_at: S.now.toISOString() };
+}
+
+export function makeServer(S) {
+  const today = () => iso(S.now), me = 'boss', card = (id) => S.cards.find((c) => c.id === +id) || bad('없는 일이에요');
+  const worker = (c) => (c.apply || c.doer === 'Claude' ? 'Claude' : c.owner_id ? c.owner_name : null);
+  const note = (c, what, nw, memo) => c.log.push({ at: S.now.toISOString(), who: '대표', what, new: nw || null, memo: memo || null });
+  const take = (id) => { const c = card(id); if (c.closed_at && !c.rejected_at) bad('이미 끝난 일이에요'); return c; };
+  const staff = (id) => S.people.find((p) => p.id === id) || bad('없는 직원이에요');
+  let seq = Math.max(0, ...S.cards.map((c) => c.id), ...(S.inbox || []).map((x) => x.card.id || 0)), kid = 1000;
+  const fresh = (o) => ({ id: ++seq, due: null, log: [], why: '', asof: add(today(), -1), back: '해당 없음', doer: null, kind: '지시', view: {}, apply: null, brand: '공통', title: '', change: '', checks: [], result: null, revert: null, source: null, status: '대기', made_at: S.now.toISOString(), approval: '대기', asked_by: null, owner_id: null, strategy: null, closed_at: null, status_at: null, applied_at: null, asked_text: null, hold_until: null, owner_name: '', approved_at: null, hold_reason: null, rejected_at: null, reverted_at: null, status_reason: null, ...o });
+  /* 끝난 일에 확인할 날을 잡는다 */
+  const plan = (c) => c.checks.forEach((k) => { if (k.status === '대기' && !k.on) k.on = add(today(), k.days); });
+  /* 광고 적용: 승인하고 조금 뒤에 끝난다(진짜는 네이버가 답할 때까지 몇 초) */
+  function settle() {
+    S.cards.forEach((c) => {
+      if (c.apply && c._at && Date.now() >= c._at) { c._at = 0; c.apply.rows.forEach((r) => { r.status = 'applied'; }); c.apply.open = 0; c.apply.applied = c.apply.rows.length; c.status = '완료'; c.status_at = c.applied_at = S.now.toISOString(); c.result = c.apply.rows.slice(0, 3).map((r) => `${r.name} ${r.from} → ${r.to}`).join(', '); plan(c); }
+      if (c.revert && c._rv && Date.now() >= c._rv) { c._rv = 0; c.reverted_at = c.closed_at = S.now.toISOString(); c.result = `되돌림: ${c.revert.rows.slice(0, 3).map((r) => `${r.name} ${r.from} → ${r.to}`).join(', ')}`; c.checks = c.checks.filter((k) => k.status !== '대기'); }
+    });
+  }
+  const shown = (c) => { const o = copy(c); Object.keys(o).forEach((k) => { if (k[0] === '_') delete o[k]; }); o.worker = worker(c); return o; };
+  const F = {
+    flow_approve({ p_id, p_print, p_checks, p_owner }) {
+      const c = take(p_id); if (c.rejected_at) bad('반려하신 일이에요. 먼저 되돌려 주세요'); if (c.approval === '승인') bad('이미 승인하셨어요');
+      if (p_owner) { if (c.apply) bad('광고에 바로 적용되는 카드라 담당을 정하지 않아요'); const u = staff(p_owner); c.owner_id = u.id; c.owner_name = u.name; }
+      if (p_checks) c.checks = p_checks.map((k) => ({ id: ++kid, days: k.days, on: null, what: k.what, rule: k.rule, status: '대기', verdict: null, result: null, numbers: null, at: null }));
+      if (c.apply) {
+        if (!c.checks.some((k) => k.status === '대기')) bad('확인할 날이 정해지지 않은 카드예요');
+        if (!c.apply.ok) bad('카드를 만든 뒤 광고 값이 바뀌었어요. 새 카드로 다시 올릴게요');
+        if (!p_print || p_print !== c.apply.print) bad('보신 표의 지문이 달라요. 바뀔 값을 다시 봐 주세요');
+        c.status = '진행중'; c.status_at = S.now.toISOString(); c._at = Date.now() + 1500; c.apply.open = c.apply.rows.length;
+      }
+      c.approval = '승인'; c.approved_at = S.now.toISOString(); c.hold_reason = c.hold_until = null; note(c, '승인', '승인');
+      return { id: c.id, worker: worker(c), apply: !!c.apply, message: null };
+    },
+    flow_hold({ p_id, p_reason, p_until }) {
+      const c = take(p_id); if (!p_reason) bad('보류 이유를 골라 주세요'); if (c.rejected_at) bad('반려하신 일이에요. 먼저 되돌려 주세요'); if (['진행중', '완료'].includes(c.status)) bad('이미 시작한 일이에요'); if (p_until && p_until <= today()) bad('내일부터 고를 수 있어요');
+      c.approval = '보류'; c.approved_at = null; c.hold_reason = p_reason; c.hold_until = p_until || null; note(c, '승인', '보류', p_reason); return { id: c.id };
+    },
+    flow_reject({ p_id, p_reason }) {
+      const c = take(p_id); if (!p_reason) bad('반려 이유를 골라 주세요'); if (['진행중', '완료'].includes(c.status)) bad('이미 시작한 일이에요');
+      c.approval = '보류'; c.approved_at = null; c.hold_reason = p_reason; c.hold_until = null; c.rejected_at = c.closed_at = S.now.toISOString(); note(c, '승인', '반려', p_reason); return { id: c.id };
+    },
+    flow_undo({ p_id }) {
+      const c = take(p_id); if (c.apply && c.approval === '승인') bad('이미 광고로 보냈어요. 되돌리기를 눌러 주세요'); if (['진행중', '완료'].includes(c.status)) bad('담당 직원이 이미 시작했어요. 먼저 이야기해 주세요'); if (c.approval === '대기') bad('아직 정하지 않으신 일이에요');
+      c.approval = '대기'; c.approved_at = c.hold_reason = c.hold_until = c.rejected_at = c.closed_at = null; note(c, '승인', '대기'); return { id: c.id };
+    },
+    flow_assign({ p_id, p_owner }) {
+      const c = take(p_id), u = staff(p_owner); if (c.apply) bad('광고에 바로 적용되는 카드라 담당을 정하지 않아요'); if (c.status === '완료') bad('이미 끝난 일이에요');
+      const o = worker(c); c.owner_id = u.id; c.owner_name = u.name; c.doer = null; c.status = '대기'; c.status_reason = null; c._left = 1; note(c, '담당', u.name, o ? `${o} → ${u.name}` : null); return { id: c.id, worker: u.name };
+    },
+    flow_add({ p }) {
+      const k = p.source, b = (p.brand || '').trim(), t = (p.text || '').trim(), o = p.owner ? staff(p.owner) : null;
+      if (!['boss', 'staff', 'client', 'move'].includes(k)) bad('무엇을 등록하는지 골라 주세요'); if (!b || b.length > 40) bad('브랜드를 골라 주세요'); if (k !== 'move' && (t.length < 2 || t.length > 1000)) bad('무엇을 할지 적어 주세요'); if (p.due && p.due < today()) bad('마감은 오늘부터 고를 수 있어요');
+      if (k === 'move') {
+        if (S.brands.some((x) => x.brand === b) || S.shop.some((x) => x.name === b) || S.none.some((x) => x[0] === b)) bad('이미 등록한 광고주예요');
+        const s = p.starts || today(); S.brands.push({ memo: null, brand: b, state: '이관', made_at: S.now.toISOString(), made_by: me, seen_on: null, owner_id: o ? o.id : null, starts_on: s });
+        [[0, 0, '자료', '광고 자료 연결하기', '성과를 보려면 먼저 자료가 들어와야 해요', '광고 계정을 수집 목록에 넣고 첫 자료가 들어오는지 확인'], [1, 0, '자료', '이관 전 설정 남기기', '바꾸기 전 상태가 있어야 되돌릴 수 있어요', '캠페인, 그룹, 입찰가, 가중치를 바꾸기 전에 저장'], [2, 0, '점검', '품절, 가격, 후기 확인하기', '광고를 올리기 전에 상품이 팔릴 준비가 됐는지 봐야 해요', '많이 팔리는 상품 5개의 품절, 할인가, 후기 수를 적기'], [3, 1, '조사', '첫 매출 기획 올리기', '이관 첫 주에 무엇부터 할지 정해요', '지난 성과에서 매출이 새는 곳과 키울 상품을 찾아 할 일로 올리기']]
+          .forEach(([d, mine, kind, title, why, change]) => S.cards.push(fresh({ brand: b, title, why, change, due: add(s, d), owner_id: mine || !o ? null : o.id, owner_name: mine ? 'Claude' : o ? o.name : '', doer: mine ? 'Claude' : null, kind, strategy: '이관 첫 점검', source: 'move', asked_by: me, approval: '승인', approved_at: S.now.toISOString(), _left: 2 })));
+        return { brand: b, n: 4 };
+      }
+      const c = fresh({ brand: b, title: t.split('\n')[0].slice(0, 80), why: { boss: '대표님이 시키신 일', staff: '직원이 제안한 일', client: '광고주가 요청한 일' }[k], change: t, due: p.due || null, owner_id: o ? o.id : null, owner_name: o ? o.name : '', kind: k === 'client' ? '요청' : '지시', source: k, asked_by: me, asked_text: t, approval: k === 'boss' ? '승인' : '대기', approved_at: k === 'boss' ? S.now.toISOString() : null, _left: 2 });
+      c.log.push({ at: S.now.toISOString(), who: '대표', what: '등록', new: k, memo: null }); S.cards.push(c); return { id: c.id };
+    },
+    flow_revert_view({ p_id }) {
+      const c = card(p_id); if (!c.applied_at) bad('광고에 적용된 카드가 아니에요'); if (c.reverted_at) bad('이미 되돌린 카드예요');
+      if (!c.revert) c.revert = { id: `rv${c.id}`, print: `rv-${c.id}`, ok: true, status: 'proposed', rows: c.apply.rows.map((r) => ({ ...r, from: r.to, to: r.from, why: '되돌리기', status: 'waiting', note: null })), n: c.apply.rows.length, applied: 0, open: 0, stuck: false };
+      return copy(c.revert);
+    },
+    flow_revert({ p_id, p_print }) { const c = card(p_id); if (!c.revert) bad('되돌릴 내용을 먼저 봐 주세요'); if (p_print !== c.revert.print) bad('보신 표의 지문이 달라요'); c._rv = Date.now() + 1500; note(c, '되돌리기', '승인'); return { id: c.id, message: null }; },
+    flow_resume() { const a = S.cards.filter((c) => c.apply && c.apply.stuck); if (!a.length) return '남은 것이 없어요'; a.forEach((c) => { c.apply.stuck = false; c._at = Date.now() + 1500; }); return '다시 보냈어요. 결과를 기다리는 중이에요'; },
+  };
+  /* 하루 넘기기 */
+  function tick() {
+    S.now = new Date(S.now.getTime() + 864e5); const day = today(), t = S.now.toISOString();
+    S.cards.forEach((c) => {
+      if (c.closed_at || c.approval !== '승인') return;
+      if (c.status !== '완료' && c.status !== '보류' && !c.apply && worker(c)) {            // 직원이 하루에 한 걸음: 시작 → 끝. 밀린 일(_left가 큰 것)은 그대로 밀려 있다
+        c._left = (c._left == null ? 1 : c._left) - 1;
+        if (c._left <= 0) { c.status = '완료'; c.status_at = t; c.result = c._done || '끝냈어요'; c.log.push({ at: t, who: worker(c), what: '완료', new: '완료', memo: c.result }); plan(c); if (!c.checks.some((k) => k.status === '대기')) c.closed_at = t; }
+        else if (c._left < 50) { c.status = '진행중'; c.status_at = t; }
+      }
+      if (c.status === '완료') {                                                             // 확인할 날이 되면 Claude가 결과를 적는다
+        c.checks.forEach((k) => { if (k.status !== '대기' || !k.on || k.on > day) return; const r = (c._res || []).shift() || { verdict: '그대로', result: '바꾸기 전과 비슷해요', before: null, after: null };
+          k.status = '확인함'; k.verdict = r.verdict; k.result = r.result; k.at = t; k.numbers = r.before ? { days: Math.min(k.days, 7), before: r.before, after: r.after } : null; c.log.push({ at: t, who: 'Claude', what: '확인', new: r.verdict, memo: r.result }); });
+        if (!c.checks.some((k) => k.status === '대기')) c.closed_at = c.closed_at || t;
+      }
+    });
+    (S.inbox || []).filter((x) => x.on === day).forEach((x) => S.cards.push(fresh({ ...x.card, made_at: t, asof: add(day, -1) })));   // 아침마다 Claude가 새로 올리는 일
+    S.shop.forEach((b) => { if (b.fix && S.cards.some((c) => c.id === b.fix && c.status === '완료')) (b.mods || []).forEach((m) => { if (!m.to) m.to = add(day, -1); }); });   // 고치는 일이 끝나면 매출이 돌아온다
+    if (S.late) S.late = 0;                                                                  // 늦던 새벽 자료도 다음 날에는 들어온다
+  }
+  return {
+    S, tick, today,
+    api: {
+      async list() { settle(); return { at: S.now.toISOString(), me, on: true, name: '대표', admin: true, people: copy(S.people), brands: copy(S.brands), strategies: copy(S.strategies || []), cards: S.cards.filter((c) => !c.closed_at || dayNo(iso(new Date(c.closed_at))) > dayNo(today()) - 14).map(shown).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.id - b.id) }; },
+      async wall() { return S.wallRaw ? copy(S.wallRaw) : wallOf(S); },
+      async call(name, a) { await new Promise((r) => setTimeout(r, 120)); if (!F[name]) bad('없는 기능이에요'); settle(); return F[name](a || {}); },
+      async status(id, s, memo) { const c = card(id); c.status = s; c.status_at = S.now.toISOString(); if (s === '보류') c.status_reason = memo; if (s === '완료') { c.result = memo; plan(c); } return { id: c.id }; },
+    },
+  };
+}
