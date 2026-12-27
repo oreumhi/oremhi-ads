@@ -118,6 +118,7 @@ var Sn=`/* 승인하기 화면. 사이트의 다른 화면에 번지지 않게 �
 /* 세 가지 아래의 작은 줄: 굴러가고 있는 일의 뒷소식(늦은 일, 어제 승인하신 일, 새 결과, 할 일 없이 줄어든 곳, 시트 이름 확인, 방금 들어온 일). 모두 건수이고 누르면 그 일만 모아 보인다. 오른쪽 끝은 시트 */
 .fb .h4{grid-column:1/-1;display:flex;align-items:flex-start;gap:16px;margin:0;border-top:1px solid #282d40;padding:4px 20px 5px;font-size:13.5px;color:#c4cadb}
 .fb .nzs{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px}
+@media (max-width:1500px){.fb .nzs{column-gap:16px}}   /* 좁은 창(1366)에서 토막 사이를 조금 좁혀, 소식이 많은 날에도 되도록 한 줄에 */
 .fb .nz{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border:0;border-radius:6px;background:transparent;color:#c4cadb;font-size:13.5px;line-height:1.5;min-height:28px;padding:2px 6px;margin-left:-6px;text-align:left}
 .fb button.nz,.fb .nz button{cursor:pointer}
 .fb .nz button{border:0;border-radius:6px;background:transparent;color:#e4e7ed;font:inherit;padding:1px 5px;margin:0 -3px}
