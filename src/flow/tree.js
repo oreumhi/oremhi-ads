@@ -1,6 +1,6 @@
 // ============================================
 // 승인하기 화면의 그림. 글자(HTML)만 만들고 누르기는 board.js가 받는다
-//   hero 맨 위 세 가지(어제 매출, 가장 급한 한 가지, 정하실 것)와 그 아래 작은 소식 줄 · lensBar 모아 보는 동안 위에 붙는 줄 · tree 나무 · rest 할 일이 없는 광고주
+//   hero 맨 위 세 가지(어제 매출, 가장 급한 한 가지, 정하실 것)와 그 아래 작은 소식 줄 · lensBar 모아 보는 동안 위에 붙는 줄 · tree 나무(머리 왼쪽에 모아 보기 고르는 칸) · rest 할 일이 없는 광고주
 //   arrange 광고주 줄의 차례와, 모아 볼 때 남길 일을 정한다(그림을 만들기 전에 한 번 부른다)
 //   나무: 매출 키우기 → 광고주(한 번씩) → 정하실 것 → 진행 중 → 지켜보는 중 → 결과
 //         세로 줄이 광고주, 가로 띠가 단계다. 왼쪽 위 광고주일수록 먼저 볼 곳이다(급한 것, 갓 나빠진 결과, 나머지 정하실 것, 갓 좋아진 결과 차례)
@@ -9,6 +9,7 @@
 //         "전체"(모든 광고주에게 해당하는 일)는 맨 앞 줄기, 시트에 적었는데 광고주 이름을 못 찾은 줄은 "광고주 이름 확인" 줄기
 //   모아 보기: 건수가 적힌 단추(직원, 늦은 일, 띠, 누가 올린 일, 오늘 꼭, 어제 승인하신 일, 새 결과, 할 일 없이 줄어든 곳)를 누르면
 //         흐리게 하지 않고 그 일만 남겨 나무를 다시 그린다. 단추에 적힌 말과 모이는 범위가 같다(model.js의 match)
+//         모아 보는 동안에는 일이 있는 띠와 광고주만 그리고, 전체를 센 숫자(직원마다, 오늘 꼭, 미룬 것, 표시의 뜻)는 뺀다
 //   선과 높이는 CSS가 그린다(board.css). 여기서는 한 줄에 몇 곳을 세울지와 폭만 정한다. 화면의 크기를 재지 않는다
 // ============================================
 import { esc, md, mdw, wk, gap, won, dwon, way, gainOf, first, found, match, isNew, BANDS, band } from './model.js';
@@ -91,8 +92,8 @@ function news(P) {
   if (P.dn.length) a.push(`<button type="button" class="nz" ${pick(P, 'idle', 'dn')}><i>할 일 없이 줄어든 곳</i><b>${P.dn.length}곳</b><span>${P.dn[0].days}일 <em class="dn">${dwon(P.dn.reduce((t, o) => t + o.d, 0))}</em></span></button>`);
   if (P.sheet && P.sheet.check.length) a.push(`<button type="button" class="nz warn" data-seerow="${esc(P.sheet.check[0].row || '')}"><i>시트 이름 확인</i><b>${P.sheet.check.length}줄</b></button>`);
   if (P.sheet && P.sheet.late) a.push(`<span class="nz warn"><i>시트 연결 끊김</i>${P.sheet.seenAt ? `${P.sheet.seenAt} 뒤로 소식이 없어요` : '소식이 없어요'}</span>`);
-  const n1 = nw.length + P.bornRow.length;
-  if (n1) a.push(nw.length ? `<button type="button" class="nz fr" data-see="${nw[0].c.id}"><i>방금 들어옴</i> <b>${esc(nw[0].c.brand)}</b> ${esc(nw[0].c.t)}${n1 > 1 ? ` 외 ${n1 - 1}건` : ''}</button>` : `<button type="button" class="nz fr" data-seerow="${esc(P.bornRow[0])}"><i>방금 들어옴</i> 광고주 이름을 못 알아본 줄${n1 > 1 ? ` 외 ${n1 - 1}건` : ''}</button>`);
+  const n1 = nw.length + P.bornRow.length;   // 방금 들어온 일도 건수로(이름은 알림에 있다). 누르면 그 일로 간다
+  if (n1) a.push(`<button type="button" class="nz fr" ${nw.length ? `data-see="${nw[0].c.id}"` : `data-seerow="${esc(P.bornRow[0])}"`}><i>방금 들어옴</i><b>${n1}건</b></button>`);
   const sh = P.sheet && P.sheet.ok ? '<button type="button" class="sh" data-sheet="1" title="작업 지시 시트를 새 탭에서 열어요">작업 지시 시트 ↗</button>' : '';
   return a.length || sh ? `<p class="h4"><span class="nzs">${a.join('')}</span>${sh}</p>` : '';
 }
@@ -227,7 +228,8 @@ export function jumpSel(P, say = '광고주로 바로 가기') {
   const busy = P.work.filter((o) => o.kind !== 'chk'), opt = (n) => `<option value="${esc(n)}">${esc(n)}</option>`;
   return `<select data-jump="1" aria-label="광고주로 바로 가기"><option value="">${say}</option><optgroup label="할 일이 있는 곳 ${busy.length}">${busy.map((o) => opt(o.n)).join('')}</optgroup>${P.idle.length ? `<optgroup label="할 일이 없는 곳 ${P.idle.length}">${P.idle.map((o) => o.n).sort(ko).map(opt).join('')}</optgroup>` : ''}</select>`;
 }
-/* 휴대폰: 같은 나무를 세로로. 줄기 하나에 광고주가 달리고, 광고주마다 할 일이 단계 차례로 달린다. 모아 보기와 이름으로 바로 가는 칸이 맨 위에 나란히 있다 */
+/* 휴대폰: 같은 나무를 세로로. 줄기 하나에 광고주가 달리고, 광고주마다 할 일이 단계 차례로 달린다. 모아 보기와 이름으로 바로 가는 칸이 맨 위에 나란히 있다
+   모아 보는 동안에는 단계와 직원마다 센 숫자(전체를 센 것)를 빼고 고르는 칸만 남긴다 */
 function phone(P, goal, add, none) {
   const stems = P.stems, lens = P.pick, idle = !!lens && lens.k === 'idle';
   const cnt = `<div class="cnt" role="group" aria-label="단계마다 몇 건인지">${BANDS.map(([k, name]) => `<button type="button" class="b-${k}" ${pick(P, 'band', k)}><b>${P.R.filter((r) => !r.c.dec && band(r.c) === k).length}</b>${name}</button>`).join('')}</div>`;
@@ -237,7 +239,7 @@ function phone(P, goal, add, none) {
     if (idle) return `<div class="pc">${head(P, o, od)}<div class="pk">${lone(o)}</div></div>`;
     const a = o.v.slice().sort((x, y) => bi(x.c) - bi(y.c) || x.i - y.i), open = P.wide[o.n] && a.length > CAPP, show = P.wide[o.n] ? a : a.slice(0, CAPP), more = a.length - show.length; let pb = -1;
     return `<div class="pc">${head(P, o, od)}<div class="pk">${show.map((r) => { const b = bi(r.c), cap = b === pb ? '' : `<span class="bk b-${BANDS[b][0]}">${BANDS[b][1]}</span>`; pb = b; return `${cap}<div class="nw">${node(P, r, o.own)}</div>`; }).join('')}${more || open ? fold(o, more, open) : ''}</div></div>`; }).join('');
-  return `<section class="tp" aria-label="업무 나무">${cnt}${P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}${jump}${goal}${none}<div class="pl">${rows}${lens ? '' : `<div class="pc add">${add}</div>`}</div>${legend(P)}</section>`;
+  return `<section class="tp" aria-label="업무 나무">${lens ? '' : `${cnt}${P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}`}${jump}${goal}${none}<div class="pl">${rows}${lens ? '' : `<div class="pc add">${add}</div>`}</div>${legend(P)}</section>`;
 }
 
 /* ── 할 일이 없는 광고주: 이름은 빠짐없이, 작게. 최근 7일 매출이 앞 7일보다 10만 원 넘게 늘고 준 것으로 묶는다. 모아 보는 동안에는 그리지 않는다 ── */

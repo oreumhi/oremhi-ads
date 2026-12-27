@@ -73,8 +73,8 @@ export function startBoard(host, api, opt = {}) {
   const more = (c, can, top = '') => { const v = c.view || {}, st = (D.strategies || []).find((s) => s.brand === c.brand && s.name === c.strategy), said = flat(top);
     const x = [['방향', st ? `${st.name}. ${st.why}` : ''], ['왜', v.why || c.why], ['할 일', c.change], ['한 일', c.status === '완료' ? c.result : ''], ['어디서', v.where], ['잘 안 되면', c.back]].filter((y) => y[1] && y[1] !== '해당 없음' && !/되돌릴 값이 없/.test(y[1]) && !(flat(y[1]).length > 3 && said.includes(flat(y[1]))));
     const body = `${v.big ? `<div class="wh"><div class="big">${esc(v.big)}</div><small>${esc(v.bigk || '')}</small></div>` : ''}${bars(v.g, v.gname)}${x.map(([k, t]) => `<p><b>${k}</b>${esc(t)}</p>`).join('')}${checks(c, can)}${(v.more || []).map((y) => `<p><b>${esc(y[0])}</b>${y[1] ? `${esc(y[1])}\n` : ''}${y[2] ? `${esc(y[2])} → ` : ''}${esc(y[3] || '')}</p>`).join('')}${c.log.length ? `<p><b>기록</b>${c.log.slice(-6).map((l) => `${hm(l.at)} ${esc(l.who)}, ${esc(l.what === '등록' || l.what === l.new ? l.what : [l.what, l.new].filter(Boolean).join(' '))}${l.memo ? `: ${esc(l.memo)}` : ''}`).join('\n')}</p>` : ''}`;
-    /* 카드는 올릴 때 본 자료가 근거다. 맨 위 매출의 날짜와 다르면 까닭을 적는다 */
-    const asof = c.asof ? `<p class="bk2">${T && c.asof !== T.day ? `이 일의 숫자는 올릴 때 본 ${mdw(c.asof)}까지의 자료예요. 맨 위 매출은 ${mdw(T.day)}까지라 날짜가 달라요.` : `숫자는 ${mdw(c.asof)}까지의 자료예요.`}</p>` : '';
+    /* 카드는 올릴 때 본 자료가 근거다. 맨 위 매출의 날짜와 다르면 까닭을 적는다. 사람이 시키거나 제안한 일은 숫자가 근거가 아니라서 적지 않는다 */
+    const asof = c.asof && !['boss', 'staff', 'client', 'move'].includes(c.source) ? `<p class="bk2">${T && c.asof !== T.day ? `이 일의 숫자는 올릴 때 본 ${mdw(c.asof)}까지의 자료예요. 맨 위 매출은 ${mdw(T.day)}까지라 날짜가 달라요.` : `숫자는 ${mdw(c.asof)}까지의 자료예요.`}</p>` : '';
     return body ? `<details><summary>자세히 보기</summary><div class="more">${body}${asof}</div></details>` : ''; };
   const kn = (d) => (d <= 1 ? 'day' : d < 25 ? 'week' : 'month');
   function checks(c, can) {
@@ -142,7 +142,7 @@ export function startBoard(host, api, opt = {}) {
     const bad = c.stage === 'stop' || c.stage === 'noone' || (ap && ap.stuck) || c.bad || lateN > 0 || (!c.dec && v === '나빠짐' && ['watch', 'end'].includes(c.stage)), good = !bad && !c.dec && v === '좋아짐' && ['watch', 'end'].includes(c.stage);
     const memo = doing && x.worker && x.worker !== 'Claude' ? (c.memo && !flat(st).includes(flat(c.memo)) ? `${nim(x.worker)} 적은 말: "${esc(c.memo)}"` : lateN && c.stage !== 'stop' ? '늦는 까닭은 적어 둔 것이 없어요' : '') : '';
     const redo = c.redo ? `<p class="st"><b>되돌리라고 시키셨어요</b> ${nim0(c.redo.who)} · ${esc(state(c.redo))} <button type="button" class="lnk" data-open="${c.redo.id}">시킨 일 보기</button></p>` : '';
-    const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>시키신 말</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
+    const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>시키신 말</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by && flat(x.asked_text) !== flat(c.ez) ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
     return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${wt}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>
     ${top}${ap ? rows(ap) + (can && ap.ok && ap.live_at ? `<p class="dimp">${hm(ap.live_at)}에 읽은 값이에요. 누르시면 한 번 더 확인하고, 다르면 바꾸지 않아요.</p>` : '') : ''}
     ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(x)}`}${redo}${(c.bad || (bad && v === '나빠짐')) && x.back && x.back !== '해당 없음' ? `<p class="nxt"><b>약속한 기준</b>${esc(x.back)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${x.asked_text || ''} ${c.ask || ''} ${can ? '' : state(c)}`)}${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}</div>`;
@@ -268,6 +268,7 @@ export function startBoard(host, api, opt = {}) {
     sel = 0; bsel = ''; root = false; if (D.admin) tab = 'main'; clear(); seen.clear(); toast = { t, ids: undo ? ids : null, see }; flash = ids || [];
     const g = opt.guard === undefined ? 800 : opt.guard; guard = Date.now() + g; setTimeout(() => { const a = !gone && $('.h2 .ac'); if (a) a.classList.remove('hold'); }, g + 20);
     await load();
+    if (pick && V && !V.stems.length) { pick = null; lensY = null; flash = ids || []; render(); }   // 방금 한 일로 모아 보던 것이 비었으면 전체로 돌아간다(그 일이 어디로 갔는지 보이게)
   }
   /* 광고에 보낸 뒤에는 결과가 카드에 적힐 때까지 3초마다 다시 읽는다 */
   function follow(id, until, t) {
