@@ -209,7 +209,7 @@ export function tree(P) {
   const HINT = { ask: '모두 정하셨어요. 새로 올라오면 여기에 보여요', work: '승인하시면 여기로 내려와요. 누가 하고 있는지 보여요', watch: '끝낸 일은 여기서 며칠 동안 효과를 지켜봐요', end: '매출이 얼마나 달라졌는지 여기에 나와요' };
   const cols0 = `grid-template-columns:${gut}px repeat(${n},minmax(0,1fr)) ${side}px`, sel = `<div class="lsw" style="grid-row:1;grid-column:1">${lensSel(P)}${P.many ? finder(P) : ''}</div>`;
   /* 광고주 머리 뒤의 바탕: 머리가 위에 붙어 있는 동안 그 아래로 지나가는 할 일을 가린다 */
-  const back = `<i class="hb" style="grid-row:1;grid-column:2 / ${n + 2}"></i>`;
+  const back = `<i class="hb" style="grid-row:1;grid-column:2 / ${n + 2}"></i>`.repeat(2);   // 붙은 머리 뒤 바탕 두 장: 위 틈을 가리는 것과, 머리와 같이 내려와 아래를 가리는 것
   /* 모아 보는 동안에는 일이 있는 띠만 그린다(빈 띠 "0"이 줄줄이 남지 않게). 이름을 못 알아본 시트 줄은 정하실 것 띠에 선다 */
   const VB = lens ? BANDS.filter(([k]) => by(k).length || (k === 'ask' && stems.some((o) => o.kind === 'chk'))) : BANDS, vi = (c) => VB.findIndex((b) => b[0] === band(c));
   /* 한 줄: 광고주 머리와 띠. 그 줄에 할 일이 없는 띠는 낮게 접는다 */
