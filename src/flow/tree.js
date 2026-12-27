@@ -66,9 +66,10 @@ function bits(r, own) {
 export const sub = (r, own) => bits(r, own).map((x) => x.t);
 function node(P, r, own) {
   const { c, a, u } = r, S = bits(r, own).filter((x) => x.t), s = S.map((x) => x.t), y = why(c), k = c.stage === 'stop' ? 'stop' : c.stage === 'noone' ? 'noone' : a.k, mark = SRC[c.src][0], sheet = P.glyph && c.from === 'sheet', tone = toneOf(c);
-  const fr = isNew(r, P.today), now = P.fresh.get(c.id), hot = !!u && a.lv === 0;   // 어제오늘 확인한 일, 방금 들어온 일(들어온 지 얼마나 됐는지), 대표님 차례이면서 급한 일
-  /* 빨강으로 칠하는 것은 화면에 하나: 맨 위 칸에 올라와 있는 급한 일(rf). 나머지 급한 일은 보통 바탕에 왼쪽 막대(ur)와 번호 */
-  const cl = [`n-${k}`, mark || sheet || now ? 'mk1' : '', c.wait ? 'wt' : '', hot ? `ur${u.red ? ' red' : ''}` : '', hot && u.red && P.top === c.id ? 'rf' : '', u && a.lv === 1 && u.red ? 'late' : '', c.bad ? 'bad' : '', rose(r) ? 'rs' : '', tone === 'up' || tone === 'dn' ? tone : '',
+  const fr = isNew(r, P.today), now = P.fresh.get(c.id), hot = !!r.n;   // 어제오늘 확인한 일, 방금 들어온 일(들어온 지 얼마나 됐는지), 오늘 꼭 정하실 것(번호가 붙은 일)
+  /* 빨강으로 칠하는 것은 화면에 하나: 맨 위 칸에 올라와 있는 급한 일(rf). 나머지 번호 붙은 일은 보통 바탕에 왼쪽 막대(ur)와 번호.
+     막대는 한 가지 색(주황)이다. 차례는 번호가 말하고, 까닭(하루 얼마, 며칠 지남, 담당 없음, 오늘까지)은 글과 글의 색이 말한다(번호와 색이 다른 차례를 말하지 않게) */
+  const cl = [`n-${k}`, mark || sheet || now ? 'mk1' : '', c.wait ? 'wt' : '', hot ? `ur${u.red ? ' red' : ''}` : '', hot && u.red && P.top === c.id ? 'rf' : '', !hot && u && a.lv === 1 && u.red ? 'late' : '', c.bad ? 'bad' : '', rose(r) ? 'rs' : '', tone === 'up' || tone === 'dn' ? tone : '',
     P.open === c.id ? 'on' : '', P.top === c.id ? 'nx' : '', P.flash.includes(c.id) ? 'fl' : ''].filter(Boolean).join(' ');
   return `<button type="button" class="nd ${cl}" data-open="${c.id}"${c.up ? ` data-from="${c.up.id}"` : ''} data-band="${band(c)}" title="${esc(`${c.ez}\n${c.w}`)}" aria-label="${esc(`${r.n ? `오늘 꼭 정하실 것 ${r.n}번, ` : fr ? '새 확인, ' : ''}${c.brand}, ${c.t}, ${BANDS[bi(c)][1]}${s.length ? `, ${s.join(', ')}` : ''}${sheet ? ', 시트에서 온 일' : ''}`)}">${r.n ? `<i class="no2">${r.n}</i>` : fr ? '<i class="nw1">새</i>' : ''}${now ? `<i class="jn">${now}</i>` : ''}${mark || sheet ? `<i class="og o-${c.src}">${mark}${sheet ? SHEET : ''}</i>` : ''}<b>${esc(c.t)}</b>${y ? `<span class="y">${esc(y)}</span>` : ''}${S.length ? `<small>${S.map((x) => (x.g ? pair(esc(x.g[0]), esc(x.g[1]), x.g[2], '하루') : `<span${x.k ? ` class="${x.k}"` : ''}>${esc(x.t)}</span>`)).join('')}</small>` : ''}</button>`;
 }
