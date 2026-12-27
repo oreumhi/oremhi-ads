@@ -119,6 +119,7 @@ function news(P) {
   if (P.sheet && P.sheet.check.length) a.push(`<button type="button" class="nz warn" ${pick(P, 'chk')}><i>시트 이름 확인</i><b>${P.sheet.check.length}줄</b></button>`);
   if (P.sheet && P.sheet.late) a.push(P.sheet.seenAt ? `<button type="button" class="nz warn" data-tip="sheet" aria-haspopup="dialog" aria-expanded="${P.tip === 'sheet'}"><i>시트 연결 끊김</i><span>${P.sheet.seenAt} 뒤로 소식이 없어요</span></button>` : '<span class="nz warn"><i>시트 연결 끊김</i>소식이 없어요</span>');
   if (n1) a.push(`<button type="button" class="nz fr" ${pick(P, 'born')}><i>방금 들어옴</i><b>${n1}건</b></button>`);   // 방금 들어온 일도 건수로(이름은 알림에 있다)
+  if (P.W <= 820) [['보류', '미룬 것'], ['반려', '안 하기로 한 것']].forEach(([v, t]) => { const n = P.R.filter((r) => r.c.dec === v).length; if (n) a.push(`<button type="button" class="nz" ${pick(P, 'dec', v)}><i>${t}</i><b>${n}건</b></button>`); });   // 휴대폰: 미룬 것은 여기에(PC는 정하실 것 띠 이름 아래)
   const sh = P.sheet && P.sheet.ok ? '<button type="button" class="sh" data-sheet="1" title="작업 지시 시트를 새 탭에서 열어요">작업 지시 시트 ↗</button>' : '';
   return a.length || sh ? `<p class="h4"><span class="nzs">${a.join('')}</span>${sh}</p>` : '';
 }
@@ -275,7 +276,7 @@ export function jumpSel(P, say = '광고주로 바로 가기') {
 function phone(P, goal, add, none) {
   const stems = P.stems, lens = P.pick, idle = !!lens && lens.k === 'idle';
   const cnt = `<div class="cnt" role="group" aria-label="단계마다 몇 건인지">${BANDS.map(([k, name]) => { const c = P.R.filter((r) => !r.c.dec && band(r.c) === k).length; return `<button type="button" class="b-${k}" ${pick(P, 'band', k)}><b${c ? '' : ' class="zero"'}>${c}</b>${name}</button>`; }).join('')}</div>`;
-  const jump = `<div class="jp">${lensSel(P)}${P.work.length + P.idle.length > 5 ? jumpSel(P) : ''}</div>`, d = decs(P);
+  const jump = `<div class="jp">${lensSel(P)}${P.work.length + P.idle.length > 5 ? jumpSel(P) : ''}</div>`, d = '';   // 미룬 것과 안 하기로 한 것은 맨 위 소식 줄에 있다(직원 칸 아래에 혼자 남은 줄이 되지 않게)
   const rows = stems.map((o, i) => { const od = stems.length > 3 ? `<i class="od">${i + 1}/${stems.length}</i>` : '';
     if (o.kind === 'chk') return `<div class="pc">${head(P, o, od)}<div class="pk">${o.rows.map((x) => `<div class="nw">${lost(P, x)}</div>`).join('')}</div></div>`;
     if (idle) return `<div class="pc">${head(P, o, od)}<div class="pk">${lone(o)}</div></div>`;
