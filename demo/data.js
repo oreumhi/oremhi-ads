@@ -117,9 +117,9 @@ export function scenario(name, now = new Date()) {
       const put = (x, { id: old, ...c }) => { const n = x.fresh({ ...c, made_at: x.S.now.toISOString() }); x.S.cards.push(n); x.S.sheet.seen = x.S.now.toISOString(); return n; };   // 번호는 가짜 서버가 새로 매긴다
       S.lines = [
         (x) => put(x, said('라온스포츠', '겨울 러닝화 모음전 배너 만들기\n모음전으로 들어온 손님이 두 켤레씩 사요', { who: LEE, due: d(1) })),
-        (x) => { const a = put(x, said('새벽양말', '양말 5켤레 세트 입찰가 680원에서 720원으로 올리기', { ad: true, due: d(1) }));
-          x.later(6000, () => { const k = put(x, card({ brand: '새벽양말', kind: '입찰가', who: 'Claude', due: d(1), s: '세트 입찰가 올리기', t: '양말 5켤레 세트 광고 단가 올리기', w: '시키신 대로 지금 값을 확인했어요.', change: '소재 1개의 입찰가', back: '사흘 합친 ROAS가 200% 아래면 원래 값으로', checks: [ck(1, '세트 매출과 광고비', '매출이 안 늘면 원래 값으로'), ck(3, '3일치 매출과 광고비', 'ROAS 200%를 지키는지')] }));
-            Object.assign(k, { parent: a.id, apply: { ...bid([['양말 5켤레 세트', '680원', '720원', '시키신 값']]), id: `b${k.id}`, print: `p-${k.id}` } }); a.status = '진행중'; }); },
+        (x) => { const a = put(x, said('새벽양말', '수면양말 3켤레 세트 입찰가 540원에서 600원으로 올리기', { ad: true, due: d(1) }));
+          x.later(6000, () => { const k = put(x, card({ brand: '새벽양말', kind: '입찰가', who: 'Claude', due: d(1), s: '수면양말 입찰가 올리기', t: '수면양말 3켤레 세트 광고 단가 올리기', w: '시키신 대로 지금 값을 확인했어요.', change: '소재 1개의 입찰가', back: '사흘 합친 ROAS가 200% 아래면 원래 값으로', checks: [ck(1, '세트 매출과 광고비', '매출이 안 늘면 원래 값으로'), ck(3, '3일치 매출과 광고비', 'ROAS 200%를 지키는지')] }));
+            Object.assign(k, { parent: a.id, apply: { ...bid([['수면양말 3켤레 세트', '540원', '600원', '시키신 값']]), id: `b${k.id}`, print: `p-${k.id}` } }); a.status = '진행중'; }); },
         (x) => { x.S.sheet.check.push({ row: 'r91', brand: '온새미로', text: '상세페이지 점검하기', note: '새 광고주면 이름 뒤에 (신규)를 붙여 주세요.', at: x.S.now.toISOString() }); x.S.sheet.seen = x.S.now.toISOString(); },
         (x) => put(x, said('전체', '1월 1일 휴무 안내 문구 넣기', { who: KIM, due: d(2) })),
       ];
