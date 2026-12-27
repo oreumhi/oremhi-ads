@@ -113,14 +113,13 @@
 .fb .nz em.dn{color:#ff9a9a}
 .fb .nz.no i{color:#ff9a9a}
 .fb .nz.fr i{color:#8fb2ff}
-.fb .nz.fr{display:block;max-width:min(280px,100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb .nz.warn,.fb .nz.warn i{color:#ffd08a}
 .fb .nz[aria-pressed=true],.fb .nz[aria-pressed=true]:hover,.fb .nz button[aria-pressed=true],.fb .nz button[aria-pressed=true]:hover{background:#e4e7ed;color:#10131c}
 .fb .nz[aria-pressed=true] i,.fb .nz[aria-pressed=true] b,.fb .nz[aria-pressed=true] em,.fb .nz button[aria-pressed=true] b{color:#10131c}
 .fb .sh{flex:none;margin-left:auto;border:0;background:transparent;color:#8fb2ff;font-size:13.5px;min-height:28px;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 /* 모아 보기 고르는 칸: 나무 머리 왼쪽, 띠 이름 위 */
 .fb .lsw{display:flex;align-items:center;padding:0 10px 10px 8px;min-width:0}
-.fb .lsl{width:100%;min-width:0;min-height:32px;border:1px solid #3a4156;border-radius:9px;background:#131620;color:#e4e7ed;font-size:13.5px;padding:0 4px;cursor:pointer;text-overflow:ellipsis}
+.fb .lsl{width:100%;min-width:0;min-height:32px;border:1px solid #3a4156;border-radius:9px;background:#131620;color:#e4e7ed;font-size:13.5px;padding:0 4px;cursor:pointer}
 .fb .lsl:hover{border-color:#6b7490}
 /* 모아 보는 동안 화면 위에 붙어 있는 줄: 무엇을 몇 건 보는 중인지와 전체 보기 */
 .fb .lz{position:sticky;z-index:15;top:calc(var(--top) + 6px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 12px;border-radius:12px;background:#e4e7ed;color:#10131c;padding:5px 6px 5px 18px;font-size:15px;box-shadow:0 8px 30px #000a}
@@ -486,7 +485,7 @@
 .fb .pl{margin-left:20px}
 .fb .pc{position:relative;padding:10px 0 2px 20px;scroll-margin-top:64px}
 .fb .jp{display:flex;gap:8px;margin:0 0 12px}
-.fb .jp select{flex:1 1 0;width:auto;min-width:0;min-height:46px;background:#131620;border:1px solid #3a4156;border-radius:10px;color:#e4e7ed;font-size:16px;padding:0 8px;text-overflow:ellipsis}
+.fb .jp select{flex:1 1 0;width:auto;min-width:0;min-height:46px;background:#131620;border:1px solid #3a4156;border-radius:10px;color:#e4e7ed;font-size:16px;padding:0 8px}
 .fb .od{margin-left:auto;font-style:normal;font-size:13px;font-weight:400;color:#a3aac0}
 .fb .bk{position:relative;display:block;padding:8px 0 0 16px;font-size:13px;font-weight:700;line-height:1.3;color:#e4e7ed}
 .fb .bk::before{content:'';position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--line)}
