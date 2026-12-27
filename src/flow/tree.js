@@ -129,7 +129,7 @@ export function tree(P) {
   /* 아래 줄의 가지: 왼쪽 줄기에서 나와 그 줄 광고주마다 내려간다. 눈금은 px(줄기에서 잰 거리) */
   const x0 = lane - 12, bar = (k, end) => `M${end ? 12 : 0} 9H${(x0 + gut + cw * (k - 0.5)).toFixed(1)}${Array.from({ length: k }, (_, i) => `M${(x0 + gut + cw * (i + 0.5)).toFixed(1)} 9V30`).join('')}`;
   /* 몇 번째 곳을 보는 중이고 아래에 몇 곳이 남았는지 */
-  const tag = (ri) => { const a = ri * per + 1, b = Math.min(stems.length, a + per - 1), left = stems.length - b; return `<span class="rg">${ri ? '' : `${stems.length}곳 중 `}${a === b ? a : `${a}~${b}`}번째${left ? ` · 아래에 ${left}곳 더` : ' · 마지막 줄'}</span>`; };
+  const tag = (ri) => { const a = ri * per + 1, b = Math.min(stems.length, a + per - 1), left = stems.length - b; return `<span class="rg">${ri ? '' : `${P.W >= 1080 ? '할 일이 있는 ' : ''}${stems.length}곳 중 `}${a === b ? a : `${a}~${b}`}번째${left ? ` · 아래에 ${left}곳 더` : ' · 마지막 줄'}</span>`; };
   const HINT = { ask: '모두 정하셨어요. 새로 올라오면 여기에 보여요', work: '승인하시면 여기로 내려와요. 누가 하고 있는지 보여요', watch: '끝낸 일은 여기서 며칠 동안 효과를 지켜봐요', end: '매출이 얼마나 달라졌는지 여기에 나와요' };
   /* 한 줄: 광고주 머리와 네 띠. 그 줄에 할 일이 없는 띠는 낮게 접는다 */
   const grid = (cols, ri) => {
