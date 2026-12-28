@@ -72,7 +72,7 @@ export function adapt(c, today) {
     from: v.from === 'sheet' ? 'sheet' : '', wait: !!v.ad && stage === 'work' && !c.apply && c.worker === 'Claude',   // from 구글 시트에서 온 일, wait 광고 값을 바꾸라고 시키신 일인데 아직 승인 카드가 안 올라옴(값 확인 중)
     lose: v.lose || 0, lt: v.lt || v.one || '', look: !!v.look, chk: open.filter((k) => k.on).map((k) => ({ n: k.days <= 1 ? 'day' : k.days < 25 ? 'week' : 'month', d: k.on, t: k.what })),
     next: open.filter((k) => k.on).map((k) => k.on).sort()[0] || '', mid: last ? last.verdict : '', news: last && last.at ? iso(new Date(last.at)) : '', bad: !c.reverted_at && !!last && last.verdict === '나빠짐',
-    apv: c.approved_at ? iso(new Date(c.approved_at)) : '', ord: ['boss', 'move'].includes(c.source),   // apv 승인하거나 시키신 날(기록에 있는 시각), ord 승인이 아니라 시키신 일
+    apv: c.approved_at && !v.lane ? iso(new Date(c.approved_at)) : '', ord: ['boss', 'move'].includes(c.source), own: v.lane || '',   // apv 승인하거나 시키신 날(기록에 있는 시각), ord 승인이 아니라 시키신 일
     memo: (c.log || []).filter((l) => l.what === '상태' && l.memo && l.who === c.worker).map((l) => l.memo).pop() || '' };   // 맡은 사람이 적어 둔 말(늦는 까닭을 알 수 있는 것은 이것뿐이다)
 }
 /* 나빠진 결과를 되돌리라고 시킬 때 붙이는 이름. 서버의 flow_add가 이어짐(parent)을 받지 않아서, 이 이름으로 "이미 시킴"을 알아본다 */
@@ -83,7 +83,7 @@ export function join(A) {
   const m = new Map(A.map((c) => [c.id, c])), later = (a, b) => !a || a.id < b.id;
   A.forEach((c) => { const p = c.raw.parent && m.get(c.raw.parent); if (!p) return; if (c.raw.source === 'boss') { if (later(p.redo, c)) p.redo = c; } else if (later(p.kid, c)) p.kid = c; });
   const said = A.filter((c) => c.src === 'boss' && c.dec !== '반려');
-  A.forEach((c) => { if (c.bad && !c.redo) c.redo = said.filter((o) => o.brand === c.brand && o.id > c.id && o.full === redoName(c)).pop() || null; if (c.redo) c.bad = false; });
+  A.forEach((c) => { if ((c.bad || c.own === 'did') && !c.redo) c.redo = said.filter((o) => o.brand === c.brand && o.id > c.id && o.full === redoName(c)).pop() || null; if (c.redo) c.bad = false; });
   A.forEach((p) => { const c = p.kid; if (c) Object.assign(c, { up: p, src: p.src, from: p.from, ask: p.raw.asked_text || p.full, due: c.due || p.due }); });
   return A.filter((c) => !c.kid);
 }
@@ -162,6 +162,7 @@ export function match(p, r, today) {
   if (p.k === 'src') return !c.dec && c.src === v;
   if (p.k === 'ask') return !c.dec && band(c) === 'ask' && c.src === v;   // 누가 올린 일 가운데 정하실 것에 있는 것만(직원 제안)
   if (p.k === 'from') return !c.dec && c.from === v;
+  if (p.k === 'own') return !c.dec && !!c.own && iso(new Date(c.raw.made_at)) === today;   // 직원이 승인 없이 바로 한 일 가운데 오늘 것(quick.js)
   if (p.k === 'set') return !c.dec && !!c.apv && gap(today, c.apv) <= 1;
   if (p.k === 'new') return isNew(r, today);
   if (p.k === 'dec') return c.dec === v;

@@ -21,7 +21,8 @@ export const cardApprove = (id, approval, reason) => call('card_approve', { p_id
 export const cardStatus = (id, status, memo) => call('card_status', { p_id: id, p_status: status, p_memo: memo || null });
 // 승인하기 화면(src/flow). 이름은 정해진 것만 부른다
 const FLOW = ['flow_approve', 'flow_hold', 'flow_reject', 'flow_undo', 'flow_revert_view', 'flow_revert', 'flow_resume', 'flow_assign', 'flow_add',
-  'flow_decide', 'flow_say', 'flow_seen', 'flow_similar', 'flow_propose', 'flow_same_ok', 'flow_appeal', 'flow_answer', 'flow_learned', 'flow_learned_set', 'flow_teach', 'flow_issue'];   // 의견, 직원 제안, 배운 것(src/flow/talk.js)
+  'flow_decide', 'flow_say', 'flow_seen', 'flow_similar', 'flow_propose', 'flow_same_ok', 'flow_appeal', 'flow_answer', 'flow_learned', 'flow_learned_set', 'flow_teach', 'flow_issue',
+  'flow_lane', 'flow_now', 'flow_now_undo'];   // 의견, 직원 제안, 배운 것(src/flow/talk.js)
 const EARLY = '아직 미리보기예요. 정식으로 열리면 눌러져요';
 // 서버에 새 기능을 넣기 전에도 화면은 볼 수 있게, 지금 있는 할 일 목록으로 대신 보여 준다(누르기는 안 됨)
 export const flowList = () => call('flow_list').catch(async (e) => {

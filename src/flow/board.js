@@ -24,6 +24,7 @@ import { hero, tree, rest, sub, pair, arrange, lensBar, jumpSel, finder, names, 
 
 import { talks } from './talk.js';
 import { fire, big, chain } from './lanes.js';
+import { startQuick } from './quick.js';
 
 export { adapt, strategies };   // 관제 화면에 붙는 진행도(wallflow.js)가 쓴다
 
@@ -117,6 +118,10 @@ export function startBoard(host, api, opt = {}) {
   const K = talks({ api, hm, D: () => D, run, load: () => load(true), done, render: () => render(), open: (i) => { K.close(); open(i); K.seen(i); }, place: () => place(true), wait: opt.simWait,
     toast: (t) => { toast = { t }; render(); }, say: (t, i) => { msg = t; at0 = i; render(); }, form: (wipe) => { if (wipe) f = {}; return { ...f, kind: reg }; }, sel: () => sel, fresh: () => { sel = 0; bsel = ''; root = false; tab = 'main'; clear(); toast = null; } });
 
+  /* 서버가 직원에게 바로 하는 일을 열어 줬는지(lanes). 닫혀 있으면 아래 어느 것도 나오지 않는다 */
+  const laned = () => !!D && !D.admin && D.lanes === true;
+  const QK = startQuick({ api, host, F: () => f, D: () => D, run, done, propose: (q) => (K.on() ? K.propose(q) : api.call('flow_add', { p: { source: 'staff', ...q } })) });
+
   /* ── 누르면 열리는 칸에 들어가는 조각 ── */
   const rows = (a) => `<div class="ap">${a.rows.map((r) => `<div><small>${esc(r.name)}, ${esc(r.item)}</small><b><i>${esc(r.from)}</i> → <em>${esc(r.to)}</em></b><small>${esc(r.scope)}${r.why ? `. ${esc(r.why)}` : ''}</small>${r.status !== 'waiting' && r.note ? `<span class="x">${esc(r.note)}</span>` : ''}</div>`).join('')}</div>`;
   const bars = (g, name, tips) => (g && g.length > 2 ? `<div><div class="bk2">${esc(name || '')}</div><div class="bars" role="img" aria-label="${esc(name || '')}">${g.map((x, i) => `<i style="--h:${Math.max(3, ((x || 0) / Math.max(...g, 0.001)) * 100).toFixed(0)}%"${tips ? ` data-t="${esc(tips[i])}"` : ''}></i>`).join('')}</div></div>` : '');
@@ -140,7 +145,7 @@ export function startBoard(host, api, opt = {}) {
     return `<div class="ck"><h4>끝난 뒤 확인하는 날 ${can ? `<button type="button" class="lnk" data-ed="1">${edit ? '그대로 둘게요' : '고치기'}</button>` : ''}</h4>${k.map((x, i) => `<div class="cr"><i class="m ${kn(x.days)}"></i><b>${x.on ? mdw(x.on) : x.days <= 1 ? '다음 날' : `${+x.days}일 뒤`}</b>${edit ? `<textarea rows="2" aria-label="${+x.days}일 뒤 기준" data-i="${i}">${esc(edit[i])}</textarea>` : `<span>${esc(x.what)}: ${esc(x.rule)}${x.verdict ? `<br><b style="width:auto">${esc(x.verdict)}</b> ${esc(x.result || '')}` : ''}</span>`}</div>`).join('')}</div>`;
   }
   const chips = (a, k) => a.map((x) => `<button type="button" class="chip" data-${k}="${esc(x)}">${esc(x)}</button>`).join('');
-  const mark = (c) => (SRC[c.src][0] ? `<span class="mk m-${c.src}">${srcOf(V)[c.src][1]}</span>` : '') + (c.from === 'sheet' && D.admin && !(SH && SH.on === false) ? '<span class="mk m-sheet">구글 시트</span>' : '');
+  const mark = (c) => (SRC[c.src][0] && !(c.own && c.src === 'staff') ? `<span class="mk m-${c.src}">${srcOf(V)[c.src][1]}</span>` : '') + (c.from === 'sheet' && D.admin && !(SH && SH.on === false) ? '<span class="mk m-sheet">구글 시트</span>' : '');
   const when = (r) => { const { c, u } = r, d = today(); return u && c.lose && !r.a.lv ? [`하루 ${c.lose}만 원 비는 중${u.t2 ? ` · ${u.t2}` : ''}`, 1] : !c.due ? ['', 0] : c.due < d ? [`${mdw(c.due)}까지였어요`, 1] : c.due === d ? ['오늘까지', 1] : [`${mdw(c.due)}까지`, 0]; };
   /* 누르면 누가 무엇을 하는지 한 줄 */
   const after = (c) => { const x = c.raw; return x.apply ? '승인하시면 네이버 광고에 바로 바뀌어요' : !x.worker ? '맡을 사람을 정해 주세요' : x.owner_id === D.me && x.worker !== 'Claude' ? '승인하시면 직접 하실 일로 넘어가요' : `승인하시면 ${nim(x.worker)} 해요`; };
@@ -222,6 +227,7 @@ export function startBoard(host, api, opt = {}) {
       else if (x.applied_at && !x.reverted_at) b.push(`<button type="button" class="bt${c.bad ? ' ok' : ''}" data-rv="1">원래 값으로 되돌리기</button>`);
       else if (doing) { if (c.stage === 'work' && x.status === '대기') b.push(c.src === 'boss' ? '<button type="button" class="bt" data-drop="1">시킨 일 거두기</button>' : '<button type="button" class="bt" data-undo="1">승인 취소하기</button>'); b.push('<button type="button" class="bt" data-re="1">다른 사람에게 맡기기</button>'); }
       if (c.bad && !ap && !c.dec) b.push(redoBtn(c, ' ok'));
+      if (c.own === 'did' && c.stage === 'watch' && !c.bad && !c.redo) b.push(redoBtn(c));   // 직원이 바로 바꾼 값: 결과를 기다리지 않고도 되돌리라고 하실 수 있다
       if (next && !c.redo) b.push(`<button type="button" class="bt" data-go="boss" data-bn="${esc(c.brand)}" data-nx="${i}">새 일 시키기</button>`);
       foot = (mineB(c) ? mineActs(r, true) : '') + (re || rv || (ask && sel === i) ? '' : K.foot(x)) + (b.length && !(ask && sel === i) ? `<footer>${b.join('')}</footer>` : '');
     }
@@ -233,10 +239,10 @@ export function startBoard(host, api, opt = {}) {
     const redo = c.redo ? (adm ? `<p class="st"><b>되돌리라고 시키셨어요</b> ${brief(c.redo)} <button type="button" class="lnk" data-open="${c.redo.id}">시킨 일 보기</button></p>` : `<p class="st"><b>대표님이 되돌리라고 시키셨어요</b> ${brief(c.redo)} <button type="button" class="lnk" data-open="${c.redo.id}">그 일 보기</button></p>`) : '';
     /* 직원 제안: 누가 제안했는지(자료에 그 직원이 있을 때만. 까닭 줄에 이미 이름이 있으면 되풀이하지 않는다) */
     const by = x.source === 'staff' ? ((D.people || []).find((p) => p.id === x.asked_by) || {}).name || '' : '';
-    const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>${adm ? '시키신 말' : '대표님이 시키신 말'}</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by && flat(x.asked_text) !== flat(c.ez) ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
+    const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>${adm ? '시키신 말' : '대표님이 시키신 말'}</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by && c.own !== 'did' && flat(x.asked_text) !== flat(c.ez) ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && c.own !== 'did' && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
     /* 바뀔 값의 표. 되돌린 뒤에는 되돌린 방향(바꾼 값 → 원래 값)으로 보인다 */
     const tbl = !ap ? '' : x.reverted_at && x.revert && x.revert.rows && x.revert.rows.length ? `<h4>원래 값으로 되돌렸어요</h4>${rows(x.revert)}` : rows(ap) + (can && ap.ok && ap.live_at ? `<p class="dimp">${hm(ap.live_at)}에 읽은 값이에요. 누르시면 한 번 더 확인하고, 다르면 바꾸지 않아요.</p>` : '');
-    return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${!adm && x.asked_by === D.me && ['staff', 'client'].includes(x.source) ? '<span>내가 올린 일</span>' : by && !String(c.w).includes(by) ? `<span>${esc(by)} 님이 제안</span>` : ''}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${esc(wt)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${V.lanes ? big(chain(V, c)) : ''}
+    return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${!adm && x.asked_by === D.me && ['staff', 'client'].includes(x.source) ? `<span>${c.own ? '내가 바로 한 일' : '내가 올린 일'}</span>` : by && !String(c.w).includes(by) ? `<span>${esc(by)} 님이 ${c.own ? '바로 한 일' : '제안'}</span>` : ''}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${esc(wt)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${V.lanes ? big(chain(V, c)) : ''}
     ${top}${tbl}
     ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${r.me ? '내 일' : nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(c)}`}${redo}${rule ? `<p class="nxt"><b>약속한 기준</b>${esc(rule)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${x.asked_text || ''} ${c.ask || ''} ${rule} ${can ? '' : state(c)}`)}${K.body(x)}${pre}${pf(`${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}`)}</div>`;
   }
@@ -299,7 +305,7 @@ export function startBoard(host, api, opt = {}) {
     const zero = !!me && !!own && !own.length, none = !me || !WALL || T ? '' : zero ? '아직 담당 브랜드가 없어요' : '담당 브랜드의 매출 자료가 아직 없어요';
     const mk = () => arrange({ W: host.clientWidth || 340, today: day, R, C, T, Q, qi, who: people(R, day), set: sets(R, day, !!me), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, flash, flashRow, guard: Date.now() < guard, qact: Q[qi] ? (me ? qactMine(Q[qi]) : qact(Q[qi])) : '', wallAt: WALL && WALL.at ? hm(WALL.at) : '', sheet, glyph: !me && !(SH && SH.on === false), fresh, freshRow, nid, tip, sv: me, myName: me ? D.name || '' : '', none, zero });
     let P = mk(); if (pick && ['born', 'chk'].includes(pick.k) && !P.stems.length) { pick = null; lensY = null; P = mk(); }   // 시간이 지나 비게 된 모아 보기는 저절로 꺼진다
-    Object.assign(P, { lanes: !me && opt.lanes !== false, folk: D.people || [], rule: crit });   // 세 갈래: 대표 화면에만
+    Object.assign(P, { lanes: (!me && opt.lanes !== false) || laned(), folk: D.people || [], rule: crit });   // 세 갈래: 대표 화면과, 서버가 열어 준 직원(laned)에게만
     P.offs = WALL && WALL.off ? WALL.off.map((x) => x.brand) : [];   // 광고가 꺼진 곳(이름은 이미 HTML로 바뀌어 있다). 금액은 보여 주지 않는다
     /* 꺼진 곳 띠: 이름을 누르면 그 광고주 말풍선. 이미 시키셨거나 하고 있는 일이 있으면 누가 하는 중인지 */
     const out = P.offs.length ? `<p class="bad offs"><b>비즈머니가 없어 광고가 꺼진 곳</b>${P.offs.map((n) => { const o = C.find((y) => esc(y.n) === n), a = o ? o.r.filter(going) : [], s = o && sug(o), had = s && asked(o, s.t, me);
@@ -312,14 +318,16 @@ export function startBoard(host, api, opt = {}) {
   const owner = () => (f.owner !== undefined ? f.owner : D.admin ? owner0(f.brand) : D.me || '');   // 직원이 올릴 때: 따로 고르지 않으면 내가 한다(다른 사람에게 맡기는 것은 대표님이 정한다)
   /* 등록: 시키실 일, 광고주 요청, 직원 제안, 새 광고주. 등록 단추 옆에 누르면 어떻게 되는지를 그대로 쓴다(누구에게 가는지, 기한이 없으면 어떤지) */
   function form() {
-    const adm = D.admin, kinds = adm ? ['boss', 'client', 'staff', 'move'] : K.on() ? ['staff', 'client', 'bug'] : ['staff', 'client']; if (!kinds.includes(reg)) reg = kinds[0];
+    const adm = D.admin, kinds = adm ? ['boss', 'client', 'staff', 'move'] : laned() ? ['did', 'client', 'staff', 'bug'] : K.on() ? ['staff', 'client', 'bug'] : ['staff', 'client']; if (!kinds.includes(reg)) reg = kinds[0];
     /* 직원: 올릴 수 있는 것은 내 제안과 광고주 요청 두 가지, 광고주는 담당 브랜드만(내 제안은 광고주와 상관없는 "공통"도). 서버도 같은 것만 받는다 */
-    const N = adm ? { boss: '시키실 일', client: '광고주 요청', staff: '직원 제안', move: '새 광고주' } : { staff: '내 제안', client: '광고주 요청', bug: '화면 문제' }, W = WALL ? WALL.brands : [], all = [...new Set([...(V ? V.C.map((o) => o.n) : W.map((b) => b.name)), ...(D.brands || []).map((b) => b.brand), ...D.cards.map((c) => c.brand), f.brand])].filter((b) => b && b !== '공통').sort((a, b) => a.localeCompare(b, 'ko')), bs = !adm && Array.isArray(D.mine) ? D.mine.slice().sort((a, b) => a.localeCompare(b, 'ko')) : all, ok = reg === 'move' ? f.name : reg === 'bug' ? f.text : f.text && (f.brand || reg === 'boss');
+    const N = adm ? { boss: '시키실 일', client: '광고주 요청', staff: '직원 제안', move: '새 광고주' } : laned() ? { did: '값 바꾸기', client: '광고주 부탁', staff: '제안하기', bug: '화면 문제' } : { staff: '내 제안', client: '광고주 요청', bug: '화면 문제' }, W = WALL ? WALL.brands : [], all = [...new Set([...(V ? V.C.map((o) => o.n) : W.map((b) => b.name)), ...(D.brands || []).map((b) => b.brand), ...D.cards.map((c) => c.brand), f.brand])].filter((b) => b && b !== '공통').sort((a, b) => a.localeCompare(b, 'ko')), bs = !adm && Array.isArray(D.mine) ? D.mine.slice().sort((a, b) => a.localeCompare(b, 'ko')) : all, ok = reg === 'move' ? f.name : reg === 'bug' ? f.text : f.text && (f.brand || reg === 'boss');
+    if (reg === 'did') return `<div class="seg wrap rgs${laned() ? ' r4' : ''}">${kinds.map((k) => `<button type="button" aria-pressed="${reg === k}" data-rg="${k}">${N[k]}</button>`).join('')}</div><div class="regi form qk">${bs.length ? `${QK.form(bs)}${msg ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}<div class="fl2 go" data-qfoot="1">${QK.foot()}</div>` : '<p class="dimp">담당 브랜드가 정해지면 적을 수 있어요</p>'}</div>`;
+    const now = laned() && reg === 'client'; if (now && f.due === undefined) f.due = plus(0);   // 광고주 부탁은 승인을 기다리지 않고 바로 시작한다
     const pk1 = (k, a, cur) => `<div class="own">${a.map(([v, t]) => `<button type="button" aria-pressed="${cur === v}" data-f="${k}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div>`;
     const ow = owner(), who = (D.people || []).find((p) => p.id === ow), due = f.due || '';
-    const say = reg === 'bug' ? 'Claude가 읽고, 고치면 여기에 답을 적어요' : !adm ? (reg === 'client' && !bs.length ? '담당 브랜드가 정해지면 올릴 수 있어요' : `승인 기다림에 올라가요. ${ow ? '승인되면 내가 해요' : '맡을 사람은 대표님이 정해요'}${due ? `. ${mdw(due)}까지예요` : ''}`) : reg === 'move' ? '첫 할 일 4건이 생겨요. 비밀번호는 넣지 마세요' : reg !== 'boss' ? `정하실 것으로 올라가요${D.admin && who ? `. 승인하시면 ${esc(who.name)} 님이 해요` : ''}` : `${who ? `바로 ${esc(who.name)} 님에게 가요` : '맡을 사람 없이 올라가요. 맨 위에서 담당을 정하시면 시작돼요'}. ${due ? `${mdw(due)}까지예요` : '기한이 없어서 늦어져도 표시가 안 나요'}`;
-    return `<div class="seg wrap rgs">${kinds.map((k) => `<button type="button" aria-pressed="${reg === k}" data-rg="${k}">${N[k]}</button>`).join('')}</div><div class="regi form">${reg === 'bug' ? `<div class="fl2"><b>무엇이 불편하거나 틀렸나요</b><textarea rows="3" data-r="text" maxlength="1000" placeholder="예: 완료를 눌렀는데 그대로예요">${esc(f.text || '')}</textarea></div>` : reg === 'move' ? `<div class="fl2"><b>광고주 이름</b><input class="ip" data-r="name" maxlength="40" value="${esc(f.name || '')}" placeholder="스토어 이름"></div><div class="fl2"><b>시작하는 날</b><input class="ip" type="date" data-r="starts" value="${esc(f.starts || today())}"></div>` : `<div class="fl2"><b>광고주</b><select data-r="brand"><option value="">${reg === 'boss' ? '공통' : '고르기'}</option>${bs.map((b) => `<option ${f.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}${!adm && reg === 'staff' ? `<option value="공통" ${f.brand === '공통' ? 'selected' : ''}>공통 (광고주와 상관없는 일)</option>` : ''}</select></div><div class="fl2"><b>${reg === 'staff' ? '무엇을, 왜' : reg === 'client' ? '요청받은 내용' : '무엇을'}</b><textarea rows="3" data-r="text" maxlength="1000" placeholder="첫 줄이 할 일의 이름이 돼요">${esc(f.text || '')}</textarea></div><div class="fl2"><b>언제까지</b>${pk1('due', [[plus(0), '오늘'], [plus(1), '내일'], [plus(3), mdw(plus(3))], [plus(7), mdw(plus(7))], ['', '정하지 않음']], due)}</div><div data-sim="1">${reg === 'staff' ? K.simHtml(f.changed || '') : ''}</div>`}
-    ${D.admin ? `<div class="fl2"><b>누가</b>${pk1('owner', [...(D.people || []).map((p) => [p.id, p.boss ? '내가 할게요' : p.name]), ['', '나중에 정하기']], ow)}</div>` : reg === 'bug' ? '' : `<div class="fl2"><b>누가</b>${pk1('owner', [['me', '내가 할게요'], ['-', '대표님이 정해요']], ow ? 'me' : '-')}</div>`}${msg ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}<div class="fl2 go"><button type="button" class="bt ok" data-add="1" ${ok && !busy ? '' : 'disabled'}>${reg === 'bug' ? '보내기' : adm ? '등록' : '올리기'}</button> <span class="dimp" data-say="1">${say}</span></div>${reg === 'bug' ? K.issues() : ''}</div>`;
+    const say = reg === 'bug' ? 'Claude가 읽고, 고치면 여기에 답을 적어요' : !adm ? (reg === 'client' && !bs.length ? '담당 브랜드가 정해지면 올릴 수 있어요' : now ? `바로 내 할 일에 들어가요. 대표님 화면에도 보여요${due ? `. ${mdw(due)}까지예요` : ''}` : `승인 기다림에 올라가요. ${ow ? '승인되면 내가 해요' : '맡을 사람은 대표님이 정해요'}${due ? `. ${mdw(due)}까지예요` : ''}`) : reg === 'move' ? '첫 할 일 4건이 생겨요. 비밀번호는 넣지 마세요' : reg !== 'boss' ? `정하실 것으로 올라가요${D.admin && who ? `. 승인하시면 ${esc(who.name)} 님이 해요` : ''}` : `${who ? `바로 ${esc(who.name)} 님에게 가요` : '맡을 사람 없이 올라가요. 맨 위에서 담당을 정하시면 시작돼요'}. ${due ? `${mdw(due)}까지예요` : '기한이 없어서 늦어져도 표시가 안 나요'}`;
+    return `<div class="seg wrap rgs${laned() ? ' r4' : ''}">${kinds.map((k) => `<button type="button" aria-pressed="${reg === k}" data-rg="${k}">${N[k]}</button>`).join('')}</div><div class="regi form">${reg === 'bug' ? `<div class="fl2"><b>무엇이 불편하거나 틀렸나요</b><textarea rows="3" data-r="text" maxlength="1000" placeholder="예: 완료를 눌렀는데 그대로예요">${esc(f.text || '')}</textarea></div>` : reg === 'move' ? `<div class="fl2"><b>광고주 이름</b><input class="ip" data-r="name" maxlength="40" value="${esc(f.name || '')}" placeholder="스토어 이름"></div><div class="fl2"><b>시작하는 날</b><input class="ip" type="date" data-r="starts" value="${esc(f.starts || today())}"></div>` : `<div class="fl2"><b>광고주</b><select data-r="brand"><option value="">${reg === 'boss' ? '공통' : '고르기'}</option>${bs.map((b) => `<option ${f.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}${!adm && reg === 'staff' ? `<option value="공통" ${f.brand === '공통' ? 'selected' : ''}>공통 (광고주와 상관없는 일)</option>` : ''}</select></div><div class="fl2"><b>${reg === 'staff' ? '무엇을, 왜' : reg === 'client' ? '요청받은 내용' : '무엇을'}</b><textarea rows="3" data-r="text" maxlength="1000" placeholder="첫 줄이 할 일의 이름이 돼요">${esc(f.text || '')}</textarea></div><div class="fl2"><b>언제까지</b>${pk1('due', [[plus(0), '오늘'], [plus(1), '내일'], [plus(3), mdw(plus(3))], [plus(7), mdw(plus(7))], ['', '정하지 않음']], due)}</div><div data-sim="1">${reg === 'staff' ? K.simHtml(f.changed || '') : ''}</div>`}
+    ${D.admin ? `<div class="fl2"><b>누가</b>${pk1('owner', [...(D.people || []).map((p) => [p.id, p.boss ? '내가 할게요' : p.name]), ['', '나중에 정하기']], ow)}</div>` : reg === 'bug' || now ? '' : `<div class="fl2"><b>누가</b>${pk1('owner', [['me', '내가 할게요'], ['-', '대표님이 정해요']], ow ? 'me' : '-')}</div>`}${msg ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}<div class="fl2 go"><button type="button" class="bt ok" data-add="1" ${ok && !busy ? '' : 'disabled'}>${reg === 'bug' ? '보내기' : adm ? '등록' : now ? '바로 시작' : '올리기'}</button> <span class="dimp" data-say="1">${say}</span></div>${reg === 'bug' ? K.issues() : ''}</div>`;
   }
 
   /* ── 그리기 ── */
@@ -381,7 +389,7 @@ export function startBoard(host, api, opt = {}) {
     host.innerHTML = `${D.on ? '' : '<p class="pre">미리보기예요. 버튼은 정식으로 열리면 눌러져요.</p>'}${err ? `<p class="bad">새 내용을 읽지 못했어요. ${esc(err.message)}${okAt ? ` 지금 보이는 것은 ${hm(okAt)}에 읽은 것이에요.` : ''}</p>` : ''}${h}${toast ? `<div class="ts${toast.bad ? ' bad' : ''}" role="${toast.bad ? 'alert' : 'status'}"><span>${esc(toast.t)}</span>${toast.undo ? '<button type="button" class="lnk" data-undos="1">되돌리기</button>' : ''}${toast.see ? `<button type="button" class="lnk" data-see="${toast.see}">보기</button>` : ''}${toast.born ? '<button type="button" class="lnk" data-seeborn="1">보기</button>' : ''}${toast.row ? `<button type="button" class="lnk" data-seerow="${esc(toast.row)}">${toast.see || toast.born ? '그 줄 보기' : '보기'}</button>` : ''}<button type="button" class="lnk" data-tx="1" aria-label="알림 닫기">✕</button></div>` : ''}`;
     {
       const r = sel && V.R.find((x) => x.c.id === sel), o = bsel && (V.C.find((x) => x.n === bsel) || (V.offs.includes(esc(bsel)) ? { n: bsel, own: '', kind: 'off', off: true, r: [] } : null)), box = document.createElement('div'), dim = '<div class="dimb" data-close="1"></div>';
-      if (tab === 'reg') box.innerHTML = `${dim}<div class="pn dr" role="dialog" aria-label="${D.admin ? '등록하기' : '대표님께 올리기'}"><header><b class="dh">${D.admin ? '등록하기' : '대표님께 올리기'}</b><button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${form()}</div>`;
+      if (tab === 'reg') { const body = form(), nm = D.admin ? '등록하기' : laned() ? { did: '값 바꾸기', client: '광고주 부탁', staff: '대표님께 제안하기', bug: '화면 문제' }[reg] : '대표님께 올리기'; box.innerHTML = `${dim}<div class="pn dr" role="dialog" aria-label="${nm}"><header><b class="dh">${nm}</b><button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${body}</div>`; }
       else if (K.open()) box.innerHTML = dim + K.draw(); else if (r) box.innerHTML = (ph ? dim : '') + panel(r); else if (o) box.innerHTML = (ph ? dim : '') + bpanel(o); else if (root) box.innerHTML = (ph ? dim : '') + gpanel();
       else if (tip) { const t = tpanel(); if (t) box.innerHTML = (ph ? dim : '') + t; else tip = ''; }
       if (box.innerHTML) { host.append(box); const p = $('.pn'), d = $('.pn details'); if (d && dt0) d.open = true; p.scrollTop = pt; p.addEventListener('wheel', wheel, { passive: false }); }
@@ -449,7 +457,7 @@ export function startBoard(host, api, opt = {}) {
   function compose(d) {
     const c = (d.of || d.nx) && V && V.R.find((r) => r.c.id === +(d.of || d.nx)), o = d.sug && V && (V.C.find((x) => x.n === d.bn) || (V.offs.includes(esc(d.bn)) ? { off: true, r: [] } : null)), s = o && sug(o);
     tab = 'reg'; reg = d.go; f = d.bn ? { brand: d.bn } : {};
-    if (c && d.of) { f.text = redoName(c.c); f.of = c.c.id; }
+    if (c && d.of) { f.text = c.c.own === 'did' ? `${redoName(c.c)}\n` : redoName(c.c); f.of = c.c.id; }   // 직원이 바로 바꾼 값이면 둘째 줄에 까닭을 적으실 자리를 둔다(다음에 같은 일을 하려 할 때 그 말씀이 먼저 보인다)
     else if (c) { const last = c.c.raw.checks.filter((y) => y.verdict).slice(-1)[0], rule = crit(c.c.raw); if (rule) f.text = `${rule}\n${c.c.t} 결과: ${last ? `${last.verdict}${last.result ? `, ${last.result}` : ''}` : c.c.out}`; }
     else if (s && !asked(o, s.t, V.sv)) f.text = s.w ? `${s.t}\n${s.w}` : s.t;
     if (c && c.c.raw.owner_id) f.owner = c.c.raw.owner_id;
@@ -457,8 +465,9 @@ export function startBoard(host, api, opt = {}) {
   }
   function add() {
     if (reg === 'bug') return run(() => K.issue(f.text, `${host.clientWidth}폭`), async () => { f = {}; await done('보냈어요. 고치면 여기에 답을 적어 드려요', null, false); });
+    if (laned() && reg === 'client') return QK.client(f, () => { f = {}; tab = 'main'; pick = null; lensY = null; });
     const k = reg, of = f.of && V && V.R.find((r) => r.c.id === f.of), p = k === 'move' ? { source: 'move', brand: f.name, starts: f.starts || today(), owner: owner() || '' } : { source: k, brand: f.brand || '공통', text: f.text, due: f.due || '', owner: owner() || '' };
-    if (of && k === 'boss') { const last = of.c.raw.checks.filter((y) => y.verdict).slice(-1)[0]; p.title = redoName(of.c); p.why = `결과가 나빠져서 되돌리라고 시키신 일${last && last.result ? `: ${last.result}` : ''}`; }   // 이름을 정해 보낸다: 적으신 말을 고쳐도 원래 일에 이어진다
+    if (of && k === 'boss') { const last = of.c.raw.checks.filter((y) => y.verdict).slice(-1)[0]; p.title = redoName(of.c); p.why = of.c.own === 'did' && !of.c.bad ? `되돌리라고 시키신 일: ${of.c.raw.result}, 원래 값으로` : `결과가 나빠져서 되돌리라고 시키신 일${last && last.result ? `: ${last.result}` : ''}`; }   // 이름을 정해 보낸다: 적으신 말을 고쳐도 원래 일에 이어진다
     return run(() => (k === 'staff' && !D.admin && K.on() ? K.propose({ ...f, owner: p.owner }) : api.call('flow_add', { p })), async (r) => {
       f = {}; tab = 'main'; pick = null; lensY = null;                                                   // 방금 넣은 것이 보이게 모아 보기는 끈다
       await done(k === 'move' ? `${p.brand.trim()}: 첫 할 일 4건을 만들었어요` : of && k === 'boss' ? '되돌리라고 시켰어요' : r && r.first ? (r.first === 'claude' ? '올렸어요. Claude가 지난 답과 견주어 먼저 답해 드려요' : '대표님께 올렸어요. 답은 이 일에 바로 보여요') : k === 'boss' ? (p.owner ? '시켰어요. 바로 진행 중에 넣었어요' : '올렸어요. 담당을 정하시면 시작돼요') : D.admin ? '등록했어요. 정하실 것에 올렸어요' : '올렸어요. 승인 기다림에 넣었어요', r && r.id ? [r.id] : null, false, r && r.id ? r.id : 0);
@@ -471,6 +480,8 @@ export function startBoard(host, api, opt = {}) {
     const d = o.dataset;
     if (d.close) return shut();
     if (K.click(d)) return;
+    if (d.qk) return QK.send(d.qk, () => { f = {}; tab = 'main'; pick = null; lensY = null; });
+    if (d.fire) return QK.take(d.fire);
     if (d.re0) return load();
     if (d.go) return compose(d);
     if (d.seerow !== undefined) { const e2 = $$('.nd.n-chk').find((x) => x.dataset.row === d.seerow) || $('.hd.k-chk'); if (!e2 && pick) { lens(null); return glow(bring($('.hd.k-chk'))); } return glow(bring(e2)); }
@@ -489,7 +500,7 @@ export function startBoard(host, api, opt = {}) {
     if (d.b) { if (bsel === d.b && !o.closest('.pn')) return shut(); bsel = d.b; btop = o.classList.contains('lk'); sel = 0; root = false; tab = 'main'; clear(); toast = null; render(); const h = $('.pn h3'); return h && h.focus({ preventScroll: true }); }
     if (d.askx) { ask = ''; msg = ''; return render(); }
     if (d.ed) { edit = edit ? null : find().checks.map((k) => k.rule); return render(); }
-    if (d.rg) { reg = d.rg; msg = ''; if (!D.admin && reg === 'client' && f.brand === '공통') f.brand = ''; return render(); }   // 광고주 요청은 공통으로 올리지 않는다
+    if (d.rg) { reg = d.rg; msg = ''; if (laned()) QK.reset(); if (!D.admin && reg === 'client' && f.brand === '공통') f.brand = ''; return render(); }   // 광고주 요청은 공통으로 올리지 않는다
     if (d.f) { f[d.f] = d.f === 'owner' && !D.admin ? (d.v === 'me' ? D.me || '' : '') : d.v; return render(); }   // 직원이 올릴 때의 "누가": 내가 하거나, 대표님이 정하거나
     if (d.why !== undefined) { f.memo = d.why; msg = ''; render(); const t = $('.pn input[data-m]'); return t && t.focus({ preventScroll: true }); }   // 보류하는 까닭을 고르면 칸에 채워진다(고쳐 적을 수 있다)
     if (d.rvx) { rv = null; return render(); }
@@ -529,7 +540,7 @@ export function startBoard(host, api, opt = {}) {
   const jump = (n) => { if (!n) return; if (pick) { pick = null; lensY = null; render(); } const h = $$('.pc .hd[data-b], .hw .hd[data-b]').find((x) => x.dataset.b === n); $$('[data-jump], [data-find]').forEach((s) => { s.value = ''; s.blur(); }); if (!h) { bsel = n; sel = 0; root = false; btop = false; clear(); toast = null; return render(); } const box = h.closest('.pc') || h; if (box.scrollIntoView) box.scrollIntoView({ block: host.classList.contains('ph') ? 'start' : 'center', behavior: still() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); };
   /* 광고주 찾기: 목록에서 고르면 바로 가고(브라우저가 글자를 통째로 넣어 준다), 손으로 치는 동안에는 Enter를 기다린다. 치다 만 글자로는 그 글자가 든 첫 광고주로 간다 */
   const brands = () => (V ? [...V.work, ...V.idle].map((o) => o.n) : []);
-  const input = (e) => { const t = e.target, d = t.dataset; touched = Date.now(); if (K.input(t, () => ({ ...f, kind: reg }), host)) return;
+  const input = (e) => { const t = e.target, d = t.dataset; touched = Date.now(); if (tab === 'reg' && reg === 'did' && d.r) return QK.input(t); if (K.input(t, () => ({ ...f, kind: reg }), host)) return;
     if (d.find) { t.classList.remove('no'); const n = t.value.trim(); if (n && !/^(insert(Text|CompositionText|FromPaste)|delete)/.test(e.inputType || '') && brands().includes(n)) jump(n); return; }
     if (d.jump) return jump(t.value);
     if (d.lens) { const [k, ...v] = t.value.split(':'), kb = keys; if (!kb) t.blur(); lens(k ? { k, v: v.join(':') } : null); const s = kb && $('[data-lens]'); if (s) s.focus({ preventScroll: true }); return; }   // 자판(화살표)으로 고르는 중이면 초점을 그대로 둔다: 차례차례 넘겨 볼 수 있게
@@ -572,5 +583,5 @@ export function startBoard(host, api, opt = {}) {
   document.addEventListener('visibilitychange', back);
   render(); (async () => { reading = true; await Promise.all([loadWall(), read()]); if (pm === 'on' && D && !gone) { try { sig = await api.pulse(); } catch (e) { pm = e.none ? 'off' : 'down'; } } reading = false; ow = host.clientWidth; render(); })();
   poll = setInterval(slow, opt.every || 60000); const tick = setInterval(beat, opt.pulse || 5000);
-  return { stop() { gone = true; clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); clearTimeout(rise); if (watch) watch.disconnect(); host.removeEventListener('error', pic, true); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', fold, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc', 'in', 'sv'); clearTimeout(softT); K.stop(); ['--btm', '--cut', '--lz'].forEach((k) => host.style.removeProperty(k)); host.innerHTML = ''; }, load, wall: loadWall };
+  return { stop() { gone = true; QK.stop(); clearInterval(poll); clearInterval(tick); clearTimeout(wait); clearTimeout(rs); clearTimeout(hide); clearTimeout(fade); clearTimeout(rise); if (watch) watch.disconnect(); host.removeEventListener('error', pic, true); host.removeEventListener('click', click); host.removeEventListener('input', input); host.removeEventListener('keydown', kdown, true); host.removeEventListener('pointerdown', pdown, true); host.removeEventListener('toggle', fold, true); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', back); window.removeEventListener('resize', size); window.removeEventListener('scroll', scroll, true); host.classList.remove('fb', 'ph', 'sc', 'in', 'sv'); clearTimeout(softT); K.stop(); ['--btm', '--cut', '--lz'].forEach((k) => host.style.removeProperty(k)); host.innerHTML = ''; }, load, wall: loadWall };
 }

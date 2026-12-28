@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import '../flow/board.css';
 import '../flow/talk.css';
+import '../flow/lanes.css';
 import { startBoard } from '../flow/board.js';
 import { C } from '../config';
 import { flowList, flowCall, flowPulse, flowTalks, cardStatus, wallToday, staffShut } from '../ops';
