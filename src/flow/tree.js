@@ -40,7 +40,7 @@ const pick = (P, k, v = '') => `data-pick="${k}${v ? `:${esc(v)}` : ''}" aria-pr
 export function lensName(P, p = P.pick) {
   const v = p.v || '', sv = !!P.sv, me = sv && v === P.myName, B = bandsOf(P), S = srcOf(P);
   return { band: () => (B.find((b) => b[0] === v) || ['', ''])[1], hot: () => (sv ? '오늘 꼭 할 일' : '오늘 꼭 정하실 것'), who: () => (me ? '내가 맡은 일' : `${v === 'Claude' ? 'Claude가' : `${v} 님이`} 맡은 일`), late: () => (me ? '늦은 내 일' : v ? `${nim(v)}의 늦은 일` : '늦은 일'),
-    src: () => (S[v] || ['', ''])[1], ask: () => `${(S[v] || ['', ''])[1]} 가운데 ${B[0][1]}`, from: () => '시트에서 온 일', own: () => '오늘 직원이 바로 한 일', set: () => (P.set ? `${P.set.when} ${P.set.what}` : sv ? '승인된 일' : '승인하신 일'), new: () => '어제오늘 확인한 일', dec: () => (v === '보류' ? (sv ? '미뤄진 것' : '미룬 것') : '안 하기로 한 것'), idle: () => '할 일 없이 줄어든 곳',
+    src: () => (S[v] || ['', ''])[1], ask: () => `${(S[v] || ['', ''])[1]} 가운데 ${B[0][1]}`, from: () => '시트에서 온 일', own: () => '오늘 직원이 바로 한 일', set: () => (P.set ? `${P.set.when} ${P.set.what}` : sv ? '승인된 일' : '승인하신 일'), new: () => '어제오늘 확인한 일', tell: () => (sv ? '광고주에게 알릴 일' : '광고주에게 아직 안 알린 일'), dec: () => (v === '보류' ? (sv ? '미뤄진 것' : '미룬 것') : '안 하기로 한 것'), idle: () => '할 일 없이 줄어든 곳',
     born: () => '방금 들어온 일', chk: () => '시트 이름 확인', my: () => '내 할 일', mystop: () => '멈춰 둔 내 일', mydone: () => '내가 끝낸 일', wait: () => '승인되면 내가 할 일', asked: () => '내가 올려 승인을 기다리는 일' }[p.k]();
 }
 
@@ -126,7 +126,8 @@ function news(P) {
   if (st) a.push(sv ? `<button type="button" class="nz st" ${pick(P, 'asked')} title="내가 올린 일 가운데 아직 승인을 기다리는 것. 누르면 그 일만 모여요"><i>내가 올린 일</i><b>${st}건</b><span>승인 기다림</span></button>` : `<button type="button" class="nz st" ${pick(P, 'ask', 'staff')} title="직원이 제안한 일 가운데 아직 정하지 않으신 것. 누르면 그 일만 모여요"><i>직원 제안</i><b>${st}건</b></button>`);
   if (late.length) a.push(`<span class="nz no"><i>늦은 일</i>${late.map((p) => `<button type="button" ${pick(P, 'late', p.n)}>${man(p)} ${p.late}건</button>`).join('')}</span>`);
   else if (piled.length) a.push(`<span class="nz"><i>쌓인 일</i>${piled.map((p) => `<button type="button" ${pick(P, 'who', p.n)}>${man(p)} ${p.cnt}건</button>`).join('')}</span>`);
-  if (P.lanes && !sv) { const own = P.R.filter((r) => match({ k: 'own' }, r, P.today)); if (own.length) a.push(`<button type="button" class="nz" ${pick(P, 'own')} title="정해 두신 선 안에서 직원이 바로 한 일과 광고주 부탁이에요"><i>오늘 직원이 바로 한 일</i><b>${own.length}건</b></button>`); }
+  if (P.lanes && !sv) { const own = P.R.filter((r) => match({ k: 'own' }, r, P.today)); if (own.length) a.push(`<button type="button" class="nz" ${pick(P, 'own')} title="직원이 승인 없이 바로 바꾼 값과 광고주 부탁이에요"><i>오늘 직원이 바로 한 일</i><b>${own.length}건</b></button>`); }
+  { const n = P.R.filter((r) => match({ k: 'tell' }, r, P.today)).length; if (n) a.push(`<button type="button" class="nz${sv ? ' st' : ''}" ${pick(P, 'tell')} title="${sv ? '끝낸 일 가운데 광고주에게 알릴 글이 준비된 것이에요. 누르면 그 일만 모여요' : '끝난 일 가운데 직원이 아직 광고주에게 알리지 않은 것이에요'}"><i>${sv ? '광고주에게 알릴 글' : '광고주에게 아직 안 알림'}</i><b>${n}건</b></button>`); }
   if (S) a.push(`<button type="button" class="nz" ${pick(P, 'set')}><i>${S.when} ${S.what}</i><b>${S.n}건</b><span>${S.parts.map(([k, n]) => `${k} ${n}`).join(' · ')}</span></button>`);
   if (res.length) { const c = (v) => res.filter((r) => verdict(r.c) === v).length, up = c('좋아짐'), dn = c('나빠짐'), eq = res.length - up - dn;
     /* 좋은 소식도 맨 위에: 어제오늘 좋아진 결과 가운데 하루 매출이 가장 많이 오른 것 하나를 숫자 짝으로. 여러 결과를 더한 합계는 만들지 않는다(기간이 달라 근거가 약하다)

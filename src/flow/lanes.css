@@ -197,3 +197,14 @@
 .fb .bri .pr2 strong{color:#00ff00}
 .fb .ap b{font-size:inherit}
 .fb .ap b em{color:#00ff00}
+/* 광고주에게 알릴 글(tell.js) */
+.fb .tl{border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;margin:14px 0 0}
+.fb .tl h4{margin:0 0 8px;font-size:14.5px;font-weight:700;color:#fff}
+.fb .tl h4 i{font-style:normal;font-weight:400;font-size:13.5px;color:#a6a6a6;margin-left:6px}
+.fb .tl .tlt{margin:0;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.07);color:#ededed;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.fb .tl .btns{margin-top:10px}
+.fb .tl .btns .full{grid-column:1/-1}
+.fb .tl .tl1{margin:0;font-size:15px;color:#ededed}
+.fb .tl .tl1 b{color:#fff;font-weight:700}
+.fb .tl .tl1 small{margin-left:8px;font-size:13.5px;color:#a6a6a6}
+.fb .tl .lnk{margin:6px 0 0}

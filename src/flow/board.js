@@ -24,6 +24,7 @@ import { hero, tree, rest, sub, pair, arrange, lensBar, jumpSel, finder, names, 
 
 import { talks } from './talk.js';
 import { fire, big, chain } from './lanes.js';
+import { startTell } from './tell.js';
 import { startQuick } from './quick.js';
 import { startBrief } from './brief.js';
 import { vals, valBox, valRest, valMemo } from './vals.js';
@@ -90,6 +91,7 @@ export function startBoard(host, api, opt = {}) {
     } catch (e) { if (my < rdone) return; err = e; if (opt.shut && opt.shut(e)) { gone = true; return; } }
     if (!err) await K.read();
     if (!err && D.admin && opt.brief !== false) BR.read().then((ch) => { if (ch && !gone && !held()) render(); });
+    if (!err) TL.read().then((ch) => { if (ch && !gone && !typing()) render(); });
     if (!err) ticks().then((ch) => { if (ch && !gone && !typing()) render(); });   // 기다리지 않는다: 할 일이 먼저 보인다
     if (!err && D.admin && shOK) { try { SH = await api.sheet(); const a = SH && SH.on ? (SH.check || []).map((x) => x.row) : []; if (knownRow) rows = a.filter((x) => !knownRow.has(x)); knownRow = new Set([...(knownRow || []), ...a]); } catch (e) { if (e.none) { shOK = false; SH = null; } } }
     if (fresh.length || rows.length || came.length || told) {   // 새로 들어온 일은 잠깐 눈에 띄게: 빛나고, "방금" 표시가 붙고, 조용히 읽은 것이면 알림도 뜬다. 광고주 이름을 못 알아본 시트 줄도 같다
@@ -121,6 +123,9 @@ export function startBoard(host, api, opt = {}) {
   /* 의견, 직원 제안, 배운 것: 그리기와 누르기는 talk.js */
   const K = talks({ api, hm, D: () => D, run, load: () => load(true), done, render: () => render(), open: (i) => { K.close(); open(i); K.seen(i); }, place: () => place(true), wait: opt.simWait,
     toast: (t) => { toast = { t }; render(); }, say: (t, i) => { msg = t; at0 = i; render(); }, form: (wipe) => { if (wipe) f = {}; return { ...f, kind: reg }; }, sel: () => sel, fresh: () => { sel = 0; bsel = ''; root = false; tab = 'main'; clear(); toast = null; } });
+
+  /* 광고주에게 알릴 글(tell.js): 서버에 그 기능이 없으면 아무것도 나오지 않는다 */
+  const TL = startTell({ api, render: () => { if (!gone) render(); }, when: (t) => { const n = new Date(t); return iso(n) === today() ? hm(n) : `${mdw(iso(n))} ${hm(n)}`; }, me: () => (D && !D.admin ? D.me : '') });
 
   /* 서버가 직원에게 바로 하는 일을 열어 줬는지(lanes). 닫혀 있으면 아래 어느 것도 나오지 않는다 */
   const laned = () => !!D && !D.admin && D.lanes === true;
@@ -262,7 +267,7 @@ export function startBoard(host, api, opt = {}) {
     const tbl = !ap ? '' : x.reverted_at && x.revert && x.revert.rows && x.revert.rows.length ? `<h4>원래 값으로 되돌렸어요</h4>${rows(x.revert)}` : rows(ap) + (can && ap.ok && ap.live_at ? `<p class="dimp">${hm(ap.live_at)}에 읽은 값이에요. 누르시면 한 번 더 확인하고, 다르면 바꾸지 않아요.</p>` : '');
     return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${!adm && x.asked_by === D.me && ['staff', 'client'].includes(x.source) ? `<span>${c.own ? '내가 바로 한 일' : '내가 올린 일'}</span>` : by && !String(c.w).includes(by) ? `<span>${esc(by)} 님이 ${c.own ? '바로 한 일' : '제안'}</span>` : ''}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${esc(wt)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${V.lanes ? big(chain(V, c)) : ''}
     ${top}${tbl}
-    ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${r.me ? '내 일' : nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(c)}`}${redo}${rule ? `<p class="nxt"><b>약속한 기준</b>${esc(rule)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${vv ? x.change : ''} ${x.asked_text || ''} ${c.ask || ''} ${rule} ${can ? '' : state(c)}`)}${K.body(x)}${pre}${pf(`${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}`)}</div>`;
+    ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${r.me ? '내 일' : nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(c)}`}${c.dec ? '' : TL.box(c)}${redo}${rule ? `<p class="nxt"><b>약속한 기준</b>${esc(rule)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${vv ? x.change : ''} ${x.asked_text || ''} ${c.ask || ''} ${rule} ${can ? '' : state(c)}`)}${K.body(x)}${pre}${pf(`${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}`)}</div>`;
   }
   /* 왜: 관제 화면 글에 이미 있는 한 줄과 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리. 지어내지 않는다
      줄었는데 까닭을 못 찾았으면 그 말만 쓴다(자리는 숫자라 그대로 보인다). 광고가 꺼진 곳은 위의 빨간 줄이 먼저라, 못 찾았다는 말을 겹쳐 쓰지 않는다 */
@@ -309,7 +314,7 @@ export function startBoard(host, api, opt = {}) {
      직원(me = 직원 번호): 서버가 담당 브랜드의 자료만 준다. 맨 위 가운데 칸은 내 차례인 일의 순서(queueMine)이고, 시트 표시는 없다 */
   function view() {
     const day = today(), W = WALL ? WALL.brands : [], me = D.admin ? '' : D.me || 'me', own = me && Array.isArray(D.mine) ? D.mine : null;
-    const { C, R } = clients(W, D.brands, join(D.cards.filter(alive).map((c) => adapt(c, day))), `${day}T12:00`, me, own), Q = me ? queueMine(R) : queue(R, day).filter((r) => !(r.c.stage === 'ask' && K.waiting(r.c.id)));   // 다른 사람의 답을 기다리는 일은 맨 위에 올리지 않는다
+    const { C, R } = clients(W, D.brands, join(D.cards.filter(alive).map((c) => TL.mark(adapt(c, day)))), `${day}T12:00`, me, own), Q = me ? queueMine(R) : queue(R, day).filter((r) => !(r.c.stage === 'ask' && K.waiting(r.c.id)));   // 다른 사람의 답을 기다리는 일은 맨 위에 올리지 않는다
     /* 시트: 꺼져 있으면 표시를 모두 숨긴다. 5분 넘게 소식이 없으면 끊긴 것(서버가 알려 주고, 그 뒤로 흐른 시간은 여기서 센다). 주소는 구글 문서 주소일 때만 연다 */
     const now = Date.now(), sheet = SH && SH.on ? { check: SH.check || [], ok: /^https:\/\/docs\.google\.com\//.test(SH.url || ''), late: !!SH.late || (!!SH.seen && clock() - skew - new Date(SH.seen) > 5.5 * 6e4), seenAt: SH.seen ? hm(SH.seen) : '' } : null;
     /* 방금 들어온 일: 30분 동안, 그리고 그날에만 표시한다. 표시의 글은 들어온 지 얼마나 됐는지(방금, 12분 전) */
@@ -498,6 +503,7 @@ export function startBoard(host, api, opt = {}) {
     const d = o.dataset;
     if (d.close) return shut();
     if (K.click(d)) return;
+    if (TL.click(d, sel)) return;
     { const b = BR.click(d); if (b === 'open') { const i = +d.br; sel = 0; bsel = ''; root = false; tab = 'main'; clear(); BR.open(i); toast = null; render(); const h = $('.pn h3, .pn .cx'); return h && h.focus({ preventScroll: true }); } if (b) return; }
     if (d.bradd) return BR.add({ brand: f.brand || '공통', text: f.text, due: f.due || '', owner: owner() || '' }, () => { f = {}; tab = 'main'; pick = null; lensY = null; });
     if (d.qk) return QK.send(d.qk, () => { f = {}; tab = 'main'; pick = null; lensY = null; });

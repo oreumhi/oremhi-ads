@@ -176,6 +176,7 @@ export function match(p, r, today) {
   if (p.k === 'own') return !c.dec && !!c.own && iso(new Date(c.raw.made_at)) === today;   // 직원이 승인 없이 바로 한 일 가운데 오늘 것(quick.js)
   if (p.k === 'set') return !c.dec && !!c.apv && gap(today, c.apv) <= 1;
   if (p.k === 'new') return isNew(r, today);
+  if (p.k === 'tell') return !c.dec && c.tell === '준비' && ['watch', 'end'].includes(c.stage) && (r.md === undefined || r.md);   // 끝났는데 광고주에게 아직 안 알린 일(tell.js). 직원 화면에서는 내가 끝낸 일만
   if (p.k === 'dec') return c.dec === v;
   /* 직원이 보는 화면에서만 쓰는 것: 내 차례인 일 · 그 가운데 멈춰 둔 것 · 내가 끝낸 일 · 승인되면 나에게 올 일 · 내가 올려 승인을 기다리는 일(rank가 적어 둔 것) */
   if (p.k === 'my') return !!r.me;

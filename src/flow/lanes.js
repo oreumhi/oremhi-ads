@@ -37,7 +37,7 @@ export function chain(P, c) {
   const who = x.apply ? I('adj', '광고 바꿈') : c.stage === 'noone' || !x.worker ? { p: '?', l: '담당 없음' } : man(P, x.worker, c.stage === 'stop' ? '멈춤' : c.stage === 'work' ? (x.status === '진행중' ? '하는 중' : '시작 전') : x.worker);
   /* 직원이 바로 한 일(quick.js): 승인을 거치지 않는다. 값 바꿈은 바꾼 사람 → 지켜봄 → 끝, 광고주 부탁과 꺼진 광고는 시작한 곳 → 맡은 사람 → 끝 */
   if (c.own) {
-    const w = man(P, x.worker, c.own === 'did' ? '바꿈' : c.stage === 'stop' ? '멈춤' : c.stage === 'work' ? '하는 중' : x.worker), s = c.own === 'did' ? [w, I('eye', '지켜봄'), I('ok', '끝')] : [c.own === 'fire' ? I('plug', '꺼짐') : I('talk', '광고주'), w, I('ok', c.own === 'fire' ? '켜짐' : '끝')];
+    const w = man(P, x.worker, c.own === 'did' ? '바꿈' : c.stage === 'stop' ? '멈춤' : c.stage === 'work' ? (x.status === '대기' ? '시작 전' : '하는 중') : x.worker), s = c.own === 'did' ? [w, I('eye', '지켜봄'), I('ok', '끝')] : [c.own === 'fire' ? I('plug', '꺼짐') : I('talk', '광고주'), w, I('ok', c.own === 'fire' ? '켜짐' : '끝')];
     return { st: s, at: c.stage === 'end' ? 2 : 1, red: c.stage === 'stop' || (c.stage === 'work' && !!c.due && c.due < P.today) };
   }
   const st = [...(ord ? [] : [c.src === 'client' ? I('talk', '광고주') : c.src === 'staff' ? man(P, by ? by.name : '', by ? by.name : '직원') : I('look', 'Claude')]), man(P, boss(P), ord ? '시키심' : c.stage === 'ask' ? (P.sv ? '승인 기다림' : '정하실 차례') : '승인'), who, ...(look ? [I('eye', '지켜봄')] : []), c.dec === '반려' ? I('no', '안 함') : I('ok', c.out === '되돌림' ? '되돌림' : '끝')], b = ord ? 0 : 1;
