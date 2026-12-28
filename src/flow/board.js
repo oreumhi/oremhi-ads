@@ -11,6 +11,7 @@
 //   opt: now() 지금 시각(시험판이 날짜를 넘길 때 씀), pulse 달라졌는지 묻는 간격(5초), every 통째로 다시 읽는 간격(60초), wait 광고 적용을 기다리는 간격,
 //        top, bottom 화면 위와 아래에 가려진 높이(시험판의 틀과 도구 막대. 숫자나 함수), toast 알림이 떠 있는 시간(되돌리기가 붙으면 undo, 15초), guard 맨 위에서 승인한 뒤 잠깐 막는 시간(0.8초),
 //        fresh 방금 들어온 일의 표시가 붙어 있는 시간(30분. 날이 바뀌면 지운다), open(주소) 시트를 여는 법,
+//        lanes 세 갈래 그림(대표 화면에만). false로 주면 예전 화면 그대로다(lanes.js)
 //        hold 누른 자리에 새 단추가 떴을 때 그 단추가 잠깐 눌리지 않는 시간(0.45초. 두 번 눌러 엉뚱한 것이 정해지지 않게)
 //        shut(오류) 할 일을 못 읽었을 때 먼저 묻는다. true를 돌려주면 이 화면은 그 자리에서 멈춘다(직원에게 아직 열리지 않았을 때 예전 화면으로 바꾸려고. Flow.jsx)
 //   누가 무엇을 할 수 있는지는 서버가 정한다. 여기서 버튼을 감추는 것은 편의일 뿐이다.
@@ -22,6 +23,7 @@ import { esc, iso, mdw, gap, ago, won, dwon, way, wonPair, gainOf, toneOf, adapt
 import { hero, tree, rest, sub, pair, arrange, lensBar, jumpSel, finder, names, SRC, srcOf, bandsOf } from './tree.js';
 
 import { talks } from './talk.js';
+import { fire, big, chain } from './lanes.js';
 
 export { adapt, strategies };   // 관제 화면에 붙는 진행도(wallflow.js)가 쓴다
 
@@ -234,7 +236,7 @@ export function startBoard(host, api, opt = {}) {
     const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>${adm ? '시키신 말' : '대표님이 시키신 말'}</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by && flat(x.asked_text) !== flat(c.ez) ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
     /* 바뀔 값의 표. 되돌린 뒤에는 되돌린 방향(바꾼 값 → 원래 값)으로 보인다 */
     const tbl = !ap ? '' : x.reverted_at && x.revert && x.revert.rows && x.revert.rows.length ? `<h4>원래 값으로 되돌렸어요</h4>${rows(x.revert)}` : rows(ap) + (can && ap.ok && ap.live_at ? `<p class="dimp">${hm(ap.live_at)}에 읽은 값이에요. 누르시면 한 번 더 확인하고, 다르면 바꾸지 않아요.</p>` : '');
-    return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${!adm && x.asked_by === D.me && ['staff', 'client'].includes(x.source) ? '<span>내가 올린 일</span>' : by && !String(c.w).includes(by) ? `<span>${esc(by)} 님이 제안</span>` : ''}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${esc(wt)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>
+    return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${!adm && x.asked_by === D.me && ['staff', 'client'].includes(x.source) ? '<span>내가 올린 일</span>' : by && !String(c.w).includes(by) ? `<span>${esc(by)} 님이 제안</span>` : ''}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${esc(wt)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${V.lanes ? big(chain(V, c)) : ''}
     ${top}${tbl}
     ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${r.me ? '내 일' : nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(c)}`}${redo}${rule ? `<p class="nxt"><b>약속한 기준</b>${esc(rule)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${x.asked_text || ''} ${c.ask || ''} ${rule} ${can ? '' : state(c)}`)}${K.body(x)}${pre}${pf(`${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}`)}</div>`;
   }
@@ -297,12 +299,13 @@ export function startBoard(host, api, opt = {}) {
     const zero = !!me && !!own && !own.length, none = !me || !WALL || T ? '' : zero ? '아직 담당 브랜드가 없어요' : '담당 브랜드의 매출 자료가 아직 없어요';
     const mk = () => arrange({ W: host.clientWidth || 340, today: day, R, C, T, Q, qi, who: people(R, day), set: sets(R, day, !!me), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, flash, flashRow, guard: Date.now() < guard, qact: Q[qi] ? (me ? qactMine(Q[qi]) : qact(Q[qi])) : '', wallAt: WALL && WALL.at ? hm(WALL.at) : '', sheet, glyph: !me && !(SH && SH.on === false), fresh, freshRow, nid, tip, sv: me, myName: me ? D.name || '' : '', none, zero });
     let P = mk(); if (pick && ['born', 'chk'].includes(pick.k) && !P.stems.length) { pick = null; lensY = null; P = mk(); }   // 시간이 지나 비게 된 모아 보기는 저절로 꺼진다
+    Object.assign(P, { lanes: !me && opt.lanes !== false, folk: D.people || [], rule: crit });   // 세 갈래: 대표 화면에만
     P.offs = WALL && WALL.off ? WALL.off.map((x) => x.brand) : [];   // 광고가 꺼진 곳(이름은 이미 HTML로 바뀌어 있다). 금액은 보여 주지 않는다
     /* 꺼진 곳 띠: 이름을 누르면 그 광고주 말풍선. 이미 시키셨거나 하고 있는 일이 있으면 누가 하는 중인지 */
     const out = P.offs.length ? `<p class="bad offs"><b>비즈머니가 없어 광고가 꺼진 곳</b>${P.offs.map((n) => { const o = C.find((y) => esc(y.n) === n), a = o ? o.r.filter(going) : [], s = o && sug(o), had = s && asked(o, s.t, me);
       return `<span><button type="button" class="lk" data-b="${n}">${n}</button>${had ? `<small>${me ? (had.c.src === 'boss' ? '대표님이 시키셨어요' : '올렸어요') : '시키셨어요'} · ${brief(had.c)}</small>` : a.length ? `<small>진행 중 ${a.length}건 · ${[...new Set(a.map((r) => (r.c.stage === 'noone' ? '담당 없음' : nim0(r.c.who))))].slice(0, 2).join(', ')}</small>` : ''}</span>`; }).join('')}</p>` : '';
     const ph = P.W <= 820;
-    return { ...P, html: `${hero(P)}${K.news()}${out}${lensBar(P)}${tree(P)}${rest(P)}<p class="asof">할 일은 <b>${hm(okAt || D.at)}</b>에 확인했어요${T ? ` · 매출 자료는 ${mdw(T.day)}까지` : ''}${sheet && sheet.seenAt ? ` · 시트 소식은 ${sheet.seenAt}까지` : ''}</p><div class="dk">${P.many ? (ph ? jumpSel(P, '광고주 찾기') : finder(P)) : ''}<button type="button" class="up" data-top="1" aria-label="맨 위로">↑ 맨 위로</button></div>${P.many && !ph ? names(P) : ''}` };
+    return { ...P, html: `${hero(P)}${P.lanes ? fire(P) : ''}${K.news()}${P.lanes ? '' : out}${lensBar(P)}${tree(P)}${rest(P)}<p class="asof">할 일은 <b>${hm(okAt || D.at)}</b>에 확인했어요${T ? ` · 매출 자료는 ${mdw(T.day)}까지` : ''}${sheet && sheet.seenAt ? ` · 시트 소식은 ${sheet.seenAt}까지` : ''}</p><div class="dk">${P.many ? (ph ? jumpSel(P, '광고주 찾기') : finder(P)) : ''}<button type="button" class="up" data-top="1" aria-label="맨 위로">↑ 맨 위로</button></div>${P.many && !ph ? names(P) : ''}` };
   }
   /* 등록할 때 맡을 사람: 고르셨으면 그 사람, 아니면 그 광고주의 담당(있을 때) */
   const owner0 = (b) => { const o = V && b && V.C.find((x) => x.n === b), p = o && o.own && (D.people || []).find((x) => x.name === o.own); return p ? p.id : ''; };

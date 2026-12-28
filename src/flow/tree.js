@@ -17,6 +17,7 @@
 //         대표 화면이 만드는 글자는 한 글자도 달라지지 않는다(갈라지는 곳은 모두 P.sv로만 갈린다)
 // ============================================
 import { esc, md, mdw, wk, gap, ago, won, dwon, way, wonPair, gainOf, verdict, toneOf, rose, first, found, match, isNew, sug, asked, going, OFFSAY, BANDS, band } from './model.js';
+import { lanes, tri, folks, letter } from './lanes.js';   // 세 갈래(대표 화면에만: P.lanes)
 
 export const SRC = { boss: ['지시', '시키신 일'], staff: ['직원', '직원 제안'], client: ['광고주', '광고주 요청'], move: ['', '새 광고주 첫 할 일'], claude: ['', 'Claude 제안'] };
 /* 직원이 읽는 말: "시키신 일"은 대표님이 시키신 일이고, 첫 띠는 대표님이 정하실 차례라 직원에게는 승인을 기다리는 일이다 */
@@ -94,7 +95,7 @@ const risen = (o) => !!o.v && o.v.some(rose) && !o.v.some((r) => r.u && r.u.red 
 const upto = (a) => a.reduce((t, r, i) => (rose(r) ? i : t), -1);
 /* 직원마다 맡은 일과 늦은 일. 이름은 그 사람이 하고 있는 일만, "늦음"은 그 사람의 늦은 일만 모은다 */
 const mine = (P, p) => !!P.sv && p.n === P.myName;   // 직원이 보는 화면에서 그 줄이 나인지: 내 이름 대신 "내 일"이라고 쓴다
-const who = (P) => P.who.map((p) => `<span class="pp${p.late ? ' late' : ''}"><button type="button" ${pick(P, 'who', p.n)}><span>${mine(P, p) ? '내 일' : esc(p.n)}</span> <b>${p.cnt}건</b></button>${p.late ? `<button type="button" class="lt" ${pick(P, 'late', p.n)}>늦음 ${p.late}</button>` : ''}</span>`).join('');
+const who = (P) => P.who.map((p) => `<span class="pp${p.late ? ' late' : ''}"><button type="button" ${pick(P, 'who', p.n)}>${P.lanes ? `<i class="av">${esc(letter(p.n, P.folk))}</i>` : ''}<span>${mine(P, p) ? '내 일' : esc(p.n)}</span> <b>${p.cnt}건</b></button>${p.late ? `<button type="button" class="lt" ${pick(P, 'late', p.n)}>늦음 ${p.late}</button>` : ''}</span>`).join('');
 const fold = (o, more, open, g = '') => `<div class="nw${g}"><button type="button" class="mo" data-wide="${esc(o.n)}">${open ? '접기' : `＋ ${more}건 더`}</button></div>`;
 /* 미룬 것과 안 하기로 한 것은 따로 센다. 누르면 그것만 모아 보인다(거기서 다시 정할 수 있다) */
 const decs = (P) => [['보류', P.sv ? '미뤄진 것' : '미룬 것'], ['반려', '안 하기로 한 것']].map(([v, t]) => { const n = P.R.filter((r) => r.c.dec === v).length; return n ? `<button type="button" class="lnk" ${pick(P, 'dec', v)}>${t} ${n}</button>` : ''; }).join('');
@@ -117,7 +118,8 @@ function lensSel(P) {
    직원 제안(정하실 것에 있는 것만) · 늦은 일(사람마다) · 어제오늘 승인하거나 시키신 일이 어디까지 갔는지 · 어제오늘 확인한 일 · 할 일 없이 매출이 준 곳 · 시트에서 이름을 못 알아본 줄 · 방금 들어온 일. 오른쪽 끝에 시트
    "새 확인"은 지켜보는 중의 중간 확인까지 센다. 그래서 결과 띠의 건수와 다를 수 있고, 이름도 "결과"가 아니다 */
 function news(P) {
-  const a = [], late = P.who.filter((p) => p.n !== 'Claude' && p.late), piled = P.who.filter((p) => p.n !== 'Claude' && !p.late && p.cnt >= 5), res = P.R.filter((r) => isNew(r, P.today)), S = P.set;
+  const a = [], late = P.lanes ? [] : P.who.filter((p) => p.n !== 'Claude' && p.late), piled = P.lanes ? [] : P.who.filter((p) => p.n !== 'Claude' && !p.late && p.cnt >= 5),   // 세 갈래를 켜면 늦은 일은 바로 위 "맡긴 일"과 직원 칸에 있다
+     res = P.R.filter((r) => isNew(r, P.today)), S = P.set;
   /* 직원이 보는 화면: 맨 앞은 직원 제안이 아니라 내가 올려 승인을 기다리는 일, 사람 이름 가운데 나는 "내 일" */
   const sv = P.sv, st = sv ? P.R.filter((r) => r.ma).length : P.R.filter((r) => match({ k: 'ask', v: 'staff' }, r, P.today)).length, n1 = bornN(P), man = (p) => (mine(P, p) ? '<b>내 일</b>' : `<b>${esc(p.n)}</b> 님`);
   if (st) a.push(sv ? `<button type="button" class="nz st" ${pick(P, 'asked')} title="내가 올린 일 가운데 아직 승인을 기다리는 것. 누르면 그 일만 모여요"><i>내가 올린 일</i><b>${st}건</b><span>승인 기다림</span></button>` : `<button type="button" class="nz st" ${pick(P, 'ask', 'staff')} title="직원이 제안한 일 가운데 아직 정하지 않으신 것. 누르면 그 일만 모여요"><i>직원 제안</i><b>${st}건</b></button>`);
@@ -168,7 +170,7 @@ export function hero(P) {
     /* 직원이 보는 화면: 이 칸에는 내 차례인 일만 온다(model.js의 queueMine). 번호 붙은 것은 늦었거나 오늘까지인 내 일 */
     const { c } = r, g = gainOf(c.raw), k = sv ? (r.n ? '지금 가장 급한 내 일' : c.stage === 'stop' ? '멈춰 둔 내 일' : '내가 지금 할 일') : r.n ? '지금 가장 급한 것' : c.bad ? '결과가 나빠졌어요' : r.u ? '늦어지는 일' : '정하실 것';
     const txt = c.bad && g ? `하루 매출이 ${won(g.b.sales)}에서 ${won(g.a.sales)}이 됐어요 (${g.days}일 평균).` : c.w;
-    two = `<div class="kr"><span class="k${(r.u && r.u.red) || c.bad ? ' hot' : ''}">${P.qi ? `그다음 <i>${P.qi + 1}번째</i>` : k}</span>${Q.length > 1 ? `<button type="button" class="lnk" data-next="1">${P.qi === Q.length - 1 ? '처음 것으로 ›' : '다음 것 보기 ›'}</button>` : ''}</div><div class="row"><button type="button" class="t" data-open="${c.id}"><span class="h"><i class="br">${esc(c.brand)}</i>${r.u ? `<i class="tg ${r.u.red ? 'no' : tint(r.u.t)}">${esc(r.u.t)}</i>${r.u.t2 ? `<i class="tg ${tint(r.u.t2)}">${esc(r.u.t2)}</i>` : ''}` : c.bad && g ? `<i class="tg no">하루 ${dwon(g.d)}</i>` : ''}${SRC[c.src][0] ? `<i class="mk m-${c.src}">${srcOf(P)[c.src][1]}${P.glyph && c.from === 'sheet' ? SHEET : ''}</i>` : ''}</span><strong>${esc(c.ez)}</strong>${txt ? `<span class="w">${esc(txt)}</span>` : ''}</button><div class="ac${P.guard ? ' hold' : ''}">${P.qact}</div></div>`;
+    two = `<div class="kr"><span class="k${(r.u && r.u.red) || c.bad ? ' hot' : ''}">${P.qi ? `그다음 <i>${P.qi + 1}번째</i>` : k}</span>${Q.length > 1 ? `<button type="button" class="lnk" data-next="1">${P.qi === Q.length - 1 ? '처음 것으로 ›' : '다음 것 보기 ›'}</button>` : ''}</div><div class="row"><button type="button" class="t" data-open="${c.id}"><span class="h"><i class="br">${esc(c.brand)}</i>${r.u ? `<i class="tg ${r.u.red ? 'no' : tint(r.u.t)}">${esc(r.u.t)}</i>${r.u.t2 ? `<i class="tg ${tint(r.u.t2)}">${esc(r.u.t2)}</i>` : ''}` : c.bad && g ? `<i class="tg no">하루 ${dwon(g.d)}</i>` : ''}${SRC[c.src][0] ? `<i class="mk m-${c.src}">${srcOf(P)[c.src][1]}${P.glyph && c.from === 'sheet' ? SHEET : ''}</i>` : ''}</span><strong>${esc(c.ez)}</strong>${P.lanes && !c.bad ? tri(c, P.rule(c.raw)) : txt ? `<span class="w">${esc(txt)}</span>` : ''}</button><div class="ac${P.guard ? ' hold' : ''}">${P.qact}</div></div>`;
   } else if (sv) two = calmMine(P);
   else {
     /* 정하실 것이 없는 날: 가장 많이 준 곳과 잘되는 곳(둘 다 눌러서 볼 수 있다), 다음 확인일. "없음"이 무엇을 본 것인지는 사실만 적는다(자료가 들어온 때, 몇 곳인지, 그 가운데 Claude가 글을 쓴 곳) */
@@ -177,7 +179,7 @@ export function hero(P) {
     const s = dn && dn.act ? sug(dn) : null, rec = s && !asked(dn, s.t) ? `<p class="rec"><small>Claude가 권하는 일</small><span>${esc(s.t)}</span><button type="button" class="bt" data-go="boss" data-bn="${esc(dn.n)}" data-sug="1" aria-label="${esc(`${dn.n}에 ${s.t} 시키기`)}">시키기</button></p>` : '';   // 이미 시키셨으면 다시 권하지 않는다
     two = `<span class="k kq"><b>지금 정하실 것이 없어요</b>${T ? `<i>${P.wallAt ? `${P.wallAt}에 들어온 ` : ''}매출 자료 ${T.n}곳 가운데 Claude가 까닭을 적은 곳은 ${T.read}곳</i>` : ''}</span><div class="calm">${dn ? `<p><b class="dn">가장 많이 준 곳</b>${lk(dn)}, 최근 7일 매출 ${dwon(dn.d)} · ${dn.off ? `${OFFSAY} · ` : ''}${doing ? `진행 중인 일 ${doing}건` : '하고 있는 일이 없어요'}</p>${rec}` : ''}${up ? `<p><b class="up">잘되고 있는 곳</b>${lk(up)}, 최근 7일 매출 ${dwon(up.d)}</p>` : ''}${nx ? `<p><b>다음 확인</b>${mdw(nx.c.next)} ${esc(nx.c.brand)}, ${esc(nx.c.t)}</p>` : ''}${!dn && !up && !nx ? '<p>새로 올라오면 가장 급한 것부터 여기에 보여요.</p>' : ''}</div>`;
   }
-  return `<section class="hero" aria-label="오늘 먼저 볼 것"><div class="h1">${one}</div><div class="h2"${r ? ` data-id="${r.c.id}"` : ''}>${two}</div>${sv ? `<div class="h3"><span class="k">내 할 일</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'my')} aria-label="내 할 일 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 할 일 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}<button type="button" class="bt" data-go="staff">제안하기</button></div>` : `<div class="h3"><span class="k">정하실 것</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'band', 'ask')} aria-label="정하실 것 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 정하실 것 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}<button type="button" class="bt" data-go="boss">일 시키기</button></div>`}${news(P)}</section>`;
+  return `<section class="hero" aria-label="오늘 먼저 볼 것"><div class="h1">${one}</div><div class="h2"${r ? ` data-id="${r.c.id}"` : ''}>${two}</div>${sv ? `<div class="h3"><span class="k">내 할 일</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'my')} aria-label="내 할 일 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 할 일 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}<button type="button" class="bt" data-go="staff">제안하기</button></div>` : `<div class="h3"><span class="k">정하실 것</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'band', 'ask')} aria-label="정하실 것 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 정하실 것 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}<button type="button" class="bt" data-go="boss">일 시키기</button></div>`}${P.lanes ? lanes(P, pick) : ''}${news(P)}</section>`;
 }
 /* 모아 보는 동안 화면 위에 붙어 있는 줄: 무엇을 몇 건 보는 중인지와 전체 보기 */
 export function lensBar(P) {
@@ -316,7 +318,7 @@ function phone(P, goal, add, none) {
     const a = o.v.slice().sort((x, y) => bi(x.c) - bi(y.c) || x.i - y.i), open = P.wide[o.n] && a.length > CAPP, show = P.wide[o.n] ? a : a.slice(0, CAPP), more = a.length - show.length; let pb = -1;
     const g = upto(a) < 0 || !risen(o) ? -1 : upto(a) === upto(show) ? upto(show) : show.length, gc = (j) => (j < g ? ' gr' : j === g ? ' ge' : '');   // 좋아진 결과까지의 줄기는 초록
     return `<div class="pc">${head(P, o, od)}<div class="pk${g >= 0 ? ' gr' : ''}">${show.map((r, j) => { const b = bi(r.c), cap = b === pb ? '' : `<span class="bk b-${BN[b][0]}${j <= g ? ' gr' : ''}">${BN[b][1]}</span>`; pb = b; return `${cap}<div class="nw${gc(j)}">${node(P, r, o.own)}</div>`; }).join('')}${more || open ? fold(o, more, open, gc(show.length)) : ''}</div></div>`; }).join('');
-  return `<section class="tp" aria-label="업무 나무">${lens ? '' : `${cnt}${P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}`}${jump}${goal}${none}<div class="pl">${rows}${lens ? '' : `<div class="pc add${P.sv ? ' pr' : ''}">${add}</div>`}</div>${legend(P)}</section>`;
+  return `<section class="tp" aria-label="업무 나무">${lens ? '' : `${cnt}${P.lanes ? `<div class="pps l3">${folks(P, pick)}</div>` : P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}`}${jump}${goal}${none}<div class="pl">${rows}${lens ? '' : `<div class="pc add${P.sv ? ' pr' : ''}">${add}</div>`}</div>${legend(P)}</section>`;
 }
 
 /* ── 할 일이 없는 광고주: 이름은 빠짐없이, 작게. 최근 7일 매출이 앞 7일보다 10만 원 넘게 늘고 준 것으로 묶는다. 모아 보는 동안에는 그리지 않는다 ── */

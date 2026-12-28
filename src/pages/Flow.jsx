@@ -4,6 +4,7 @@
 import React, { useEffect, useRef } from 'react';
 import '../flow/board.css';
 import '../flow/talk.css';
+import '../flow/lanes.css';
 import { startBoard } from '../flow/board.js';
 import { flowList, flowCall, flowPulse, flowSheet, flowTalks, cardStatus, wallToday } from '../ops';
 
