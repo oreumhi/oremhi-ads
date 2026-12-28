@@ -258,7 +258,7 @@ export function startBoard(host, api, opt = {}) {
   function gpanel() {
     const L = V.C.filter((o) => o.kind === 'data' && !o.cut), dn = L.filter((o) => o.d <= -1e5).sort((a, b) => a.d - b.d).slice(0, 3), up = L.filter((o) => o.d >= 1e5).sort((a, b) => b.d - a.d).slice(0, 3);
     const row = (o) => `<button type="button" class="ln one" data-b="${esc(o.n)}"><b>${esc(o.n)} <em class="${way(o.d)}">${dwon(o.d)}</em></b><small>${o.off ? '광고 꺼짐 · ' : ''}${o.v0.length ? `할 일 ${o.v0.length}건` : '하고 있는 일이 없어요'}${o.own ? ` · 담당 ${esc(o.own)}` : ''}</small></button>`;
-    return `<div class="pn" role="dialog" aria-label="매출 키우기"><header><span class="br">매출 키우기</span>${T ? `<span>${T.old > 0 ? `${mdw(T.day)}까지` : '최근'} 7일</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">어디서 늘고 줄었나</h3>${T ? `<p class="wy">${D.admin ? '' : '담당 '}${T.n}곳의 7일 매출 ${won(T.r7)} · 앞 7일보다 <b class="${way(T.r7 - T.p7)}">${dwon(T.r7 - T.p7)}</b></p>` : '<p class="wy">매출 자료를 읽지 못했어요.</p>'}${dn.length ? `<h4>많이 준 곳</h4>${dn.map(row).join('')}` : ''}${up.length ? `<h4>많이 는 곳</h4>${up.map(row).join('')}` : ''}${T && !dn.length && !up.length ? '<p class="dimp">10만 원 넘게 늘거나 준 곳이 없어요.</p>' : ''}${pf('')}</div>`;
+    return `<div class="pn" role="dialog" aria-label="매출 키우기"><header><span class="br">매출 키우기</span>${T ? `<span>${T.old > 0 ? `${mdw(T.day)}까지` : '최근'} 7일</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header><h3 tabindex="-1">어디서 늘고 줄었나</h3>${T ? `<p class="wy">${D.admin ? '' : '담당 '}${T.n}곳의 7일 매출 ${won(T.r7)} · 앞 7일보다 <b class="${way(T.r7 - T.p7)}">${dwon(T.r7 - T.p7)}</b></p>` : `<p class="wy">${V.none || '매출 자료를 읽지 못했어요'}.</p>`}${dn.length ? `<h4>많이 준 곳</h4>${dn.map(row).join('')}` : ''}${up.length ? `<h4>많이 는 곳</h4>${up.map(row).join('')}` : ''}${T && !dn.length && !up.length ? '<p class="dimp">10만 원 넘게 늘거나 준 곳이 없어요.</p>' : ''}${pf('')}</div>`;
   }
 
   /* ── 말풍선: 경고 둘(어제 매출 자료가 아직 없어요, 시트 연결 끊김). 무엇이 안 들어왔고 지금 무엇을 보고 있는지 두 줄로. 화면이 아는 것만 쓴다(언제 들어올지는 지어내지 않는다) ── */
@@ -286,8 +286,8 @@ export function startBoard(host, api, opt = {}) {
     if (orderDay !== day) { order.length = 0; orderDay = day; }
     T = WALL ? total(W, iso(WALL.day), day) : null;
     /* 직원에게 매출 숫자가 없을 때 그 까닭(읽지 못한 것과 다르다): 담당 브랜드가 없거나, 담당 브랜드에 매출 자료가 아직 없다 */
-    const none = !me || !WALL || T ? '' : own && !own.length ? '아직 담당 브랜드가 없어요' : '담당 브랜드의 매출 자료가 아직 없어요';
-    const mk = () => arrange({ W: host.clientWidth || 340, today: day, R, C, T, Q, qi, who: people(R, day), set: sets(R, day, !!me), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, flash, flashRow, guard: Date.now() < guard, qact: Q[qi] ? (me ? qactMine(Q[qi]) : qact(Q[qi])) : '', wallAt: WALL && WALL.at ? hm(WALL.at) : '', sheet, glyph: !me && !(SH && SH.on === false), fresh, freshRow, nid, tip, sv: me, myName: me ? D.name || '' : '', none });
+    const zero = !!me && !!own && !own.length, none = !me || !WALL || T ? '' : zero ? '아직 담당 브랜드가 없어요' : '담당 브랜드의 매출 자료가 아직 없어요';
+    const mk = () => arrange({ W: host.clientWidth || 340, today: day, R, C, T, Q, qi, who: people(R, day), set: sets(R, day, !!me), pick, open: sel, top: Q[qi] ? Q[qi].c.id : 0, wide, order, flash, flashRow, guard: Date.now() < guard, qact: Q[qi] ? (me ? qactMine(Q[qi]) : qact(Q[qi])) : '', wallAt: WALL && WALL.at ? hm(WALL.at) : '', sheet, glyph: !me && !(SH && SH.on === false), fresh, freshRow, nid, tip, sv: me, myName: me ? D.name || '' : '', none, zero });
     let P = mk(); if (pick && ['born', 'chk'].includes(pick.k) && !P.stems.length) { pick = null; lensY = null; P = mk(); }   // 시간이 지나 비게 된 모아 보기는 저절로 꺼진다
     P.offs = WALL && WALL.off ? WALL.off.map((x) => x.brand) : [];   // 광고가 꺼진 곳(이름은 이미 HTML로 바뀌어 있다). 금액은 보여 주지 않는다
     /* 꺼진 곳 띠: 이름을 누르면 그 광고주 말풍선. 이미 시키셨거나 하고 있는 일이 있으면 누가 하는 중인지 */

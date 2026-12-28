@@ -152,7 +152,8 @@ function calmMine(P) {
 export function hero(P) {
   const { T, Q } = P, r = Q[P.qi], sv = P.sv, n = sv ? P.R.filter((x) => x.me).length : P.R.filter((x) => !x.c.dec && band(x.c) === 'ask').length, hot = hotN(P);
   let one, two;
-  if (!T) one = sv ? `<span class="k">담당 어제 매출</span><b class="v q">모름</b><p class="s">${P.none || '매출 자료를 읽지 못했어요'}</p>` : '<span class="k">어제 매출</span><b class="v q">모름</b><p class="s">매출 자료를 읽지 못했어요</p>';
+  /* 직원: 매출 숫자가 없는 까닭을 말한다. 담당 브랜드가 아직 없으면 모르는 것이 아니라 없는 것이라 "–" */
+  if (!T) one = sv ? `<span class="k">담당 어제 매출</span><b class="v q"${P.zero && P.none ? ' aria-label="없음"' : ''}>${P.zero && P.none ? '–' : '모름'}</b><p class="s">${P.none || '매출 자료를 읽지 못했어요'}</p>` : '<span class="k">어제 매출</span><b class="v q">모름</b><p class="s">매출 자료를 읽지 못했어요</p>';
   else {
     const old = T.old > 0, m = Math.max(...T.bars, 1), roas = T.cost ? Math.round((T.y / T.cost) * 100).toLocaleString('ko-KR') : null;
     const bar = (x, i) => `<i class="${i === 13 ? 'y' : i === 6 ? 'w' : ''}" style="--h:${Math.max(6, (x / m) * 100).toFixed(0)}%" data-t="${mdw(ago(T.day, 13 - i))} ${won(x)}"></i>`;   // 칸 전체가 마우스 자리다(낮은 막대도 짚기 쉽게)
@@ -202,7 +203,9 @@ function label(P, k, name, a, full) {
 function legend(P) {
   if (P.pick && !['src', 'from'].includes(P.pick.k)) return '';   // 다른 것을 모아 보는 동안에는 뺀다: 전체를 센 건수가 지금 보이는 일의 건수로 읽힌다
   const L = P.R.filter((r) => !r.c.dec), sh = P.glyph ? L.filter((r) => r.c.from === 'sheet').length : 0, chk = P.sheet ? P.sheet.check.length : 0;
-  return `<div class="lgd" role="group" aria-label="누가 올린 일인지 모아 보기"><span>누가 올린 일인지</span>${['boss', 'staff', 'client', 'claude'].map((k) => { const n = L.filter((r) => r.c.src === k).length; return n ? `<button type="button" ${pick(P, 'src', k)}>${SRC[k][0] ? `<i class="og o-${k}">${SRC[k][0]}</i>` : ''}${srcOf(P)[k][1]} <b>${n}</b>${SRC[k][0] ? '' : '<small>표시 없음</small>'}</button>` : ''; }).join('')}${sh || chk ? `<button type="button" ${pick(P, 'from', 'sheet')}><i class="og o-claude">${SHEET}</i>시트에서 온 일 <b>${sh}</b>${chk ? `<small>이름 확인 ${chk}줄 따로</small>` : ''}</button>` : ''}</div>`;
+  const b = `${['boss', 'staff', 'client', 'claude'].map((k) => { const n = L.filter((r) => r.c.src === k).length; return n ? `<button type="button" ${pick(P, 'src', k)}>${SRC[k][0] ? `<i class="og o-${k}">${SRC[k][0]}</i>` : ''}${srcOf(P)[k][1]} <b>${n}</b>${SRC[k][0] ? '' : '<small>표시 없음</small>'}</button>` : ''; }).join('')}${sh || chk ? `<button type="button" ${pick(P, 'from', 'sheet')}><i class="og o-claude">${SHEET}</i>시트에서 온 일 <b>${sh}</b>${chk ? `<small>이름 확인 ${chk}줄 따로</small>` : ''}</button>` : ''}`;
+  if (P.sv && !b) return '';   /* 직원이 보는 화면에 일이 하나도 없으면 제목만 남기지 않는다 */
+  return `<div class="lgd" role="group" aria-label="누가 올린 일인지 모아 보기"><span>누가 올린 일인지</span>${b}</div>`;
 }
 
 /* ── 줄의 차례와 모아 보기 ──
@@ -290,7 +293,7 @@ export function tree(P) {
   const lgrid = (cols, ri) => `<div class="mx" style="${cols0}">${ri ? '' : sel}${back}${cols.map((o, i) => `<div class="hw rl" style="grid-row:1;grid-column:${i + 2}">${head(P, o)}</div><div class="ce last" style="grid-row:2;grid-column:${i + 2}">${lone(P, o)}</div>`).join('')}<div class="bn b-idle" style="grid-row:2;grid-column:1 / -1"></div><div class="blw" style="grid-row:2;grid-column:1">${ri ? '<span class="bl mini">하는 일 없음</span>' : `<div class="bl"><h3>하는 일 없음 <b>${stems.length}</b></h3><span class="no">${stems[0].days}일 ${dwon(stems.reduce((t, o) => t + o.d, 0))}</span></div>`}</div></div>`;
   const body = none || rows.map((cols, ri) => `<div class="rw${ri < rows.length - 1 ? ' go' : ri ? ' fin' : ''}">${ri ? `<div class="bh"><svg class="bar" viewBox="0 0 ${(x0 + gut + cw * n).toFixed(1)} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${bar(cols.length, ri === rows.length - 1)}"/></svg>${tag(ri)}</div>` : `<svg class="fan" viewBox="0 0 ${n * 100} 30" preserveAspectRatio="none" aria-hidden="true">${fan}</svg>`}${(idle ? lgrid : grid)(cols, ri)}</div>`).join('');
   const note = !lens && P.idle.length ? `할 일이 없는 광고주 ${P.idle.length}곳은 아래에 있어요 ↓` : '';
-  return `<section class="tr${side < 100 ? ' nar' : ''}" style="--lane:${lane}px;--gut:${gut}px;--side:${side}px;--rw:${rw}px;width:${tw}px" aria-label="업무 나무"><div class="rt">${many ? `<i class="ar"></i>${tag(0)}` : ''}${goal}${lens || sv ? '' : '<i class="dl"></i>'}</div>${body}${lens && !legend(P) ? '' : `<div class="ft">${legend(P)}${note ? `<span class="dn2">${note}</span>` : ''}</div>`}</section>`;
+  return `<section class="tr${side < 100 ? ' nar' : ''}" style="--lane:${lane}px;--gut:${gut}px;--side:${side}px;--rw:${rw}px;width:${tw}px" aria-label="업무 나무"><div class="rt">${many ? `<i class="ar"></i>${tag(0)}` : ''}${goal}${lens || sv ? '' : '<i class="dl"></i>'}</div>${body}${(lens || (sv && !note)) && !legend(P) ? '' : `<div class="ft">${legend(P)}${note ? `<span class="dn2">${note}</span>` : ''}</div>`}</section>`;
 }
 /* 광고주 찾기(PC): 이름을 쳐서 찾는다. 브라우저가 목록(names)에서 걸러 보여 주고, 고르거나 Enter를 누르면 그 광고주로 간다
    광고주가 많을 때만 나무 머리의 모아 보기 아래에 있고, 아래로 내려가면 화면 구석에도 있다 */
@@ -321,9 +324,11 @@ export function rest(P) {
   if (P.pick) return '';
   const all = P.C.filter((o) => o.kind !== 'co' && o.kind !== 'all' && o.kind !== 'out'), a = P.idle, sv = P.sv;   // 직원이 보는 화면: 담당 브랜드만 세고("담당 N곳"), 새 광고주 넣기는 없다
   const has = (o) => o.kind === 'data' && !o.cut;
+  /* 담당 브랜드가 아직 없는 직원: "할 일이 없는 광고주 0곳"이 아니라 담당이 아직 없다는 것과 누가 정하는지를 말한다 */
+  if (sv && !all.length) return '<section class="bd" aria-label="담당 브랜드"><header><h2>담당 브랜드 <b>0곳</b></h2></header><div class="tbs"><p class="dimp">아직 담당 브랜드가 없어요. 담당 브랜드는 설정에서 대표님이 정해요.</p></div></section>';
   const G = [['dn', '줄어든 곳', (o) => has(o) && o.d <= -1e5, (x, y) => x.d - y.d], ['eq', '비슷한 곳', (o) => has(o) && Math.abs(o.d) < 1e5, (x, y) => y.a - x.a], ['up', '늘어난 곳', (o) => has(o) && o.d >= 1e5, (x, y) => y.d - x.d],
     ['new', '새로 맡은 곳', (o) => o.kind === 'new', () => 0], ['none', '매출 자료가 없는 곳', (o) => o.kind === 'none' || (o.kind === 'data' && !!o.cut), (x, y) => (y.cut || 0) - (x.cut || 0) || ko(x.n, y.n)]];
   const tip = (o) => (o.kind === 'data' ? (o.cut ? `<small>최근 ${o.cut}일 없음</small>` : `<small>${o.off ? '광고 꺼짐 · ' : ''}${dwon(o.d)}</small>`) : o.kind === 'new' ? `<small>${o.starts ? `${md(o.starts)} 시작` : '새로 맡음'}</small>` : o.last ? `<small>${esc(o.last)} 마지막</small>` : o.seen ? `<small>${md(o.seen)} 보고</small>` : '');
   return `<section class="bd" aria-label="할 일이 없는 광고주"><header><h2>할 일이 없는 광고주 <b>${a.length}곳</b></h2><span>${sv ? '담당' : '전체'} ${all.length}곳${a.some((o) => o.kind === 'data') ? ' · 숫자는 7일 매출이 앞 7일보다 늘고 준 금액' : ''}</span>${sv ? '' : '<button type="button" class="bt" data-go="move">새 광고주 넣기</button>'}</header>
-  <div class="tbs">${G.map(([k, name, f, s]) => { const g = a.filter(f).sort(s); return g.length ? `<div class="grp g-${k}"><span class="gt">${name} <b>${g.length}</b></span>${g.map((o) => `<button type="button" class="tb" data-b="${esc(o.n)}"><b>${esc(o.n)}</b>${tip(o)}</button>`).join('')}</div>` : ''; }).join('') || `<p class="dimp">${sv && !all.length ? '아직 담당 브랜드가 없어요. 담당 브랜드는 설정에서 대표님이 정해요.' : '모든 광고주에 할 일이 있어요.'}</p>`}</div></section>`;
+  <div class="tbs">${G.map(([k, name, f, s]) => { const g = a.filter(f).sort(s); return g.length ? `<div class="grp g-${k}"><span class="gt">${name} <b>${g.length}</b></span>${g.map((o) => `<button type="button" class="tb" data-b="${esc(o.n)}"><b>${esc(o.n)}</b>${tip(o)}</button>`).join('')}</div>` : ''; }).join('') || '<p class="dimp">모든 광고주에 할 일이 있어요.</p>'}</div></section>`;
 }
