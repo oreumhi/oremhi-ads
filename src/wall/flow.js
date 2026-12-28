@@ -3,6 +3,7 @@
 //   flow = { now, brands:{이름:{goal}}, strats:[{id,brand,name,why}], cards:[…], found:{…}, one:{…}, ex }
 //   card = { id, brand, s, t, k:'제안|확인|요청', stage:'ask|work|watch|end', hold, who, due, days, out, chk:[{n:'day|week|month',t,d,ok}] }
 //   한 일은 한 자리에만 있다. stage = 어디까지 왔나, hold = 지금 누구 차례인가
+//   mine: 직원이 보는 화면(담당 브랜드의 일만 온다). 정하는 사람은 대표님이므로 "정하시면" 대신 "대표님이 정하시면"이라고 쓴다
 // ============================================
 const WK = '일월화수목금토';
 export const ST = { ask: ['승인 대기', 'amb'], work: ['작업 중', 'ink'], watch: ['관찰 중', 'blu'], end: ['효과 확인', 'grn'] };
@@ -10,7 +11,7 @@ const ORD = ['ask', 'work', 'watch', 'end'];
 export const OUT = { 키우기: 'grn', 유지: 'gry', 되돌리기: 'red', '다음 제안': 'gry' };
 const PAGE = 1536, TALL = 500;
 
-export function flowScenes(F, { head, brand, man, sg, cls }) {
+export function flowScenes(F, { head, brand, man, sg, cls, mine }) {
   if (!F || !F.cards || !F.cards.length) return [];
   const T0 = new Date(F.now.slice(0, 10) + 'T00:00:00'), dt = (s) => new Date(s + 'T00:00:00'), gap = (s) => Math.round((dt(s) - T0) / 864e5);
   const md = (s) => { const d = dt(s); return `${d.getMonth() + 1}/${d.getDate()}`; }, mdw = (s) => `${md(s)}(${WK[dt(s).getDay()]})`;
@@ -89,7 +90,7 @@ export function flowScenes(F, { head, brand, man, sg, cls }) {
   const sWho = () => {
     const P = F.people.map((p) => { const now = live.filter((c) => c.hold === p.n), soon = live.filter((c) => c.hold !== p.n && c.who === p.n && c.stage === 'ask'), l = now.filter(late); return { ...p, now, soon, l, old: Math.max(0, ...now.map((c) => c.days || 0)) }; });
     const m = [...P].sort((a, b) => b.l.length * 100 + b.now.length - a.l.length * 100 - a.now.length)[0], ask = at('ask').length, go = P.filter((p) => p.soon.length).map((p) => `${p.n} ${p.soon.length}건`);
-    const line = ask && ask === live.length ? `정하시면 ${go.join(', ')}이 바로 움직여요.` : m.l.length ? `<span class="red">${m.n}</span>에게 밀린 일이 ${m.l.length}건 있어요.` : `가장 많이 쥔 쪽은 ${m.n}, ${m.now.length}건이에요.`;
+    const line = ask && ask === live.length ? `${mine ? '대표님이 정하시면' : '정하시면'} ${go.join(', ')}이 바로 움직여요.` : m.l.length ? `<span class="red">${m.n}</span>에게 밀린 일이 ${m.l.length}건 있어요.` : `가장 많이 쥔 쪽은 ${m.n}, ${m.now.length}건이에요.`;
     return head('차례', m.l.length ? 'red' : 'amb', '지금 누구 차례인가', `끝나지 않은 일 ${live.length}건`, line, tag)
       + `<div class="pw">${P.map((p, i) => `<div class="pp" data-s="${i}"><div class="pn"><b>${p.n}</b><small>${p.r}</small></div><div class="pc n ${p.l.length ? 'red' : p.now.length ? '' : 'gry'}">${p.now.length}</div><div class="pb">${p.now.map((c) => `<i class="${col(c)}"></i>`).join('')}${p.soon.map(() => '<i class="nx"></i>').join('')}</div><div class="pt">${p.l.length ? `<b class="red">밀린 일 ${p.l.length}건</b>` : p.now.length ? `<b>${p.now[0].stage === 'watch' ? '지켜보는 중' : '밀린 일 없음'}</b>` : '<b class="gry">지금은 없음</b>'}<small>${p.now.length && p.now[0].stage === 'watch' ? `다음 확인 ${mdw(p.now.map(next).filter(Boolean).map((x) => x.d).sort()[0])}` : p.now.length ? `가장 오래된 것 ${p.old ? p.old + '일째' : '오늘 들어옴'}` : p.soon.length ? `승인되면 ${p.soon.length}건` : '&nbsp;'}</small></div></div>`).join('')}</div>
       <div class="lgd" style="margin:1.2rem 0 0"><span><i style="background:var(--amb)"></i>승인 대기</span><span><i style="background:var(--ink)"></i>작업 중</span><span><i style="background:var(--blu)"></i>관찰 중</span><span><i style="background:var(--red)"></i>날짜가 지남</span><span><i class="nx"></i>앞 단계가 끝나면 올 일</span></div>`;

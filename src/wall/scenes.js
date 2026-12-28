@@ -2,6 +2,8 @@
 // 관제 화면: 하루치 자료(wall_today)를 받아 장면 목록으로 바꾼다. 화면 돌리기는 engine.js
 //   payload = { at, data: ops.wall_days.data, notes: { 브랜드: 글 }, live }
 //   글(notes)은 자료와 같은 날짜 것만 서버가 준다. 없는 브랜드는 auto.js가 숫자로만 만든다.
+//   직원에게는 서버가 담당 브랜드만으로 줄여 보낸다(payload.scope === 'mine'. 작년과 시간대도 담당 브랜드만으로 다시 낸 것이고, 없으면 비어 있다).
+//   그때는 첫 장면의 이름이 "내 담당 브랜드"이고, 브랜드가 몇 곳 안 돼도(한 곳, 광고비가 없는 주, 작년 자료가 빈 주) 숫자가 깨지지 않게 한다. 대표님 화면은 그대로다.
 // ============================================
 import { autoNote } from './auto.js';
 import { flowScenes } from './flow.js';
@@ -14,6 +16,7 @@ const md=d=>`${d.getMonth()+1}/${d.getDate()}`,rng=(a,b)=>`${md(a)}~${a.getMonth
 
 export function buildWall(input){
 const payload=clean(input),SRC=payload.data,NOTES=payload.notes||{},LIVE=payload.live||{},OFF=(LIVE.off||[]).map(x=>x.brand);
+const MINE=payload.scope==='mine',APV=MINE?'승인되기 전에는':'승인하시기 전에는';   // 직원이 보는 화면인지, 권하는 일 아래의 말(승인하는 사람은 대표님이다)
 const D0=new Date(SRC.day+'T00:00:00'),DT=Array.from({length:14},(_,i)=>addD(D0,i-13)),dl=i=>`${DT[i].getDate()===1?md(DT[i]):DT[i].getDate()} ${WK[DT[i].getDay()]}`,isWe=i=>DT[i].getDay()%6===0;
 const sum=(a,k)=>a.reduce((s,x)=>s+(x?x[k]:0),0);
 const cm=n=>Math.round(n).toLocaleString('ko-KR'),man=n=>cm(n/1e4),sg=n=>Math.abs(n)<5e3?'0':(n>0?'+':'−')+man(Math.abs(n));
@@ -45,7 +48,7 @@ const head=(t,c,h,meta,say,x='')=>`<div class="head">${ring(t,c)}<div class="ttl
 const num=(k,v,u,d,w)=>`<div class="${w||''}"><div class="k">${k}</div><div class="v n">${v}<small>${u}</small></div><div class="d">${d}</div></div>`;
 const cls=n=>n>=5e3?'grn':n<=-5e3?'red':'gry';
 const H=v=>`calc((100% - 2.4rem)*${v.toFixed(3)})`;
-const chart=(day,o={})=>{const R=day.map(x=>x?x.r:0),K=day.map(x=>x?x.k:0),mr=Math.max(...R),mk=Math.max(...K),li=day.reduce((m,x,i)=>x?i:m,0),top=R.indexOf(mr);
+const chart=(day,o={})=>{const R=day.map(x=>x?x.r:0),K=day.map(x=>x?x.k:0),mr=Math.max(...R)||(MINE?1:0),mk=Math.max(...K)||(MINE?1:0),li=day.reduce((m,x,i)=>x?i:m,0),top=R.indexOf(mr);
  return `<div class="chart"${o.st?` style="--now:var(--${ST[o.st][1]})"`:''}><div class="cap"><b>하루 매출</b><span>흐린 막대는 앞 7일</span><span>단위 만 원</span></div><div class="bars">${day.map((x,i)=>`<div class="c ${i>6?'w1':''} ${i===li?'now':''} ${isWe(i)?'we':''}">${x?`<div class="a">${i>6||i===top?`<div class="t n">${man(x.r)}</div>`:''}<i style="height:${H(x.r/mr)}"></i></div>`:`<div class="a"><div class="no">자료<br>없음</div></div>`}<div class="x">${dl(i)}</div></div>`).join('')}</div>
  <div class="cl"><span>하루 광고비</span><span>가장 많은 날 ${man(mk)}만 원 · ${md(DT[li])} ${man(K[li])}만 원</span></div><div class="costs">${K.map((k,i)=>`<i class="${i>6?'w1':''}" style="height:${Math.max(2,k/mk*100).toFixed(1)}%"></i>`).join('')}</div>${o.ev?`<div class="ev"><b>있던 일</b> ${o.ev}</div>`:''}</div>`};
 const pair=(v,m,neg='dn',pos='up')=>`<div class="m"><div>${v<0?`<i class="${neg}" style="width:${Math.max(1.5,-v/m*100).toFixed(1)}%"></i>`:''}</div><div>${v>0?`<i class="${pos}" style="width:${Math.max(1.5,v/m*100).toFixed(1)}%"></i>`:''}</div></div>`;
@@ -56,11 +59,11 @@ const split=b=>{const {a,p}=b;if(!a.v||!p.v||a.r===p.r)return'';const L=(a.r-p.r
 const bizBox=b=>b.off?`<div class="biz"><div><b>비즈머니가 없어 광고가 꺼졌어요</b><small>충전하면 다시 나가요</small></div></div>`:'';
 const T=DT.map((_,i)=>({r:B.reduce((s,b)=>s+(b.day&&b.day[i]?b.day[i].r:0),0),k:B.reduce((s,b)=>s+(b.day&&b.day[i]?b.day[i].k:0),0)}));
 const sAll=()=>{const r=sum(T.slice(7),'r'),r0=sum(T.slice(0,7),'r'),k=sum(T.slice(7),'k'),k0=sum(T.slice(0,7),'k'),live=B.filter(b=>b.day);
- const up=[...live].sort((x,y)=>y.d-x.d).slice(0,3),dn=[...live].sort((x,y)=>x.d-y.d).slice(0,3).reverse(),mv=[...up,...dn],m=Math.max(...mv.map(b=>Math.abs(b.d)));
- return head('전체','grn','오늘의 오름히',`광고 중 ${live.length}개 브랜드`,`급한 브랜드 <span class="red">${by('red').length}개</span>, 키울 브랜드 <span class="grn">${by('grn').length}개</span>예요.`)+`<div class="cols"><div class="L"><div class="nums">${num(`매출 (${rng(DT[7],DT[13])}, 7일)`,eok(r),'',`<b class="${cls(r-r0)}">${sg(r-r0)}만 원</b> · 앞 7일보다`,'w')}${num('광고비',man(k),'만 원',`${sg(k-k0)}만 원`)}${num('ROAS',Math.round(r/(k||1)*100),'%',`앞 7일 ${Math.round(r0/k0*100)}%`)}</div>${chart(T,{ev:live.some(b=>b.cut)?`${live.filter(b=>b.cut).map(b=>b.name).join(', ')} 자료가 며칠 빠져 있어요`:''})}</div>
+ const up=[...live].sort((x,y)=>y.d-x.d).slice(0,3),dn=[...live].sort((x,y)=>x.d-y.d).slice(0,3).reverse(),mv=MINE&&live.length<6?[...live].sort((x,y)=>y.d-x.d):[...up,...dn],m=Math.max(...mv.map(b=>Math.abs(b.d)));   // 담당이 여섯 곳이 안 되면 같은 곳이 두 번 나오지 않게 한 번씩만
+ return head(MINE?'담당':'전체','grn',MINE?'내 담당 브랜드':'오늘의 오름히',`광고 중 ${live.length}개 브랜드`,`급한 브랜드 <span class="red">${by('red').length}개</span>, 키울 브랜드 <span class="grn">${by('grn').length}개</span>예요.`)+`<div class="cols"><div class="L"><div class="nums">${num(`매출 (${rng(DT[7],DT[13])}, 7일)`,eok(r),'',`<b class="${cls(r-r0)}">${sg(r-r0)}만 원</b> · 앞 7일보다`,'w')}${num('광고비',man(k),'만 원',`${sg(k-k0)}만 원`)}${MINE&&!(k&&k0)?num('ROAS',k?Math.round(r/k*100):'–',k?'%':'',k0?`앞 7일 ${Math.round(r0/k0*100)}%`:'앞 7일 광고비 없음'):num('ROAS',Math.round(r/(k||1)*100),'%',`앞 7일 ${Math.round(r0/k0*100)}%`)}</div>${chart(T,{ev:live.some(b=>b.cut)?`${live.filter(b=>b.cut).map(b=>b.name).join(', ')} 자료가 며칠 빠져 있어요`:''})}</div>
  <div class="R"><div class="first"><h2>먼저 볼 것</h2>${[...by('red'),...by('amb')].slice(0,5).map(b=>`<div><b class="${ST[b.st][1]}">${b.name}</b><span>${b.short}</span></div>`).join('')||'<div><span>먼저 볼 곳이 없어요</span></div>'}</div><div class="rows"><h2>매출을 움직인 브랜드, 앞 7일보다</h2>${mv.map(b=>`<div class="mv"><div class="k">${b.name}</div>${pair(b.d,m)}<div class="s n ${cls(b.d)}">${sg(b.d)}만</div></div>`).join('')}</div></div></div>`};
 const avg=(a,i,j)=>Math.round(a.slice(i,j).reduce((s,x)=>s+x,0)/(j-i));
-const LAST=(SRC.last&&SRC.last.d)||[],hasYear=LAST.length===24;
+const LAST=(SRC.last&&SRC.last.d)||[],hasYear=LAST.length===24&&(!MINE||(avg(LAST,0,7)>0&&avg(LAST,7,14)>0));   // 직원: 담당 브랜드의 작년 자료가 없으면 비어서 오고(장면을 뺀다), 앞 주가 0이면 견줄 수 없어 뺀다
 const sYear=()=>{const m=Math.max(...LAST),A=[0,7,14].map(i=>avg(LAST,i,i+7)),q=[1,2].map(i=>Math.round((A[i]/A[i-1]-1)*100)),d0=i=>addD(D0,i-6),today=Math.round((dayStart(new Date())-dayStart(D0))/864e5)+6,w=(p,s)=>`${s} ${p<0?'−':'+'}${Math.abs(p)}%`;
  const col=i=>i<7?'w1':(i<14?q[0]:q[1])<-3?'bad':(i<14?q[0]:q[1])>3?'hi':'w1',mx=[0,7,14].map(s=>{const p=LAST.slice(s,s+7);return s+p.indexOf(Math.max(...p))});
  return head('작년','grn','작년 이맘때',`${rng(addY(d0(0)),addY(d0(23)))}, 두 해 모두 자료가 있는 ${SRC.last.n}개 브랜드`,`작년에는 ${w(q[0],'다음 주에')}, ${w(q[1],'그다음 주에')}였어요.`)+`<div class="cols"><div class="L" style="flex:1.7"><div class="chart"><div class="cap"><b>작년 하루 매출</b><span>빨강은 줄어든 주, 초록은 늘어난 주${today>=0&&today<24?', 굵은 날짜가 오늘':''}</span><span>단위 만 원</span></div><div class="bars big">${LAST.map((v,i)=>`<div class="c ${col(i)}"><div class="a">${mx.includes(i)?`<div class="t n">${cm(v)}</div>`:''}<i style="height:${H(v/m)}"></i></div><div class="x" ${i===today?'style="color:var(--ink);font-weight:800"':''}>${i===1?'&nbsp;':d0(i).getDate()===1||!i?md(d0(i)):d0(i).getDate()}</div></div>`).join('')}</div></div></div>
@@ -114,9 +117,9 @@ const sWho=b=>{const [p,a]=b.H,[ap,aa,gp,ga]=b.A,m=Math.max(...p,...a),sp=p.redu
 const sAct=b=>{const a=b.s.act,l=b.LY,q=[['왜 변했나',a.why],['왜 이 방법인가',a.how],['왜 이만큼인가',a.much],['그다음에는',a.next],['되돌리는 기준',a.back]];let R='';
  if(l){const f=(x,y)=>{const p=Math.round((y/x-1)*100);return `<span class="${p<0?'red':'grn'}">${p<0?'−':'+'}${Math.abs(p)}%</span>`},t=l[3]!==null&&l[2]?`작년에는 이다음 주(${rng(addD(D0,1),addD(D0,7))})에 ${f(l[2],l[3])}${l[4]!==null&&l[3]?`, 그다음 주에는 ${f(l[3],l[4])}`:''}였어요.`:'';
   R=`<div class="half" style="flex:.8"><h2>작년 이맘때 주 매출</h2><p class="rd" style="flex:none;height:7.6rem;font-size:2.6rem;font-weight:700;margin:0;line-height:1.4">${t}</p>${gfx(lyG(l))}${b.s.ly?`<div style="font-size:1.8rem;color:var(--dim);margin-top:.6rem">${b.s.ly}</div>`:''}</div>`}
- return sh(b,b.s.auto?'그래서, 이것부터 확인하면 좋겠어요.':'그래서, 이렇게 해 보면 좋겠어요.')+`<div class="two"><div class="lst" style="flex:1.7"><div class="actd"><div class="k"><span>${b.s.auto?'먼저 확인할 일 · 숫자로만 골랐어요':'권하는 일 하나 · 승인하시기 전에는 바꾸지 않아요'}</span><span>${b.own?b.own+' 담당':'담당자 없음'}</span></div><p>${a.d}</p><div class="exp"><b>기대 금액</b>${a.exp}</div></div>${q.map((x,i)=>`<div class="qa ${i===4?'bk':''}" data-s="${i}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>${R}</div>`};
+ return sh(b,b.s.auto?'그래서, 이것부터 확인하면 좋겠어요.':'그래서, 이렇게 해 보면 좋겠어요.')+`<div class="two"><div class="lst" style="flex:1.7"><div class="actd"><div class="k"><span>${b.s.auto?'먼저 확인할 일 · 숫자로만 골랐어요':`권하는 일 하나 · ${APV} 바꾸지 않아요`}</span><span>${b.own?b.own+' 담당':'담당자 없음'}</span></div><p>${a.d}</p><div class="exp"><b>기대 금액</b>${a.exp}</div></div>${q.map((x,i)=>`<div class="qa ${i===4?'bk':''}" data-s="${i}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>${R}</div>`};
 const sPlan=b=>{const p=b.s.pl;return sh(b,p.say)+`<div class="two"><div class="lst" style="flex:1.9">${p.r.map((x,i)=>`<div class="pl" data-s="${i}"><b class="n">${i+1}</b><div><strong>${x[0]}</strong><small>${x[1]}</small></div><em class="n ${x[2]===0?'':'grn'}">${x[2]===0?'그대로':typeof x[2]==='string'?`${x[2]}만 원<small>광고비</small>`:`+${x[2]}만 원<small>매출</small>`}</em></div>`).join('')}</div>
- <div class="half" style="flex:.8"><h2>하루에 얼마를 되찾나, 만 원</h2><div class="gap"><div><span>빠진 매출</span><i style="width:72%;background:var(--red)"></i><b class="n">${p.gap}</b></div><div><span>네 가지를 다 했을 때</span><i style="width:${(p.sum/p.gap*72).toFixed(1)}%;background:var(--grn)"></i><b class="n">${p.sum}</b></div></div><p class="rest">${p.rest}</p><div style="font-size:1.8rem;color:var(--dim)">권하는 일이에요. 승인하시기 전에는 바꾸지 않아요</div></div></div>`};
+ <div class="half" style="flex:.8"><h2>하루에 얼마를 되찾나, 만 원</h2><div class="gap"><div><span>빠진 매출</span><i style="width:72%;background:var(--red)"></i><b class="n">${p.gap}</b></div><div><span>네 가지를 다 했을 때</span><i style="width:${(p.sum/p.gap*72).toFixed(1)}%;background:var(--grn)"></i><b class="n">${p.sum}</b></div></div><p class="rest">${p.rest}</p><div style="font-size:1.8rem;color:var(--dim)">권하는 일이에요. ${APV} 바꾸지 않아요</div></div></div>`};
 const sFull=b=>{const [t,c]=ST[b.st],pr=b.n<7?`앞 ${b.n}일`:'앞 7일',from=`${rng(DT[7],DT[6+b.n])}, ${b.n}일`,y=b.day[13],w=b.day[6]||{r:0},S=b.s.sus.slice(0,b.st==='red'?5:4);
  return `<div class="head s">${ring(t,c)}<div class="ttl"><div class="nm"><h1>${b.name}</h1><div class="steps" id="steps"></div></div><p>${b.s.say}</p></div>${bizBox(b)||src(b)}</div><div class="cols"><div class="L"><div class="nums">${num('매출 ('+from+')',man(b.a.r),'만 원',`<b class="${cls(b.d)}">${sg(b.d)}만 원</b> · ${pr}보다`,'w')}${num('광고비',man(b.a.k),'만 원',`${sg(b.a.k-b.p.k)}만 원`)}${num('ROAS',cm(b.roas),'%',b.goal?`목표 ${cm(b.goal)}%`:`${pr} ${cm(b.roas0)}%`)}${num('구매',cm(b.a.v),'건',`${pr} ${cm(b.p.v)}건`)}</div>${chart(b.day,b)}</div>
  <div class="R"><div style="flex:none">${y?`<div class="yd"><span><b style="color:var(--ink)">${md(D0)}(${WK[D0.getDay()]}) 하루</b></span><b class="n" style="color:var(--ink)">${man(y.r)}만 원</b><span>지난주 같은 요일 ${man(w.r)}만 원 <b class="n ${cls(y.r-w.r)}" style="font-size:2.4rem">${w.r?`${y.r<w.r?'−':'+'}${Math.abs(Math.round((y.r/w.r-1)*100))}%`:''}</b></span></div>`:`<div class="yd"><b class="red">${md(D0)}(${WK[D0.getDay()]}) 자료가 없어요</b></div>`}${split(b)}</div>
@@ -130,17 +133,18 @@ const story=b=>{const o=[],p=(k,h)=>o.push({id:b.name,k,h});const R=b.st==='red'
 /* 머무는 시간: 켜진 자리의 글자 수로 정함. 한 글자 0.08초, 자리마다 최소 4.5초 */
 const measure=x=>{const d=document.createElement('div');d.innerHTML=x.h();const s=[...d.querySelectorAll('[data-s]')],n=s.length?Math.max(...s.map(e=>+e.dataset.s))+1:0,len=e=>e.textContent.replace(/\s+/g,'').length;
  x.st=n?Array.from({length:n},(_,i)=>Math.max(4500,1800+s.filter(e=>+e.dataset.s===i).reduce((q,e)=>q+(e.classList.contains('it')?0:len(e)),0)*80)).map(v=>Math.min(v,/어디서|검색어|비교/.test(x.k)?7500:12000)+0):[Math.min(18000,Math.max(12000,4000+len(d)*28))];if(x.k==='할 일')x.st[0]+=3500;x.ms=x.st.reduce((a,b)=>a+b,0)};
-const all={id:'전체',k:'전체',h:sAll},urg={id:'급한 브랜드',k:'급한 것',h:sUrg},year={id:'작년 이맘때',k:'작년',h:sYear},hour={id:'시간대',k:'시간',h:sHour},data={id:'자료 상태',k:'자료',h:sData};
-const hasUrg=by('red').length>0,ORDER=[all];by('red').forEach(b=>ORDER.push(...story(b)));if(hasYear)ORDER.push(year);
+const all=MINE?{id:'내 담당',k:'내 담당',h:sAll}:{id:'전체',k:'전체',h:sAll},urg={id:'급한 브랜드',k:'급한 것',h:sUrg},year={id:'작년 이맘때',k:'작년',h:sYear},hour={id:'시간대',k:'시간',h:sHour},data={id:'자료 상태',k:'자료',h:sData};
+/* 직원: 담당 브랜드에 매출 자료가 한 곳도 없으면 합친 첫 장면을 그리지 않는다(자료 상태 장면만 남는다) */
+const hasUrg=by('red').length>0,ORDER=MINE&&!B.some(b=>b.day)?[]:[all];by('red').forEach(b=>ORDER.push(...story(b)));if(hasYear)ORDER.push(year);
 [...by('amb'),...by('grn'),...by('gry')].forEach((b,i,a)=>{ORDER.push(...story(b));if(hasUrg&&i%2&&i<a.length-1)ORDER.push(urg);if(i===Math.max(0,by('amb').length-1)&&HR.length===24)ORDER.push(hour)});ORDER.push(data);
 /* 업무 진행도: 맨 앞에 한 번, 급한 것 요약이 다시 나올 때마다 전체와 누구 차례를 다시 */
 const kw=(r,r0)=>({now:cm(r/1e4),d:sg(r-r0),c:cls(r-r0)});
-const FLOW=flowScenes(payload.flow,{head,man,sg,cls,brand:n=>{if(n==='*')return kw(sum(T.slice(7),'r'),sum(T.slice(0,7),'r'));const b=B.find(x=>x.name===n&&x.day);return b?kw(b.a.r,b.p.r):null}});
+const FLOW=flowScenes(payload.flow,{head,man,sg,cls,mine:MINE,brand:n=>{if(n==='*')return kw(sum(T.slice(7),'r'),sum(T.slice(0,7),'r'));const b=B.find(x=>x.name===n&&x.day);return b?kw(b.a.r,b.p.r):null}});
 FLOW.forEach((x,i)=>{x.n=i;x.all=FLOW.map(y=>y.k)});
 if(FLOW.length){const s2=FLOW.filter(x=>x.k==='전체'||x.k==='누구 차례');for(let i=ORDER.length-1;i>0;i--)if(ORDER[i]===urg)ORDER.splice(i+1,0,...s2);ORDER.splice(1,0,...FLOW)}
 ORDER.forEach(measure);
 const ROUND=Math.round(ORDER.reduce((s,x)=>s+x.ms,0)/6e4);
-const cells=[{name:'전체',st:'',go:'전체'},...(FLOW.length?[{name:'진행도',st:'',go:'진행도'}]:[]),...B.map(b=>({name:b.name,st:b.st,go:b.st==='few'||b.st==='none'?'자료 상태':b.name}))];
+const cells=[...(ORDER.includes(all)?[{name:all.id,st:'',go:all.id}]:[]),...(FLOW.length?[{name:'진행도',st:'',go:'진행도'}]:[]),...B.map(b=>({name:b.name,st:b.st,go:b.st==='few'||b.st==='none'?'자료 상태':b.name}))];
 let strip='';const per=Math.ceil(cells.length/3);for(let i=0;i<cells.length;i+=per)strip+=`<div class="sr">${cells.slice(i,i+per).map(c=>`<button type="button" class="s-${c.st}" data-go="${c.go}" data-n="${c.name}" aria-label="${c.name}${c.st?', '+ST[c.st][0]:''}">${c.st?gl(c.st):''}<span class="a">${c.name}</span></button>`).join('')}</div>`;
 const foot=`<span class="lg">${gl('red')}급함</span><span class="lg">${gl('amb')}살핌</span><span class="lg">${gl('grn')}키움</span><span class="lg">${gl('gry')}보통</span><span class="lg">${gl('few')}구매 적음</span><span>자료 ${hm(payload.at)}에 계산 · 한 바퀴 약 ${ROUND}분</span>`;
 return{ORDER,strip,foot,day:D0,dayText:`${md(D0)}(${WK[D0.getDay()]})`,off:LIVE.off||[],alarm:sAlarm,brands:B};
