@@ -11,6 +11,10 @@
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
 export const SCENES = [['morning', '평소 아침'], ['stopped', '급한 광고가 멈춤'], ['result', '결과가 나온 날'], ['pile', '한 직원에게 일이 밀림'], ['worse', '결과가 나빠짐'], ['quiet', '아무 일도 없는 날'], ['many', '광고주 60곳'], ['newbrand', '새 광고주가 들어온 날'], ['nodata', '새벽 자료가 안 들어옴'], ['sheet', '시트에서 지시가 들어오는 날'], ['staff_ask', '직원 제안이 여럿인 날']];
 const KIM = { id: 's1', name: '김담당' }, LEE = { id: 's2', name: '이담당' };
+/* 직원이 보는 화면(main.js의 &as=): s1 김담당(담당 13곳과 매출 자료가 없는 한 곳), s2 이담당(담당 8곳), s3 박신입(담당 브랜드가 아직 없는 직원. 대표님 화면의 직원 목록에는 없다) */
+const NAMES = { s3: '박신입' }, ASSIGN = { s1: ['꿈결베개'] };
+/* 시험판 도구 막대의 "보는 사람" */
+export const VIEWERS = [['', '대표님'], ['s1', `직원 ${KIM.name}`], ['s2', `직원 ${LEE.name}`], ['s3', `직원 ${NAMES.s3} (담당 브랜드 없음)`]];
 
 /* 광고주: 이름, 담당, 목표 ROAS(0은 모름), 하루 매출(만 원), ROAS, 한 주에 늘고 주는 비율 */
 const SHOP = [
@@ -47,7 +51,7 @@ export function scenario(name, now = new Date()) {
   const ok = (n = -1) => ({ approval: '승인', approved_at: at(n) }), doing = (n = -1) => ({ ...ok(n - 1), status: '진행중', status_at: at(n) }), fin = (n, result) => ({ ...ok(n - 2), status: '완료', status_at: at(n), result });
   const bid = (rows) => ({ id: `b${id + 1}`, account: '시험 계정', status: 'proposed', print: `p-${id + 1}`, approved_at: null, expires_at: null, live_at: at(0, 8), ok: true, n: rows.length, applied: 0, open: 0, stuck: false, rows: rows.map(([n, from, to, why]) => ({ name: n, item: '입찰가', from, to, scope: '이 소재만', why, live: from, same: true, status: 'waiting', note: null })) });
 
-  const S = { now, base: d(0), people: [KIM, LEE], brands: [], strategies: [], off: [], inbox: [], late: 0, notes: {}, lines: [],
+  const S = { now, base: d(0), people: [KIM, LEE], names: NAMES, assign: ASSIGN, brands: [], strategies: [], off: [], inbox: [], late: 0, notes: {}, lines: [],
     sheet: { on: true, url: 'https://docs.google.com/spreadsheets/d/sample-only/edit', seen: at(0, 9), late: false, check: [] },
     shop: SHOP.map(([n, own, goal, base, roas, trend]) => ({ name: n, own: own ? own.name : '', goal, base, roas, trend, calm: CALM.includes(n), spots: NOG.includes(n) ? null : SPOT[n] || GEN })), none: NONE.map((x) => [...x]), cards: [] };
   /* Claude가 읽고 쓴 글(지어낸 것). 진짜도 광고주 몇 곳에만 있다. 없는 곳은 화면이 광고 자리 숫자로만 계산하고, 그것도 없으면 "아직 까닭을 못 찾았어요"라고 쓴다
