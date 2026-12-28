@@ -315,8 +315,11 @@ export function startBoard(host, api, opt = {}) {
   const still = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const spots = () => new Map($$('.nd[data-open]').map((e) => [e.dataset.open, e.getBoundingClientRect()]));
   const top0 = () => (parseFloat((window.getComputedStyle ? window.getComputedStyle(host).getPropertyValue('--top') : '') || '0') || 0) + cut();   // 화면 위에 가려진 높이: 붙어 있는 막대(휴대폰의 메뉴 막대)와 opt.top
-  /* 가려진 높이를 CSS에 알린다(--cut 위, --btm 아래). 알림, 말풍선, 붙어 다니는 줄이 보이는 곳 안에 머문다 */
-  const edges = () => { [['--btm', btm()], ['--cut', cut()]].forEach(([k, v]) => { if (host.style.getPropertyValue(k) !== `${v}px`) host.style.setProperty(k, `${v}px`); }); };
+  /* 화면 왼쪽에 가려진 폭: 붙어 있는 메뉴(PC 200px). 이 화면이 놓인 자리가 메뉴 바로 옆에서 시작하므로 그 자리의 왼쪽 끝이 메뉴의 오른쪽 끝이다. 메뉴가 접힌 휴대폰에서는 0 */
+  const left0 = () => { const p = host.parentElement, r = p && p.getBoundingClientRect(); return r && r.width ? Math.max(0, Math.round(r.left)) : 0; };
+  const wide0 = () => (document.documentElement && document.documentElement.clientWidth) || window.innerWidth;   // 세로 스크롤 막대를 뺀 화면 폭
+  /* 가려진 높이와 폭을 CSS에 알린다(--cut 위, --btm 아래, --lft 왼쪽). 알림, 말풍선, 붙어 다니는 줄이 보이는 곳 안에 머문다 */
+  const edges = () => { [['--btm', btm()], ['--cut', cut()], ['--lft', left0()]].forEach(([k, v]) => { if (host.style.getPropertyValue(k) !== `${v}px`) host.style.setProperty(k, `${v}px`); }); };
   /* 화면 밖에 있는 것은 가운데로 데려온다 */
   const bring = (e) => { if (e && e.scrollIntoView) { const r = e.getBoundingClientRect(); if (r.top < 110 + top0() || r.bottom > window.innerHeight - btm() - 20) e.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); } return e; };   // 위쪽은 붙어 다니는 광고주 머리만큼 더 띄운다
   /* 접힌 칸("＋ 몇 건 더")에 든 할 일이면 그 광고주의 칸을 펼친다: 방금 넣었거나 알림의 "보기"로 보러 가는 일이 숨어 있지 않게 */
@@ -332,18 +335,18 @@ export function startBoard(host, api, opt = {}) {
       const dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) + Math.abs(dy) > 3) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });
   }
-  /* 말풍선을 누른 것 옆에 둔다. 양옆 가운데 다른 것(할 일, 광고주 머리, 뿌리)을 덜 가리는 쪽으로, 자리가 없으면 아래에. 자리를 모르면 CSS가 정한 자리
+  /* 말풍선을 누른 것 옆에 둔다. 양옆 가운데 다른 것(할 일, 광고주 머리, 뿌리)을 덜 가리는 쪽으로, 자리가 없으면 아래에. 자리를 모르면 CSS가 정한 자리. 왼쪽 메뉴 뒤로는 들어가지 않는다(lo)
      keep: 자세히 보기를 펴고 접을 때. 옆으로 옮기지 않고, 화면 밖으로 나가는 만큼만 위로 올린다(단추가 눈앞에서 달아나지 않게) */
   function place(keep) {
     const p = $('.pn'); if (!p || p.classList.contains('dr') || host.classList.contains('ph')) return;
-    const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight - btm(), fit = (y) => Math.round(Math.max(10 + top0(), Math.min(y, vh - h - 10)));
+    const w = p.offsetWidth, h = p.offsetHeight, vw = wide0(), lo = left0() + 10, vh = window.innerHeight - btm(), fit = (y) => Math.round(Math.max(10 + top0(), Math.min(y, vh - h - 10)));
     if (keep === true && p.style.left) { p.style.top = `${fit(parseFloat(p.style.top) || 0)}px`; return; }
     const r0 = sel && V && V.R.find((x) => x.c.id === sel), all = (n) => $$('[data-b]').filter((x) => x.dataset.b === n && !p.contains(x)), mi = (n) => all(n).find((x) => x.classList.contains('lk') === btop) || all(n)[0];
     const top = sel && btop && $('.h2 .t'), a = tip ? (tip === 'data' && $('.h1')) || $(`[data-tip="${tip}"]`) : root ? $('.gl') : sel ? top || $(`.nd[data-open="${sel}"]`) || (r0 && mi(r0.c.brand)) || $('.h2') : mi(bsel), r = a && a.getBoundingClientRect(); if (!r || !r.width) return;
     const y0 = fit(r.top - 14);
     const hits = (x) => $$('.nd, .hw .hd, .nt, .gl').filter((e) => { if (e === a) return false; const b = e.getBoundingClientRect(); return b.width && b.left < x + w && b.right > x && b.top < y0 + h && b.bottom > y0; }).length;
-    const R = r.right + 14, L = r.left - 14 - w, okR = R + w <= vw - 10, okL = L >= 10; let x = okR && okL ? (hits(L) < hits(R) ? L : R) : okR ? R : okL ? L : null, y = y0;
-    if (x === null || top || root || tip) { x = Math.max(10, Math.min(vw - w - 10, root ? r.left + r.width / 2 - w / 2 : r.left)); y = fit(r.bottom + 10); }   // 옆에 자리가 없거나 맨 위 칸, 뿌리에서 열었으면 그 아래에
+    const R = r.right + 14, L = r.left - 14 - w, okR = R + w <= vw - 10, okL = L >= lo; let x = okR && okL ? (hits(L) < hits(R) ? L : R) : okR ? R : okL ? L : null, y = y0;
+    if (x === null || top || root || tip) { x = Math.max(lo, Math.min(vw - w - 10, root ? r.left + r.width / 2 - w / 2 : r.left)); y = fit(r.bottom + 10); }   // 옆에 자리가 없거나 맨 위 칸, 뿌리에서 열었으면 그 아래에
     p.style.left = `${Math.round(x)}px`; p.style.top = `${y}px`; p.style.right = 'auto';
   }
   /* 말풍선 위에서 바퀴를 굴릴 때: 말풍선 안에서 더 내려갈 곳이 없으면 뒤 화면이 따라 움직이지 않게 한다(뒤가 움직이면 말풍선도 자리를 옮긴다) */
