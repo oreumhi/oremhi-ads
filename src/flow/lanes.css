@@ -68,6 +68,10 @@
 .fb .h3 .qb .bt{margin:0;white-space:nowrap}
 .fb.ph .h3 .qb{grid-template-columns:repeat(3,1fr);flex:1 1 100%}
 .fb.ph .h3 .qb .bt{padding:0 4px;min-height:44px}
+/* 직원의 적는 칸이 닫혀 있을 때: 어디에 적는지 한 줄 */
+.fb .h3 .gc{margin:6px 0 0;max-width:190px;color:#c4c4c4;font-size:14px;line-height:1.5;word-break:keep-all}
+.fb .h3 .gc b{color:#fff}
+.fb.ph .h3 .gc{flex:1 1 100%;max-width:none;margin:0;text-align:left}
 .fb .qr{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;margin:12px 0 14px;color:#c4c4c4}
 .fb .qr svg{flex:none;margin-top:1px}
 .fb .qr div{min-width:0}

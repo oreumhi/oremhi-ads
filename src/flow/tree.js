@@ -149,7 +149,7 @@ function calmMine(P) {
   const { sv } = P, ask = P.R.filter((x) => !x.c.dec && band(x.c) === 'ask').length, mw = P.R.filter((x) => x.mw).length;
   const D = P.C.filter((o) => o.kind === 'data' && !o.cut), dn = D.filter((o) => o.d <= -1e5).sort((a, b) => a.d - b.d)[0], up = D.filter((o) => o.d >= 1e5).sort((a, b) => b.d - a.d)[0], nx = P.R.filter((x) => x.c.stage === 'watch' && x.c.next).sort((a, b) => a.c.next.localeCompare(b.c.next))[0];
   const doing = dn ? dn.r.filter(going).length : 0, lk = (o) => `<button type="button" class="lk" data-b="${esc(o.n)}">${esc(o.n)}</button>`;
-  const s = dn && dn.act ? sug(dn) : null, rec = s && !asked(dn, s.t, sv) ? `<p class="rec"><small>Claude가 권하는 일</small><span>${esc(s.t)}</span><button type="button" class="bt" data-go="staff" data-bn="${esc(dn.n)}" data-sug="1" aria-label="${esc(`${dn.n}에 ${s.t} 제안하기`)}">제안하기</button></p>` : '';   // 이미 시키셨거나 내가 올렸으면 다시 권하지 않는다
+  const s = dn && dn.act ? sug(dn) : null, rec = s && !P.shut && !asked(dn, s.t, sv) ? `<p class="rec"><small>Claude가 권하는 일</small><span>${esc(s.t)}</span><button type="button" class="bt" data-go="staff" data-bn="${esc(dn.n)}" data-sug="1" aria-label="${esc(`${dn.n}에 ${s.t} 제안하기`)}">제안하기</button></p>` : '';   // 이미 시키셨거나 내가 올렸으면 다시 권하지 않는다
   const w = ask ? `<button type="button" class="lk" data-pick="band:ask">승인 기다리는 일 ${ask}건</button>${mw ? `, 그 가운데 승인되면 내가 할 일 ${mw}건` : ''}` : '승인을 기다리는 일도 없어요';
   return `<span class="k kq"><b>지금 하실 일이 없어요</b><i>${w}</i></span><div class="calm">${dn ? `<p><b class="dn">가장 많이 준 곳</b>${lk(dn)}, 최근 7일 매출 ${dwon(dn.d)} · ${dn.off ? `${OFFSAY} · ` : ''}${doing ? `진행 중인 일 ${doing}건` : '하고 있는 일이 없어요'}</p>${rec}` : ''}${up ? `<p><b class="up">잘되고 있는 곳</b>${lk(up)}, 최근 7일 매출 ${dwon(up.d)}</p>` : ''}${nx ? `<p><b>다음 확인</b>${mdw(nx.c.next)} ${esc(nx.c.brand)}, ${esc(nx.c.t)}</p>` : ''}${!dn && !up && !nx ? '<p>승인된 일이 오면 여기에 먼저 보여요.</p>' : ''}</div>`;
 }
@@ -181,7 +181,7 @@ export function hero(P) {
     const s = dn && dn.act ? sug(dn) : null, rec = s && !asked(dn, s.t) ? `<p class="rec"><small>Claude가 권하는 일</small><span>${esc(s.t)}</span><button type="button" class="bt" data-go="boss" data-bn="${esc(dn.n)}" data-sug="1" aria-label="${esc(`${dn.n}에 ${s.t} 시키기`)}">시키기</button></p>` : '';   // 이미 시키셨으면 다시 권하지 않는다
     two = `<span class="k kq"><b>지금 정하실 것이 없어요</b>${T ? `<i>${P.wallAt ? `${P.wallAt}에 들어온 ` : ''}매출 자료 ${T.n}곳 가운데 Claude가 까닭을 적은 곳은 ${T.read}곳</i>` : ''}</span><div class="calm">${dn ? `<p><b class="dn">가장 많이 준 곳</b>${lk(dn)}, 최근 7일 매출 ${dwon(dn.d)} · ${dn.off ? `${OFFSAY} · ` : ''}${doing ? `진행 중인 일 ${doing}건` : '하고 있는 일이 없어요'}</p>${rec}` : ''}${up ? `<p><b class="up">잘되고 있는 곳</b>${lk(up)}, 최근 7일 매출 ${dwon(up.d)}</p>` : ''}${nx ? `<p><b>다음 확인</b>${mdw(nx.c.next)} ${esc(nx.c.brand)}, ${esc(nx.c.t)}</p>` : ''}${!dn && !up && !nx ? '<p>새로 올라오면 가장 급한 것부터 여기에 보여요.</p>' : ''}</div>`;
   }
-  return `<section class="hero" aria-label="오늘 먼저 볼 것"><div class="h1">${one}</div><div class="h2"${r ? ` data-id="${r.c.id}"` : ''}>${two}</div>${sv ? `<div class="h3"><span class="k">내 할 일</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'my')} aria-label="내 할 일 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 할 일 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}${P.lanes ? '<div class="qb"><button type="button" class="bt ok" data-go="did">값 바꾸기</button><button type="button" class="bt" data-go="client">광고주 부탁</button><button type="button" class="bt" data-go="staff">제안하기</button></div>' : '<button type="button" class="bt" data-go="staff">제안하기</button>'}</div>` : `<div class="h3"><span class="k">정하실 것</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'band', 'ask')} aria-label="정하실 것 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 정하실 것 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}<button type="button" class="bt" data-go="boss">일 시키기</button></div>`}${P.lanes ? lanes(P, pick) : ''}${news(P)}</section>`;
+  return `<section class="hero" aria-label="오늘 먼저 볼 것"><div class="h1">${one}</div><div class="h2"${r ? ` data-id="${r.c.id}"` : ''}>${two}</div>${sv ? `<div class="h3"><span class="k">내 할 일</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'my')} aria-label="내 할 일 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 할 일 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}${P.shut ? '<p class="gc">새 일, 바꾼 값, 광고주 부탁은 구글챗 <b>작업 알림</b> 방에 적어 주세요</p>' : P.lanes ? '<div class="qb"><button type="button" class="bt ok" data-go="did">값 바꾸기</button><button type="button" class="bt" data-go="client">광고주 부탁</button><button type="button" class="bt" data-go="staff">제안하기</button></div>' : '<button type="button" class="bt" data-go="staff">제안하기</button>'}</div>` : `<div class="h3"><span class="k">정하실 것</span><button type="button" class="v${n ? '' : ' zero'}" ${pick(P, 'band', 'ask')} aria-label="정하실 것 ${n}건만 모아 보기">${n}<small>건</small></button>${hot ? `<button type="button" class="hot" ${pick(P, 'hot')} aria-label="오늘 꼭 정하실 것 ${hot}건만 모아 보기">오늘 꼭 ${hot}건</button>` : ''}<button type="button" class="bt" data-go="boss">일 시키기</button></div>`}${P.lanes ? lanes(P, pick) : ''}${news(P)}</section>`;
 }
 /* 모아 보는 동안 화면 위에 붙어 있는 줄: 무엇을 몇 건 보는 중인지와 전체 보기 */
 export function lensBar(P) {
@@ -243,14 +243,15 @@ export function arrange(P) {
 
 /* 할 일이 없는데 매출이 준 곳(모아 볼 때): 까닭 한 줄, Claude가 권하는 일(있을 때), 그 자리에서 일 시키기. 까닭을 못 찾았으면 그렇게 쓴다
    비즈머니가 없어 광고가 꺼진 곳은 여기서도 그렇게 말한다. 시킬 만한 일이 있으면 "일 시키기"가 그 글을 채운 채 열린다 */
-const lone = (P, o) => `<div class="nw"><p class="nt">${o.off ? `${OFFSAY}.${found(o) ? ` ${o.say}` : ''}` : found(o) ? o.say : '아직 까닭을 못 찾았어요'}${o.act ? `<span><b>Claude가 권하는 일</b>${o.act}</span>` : ''}</p></div><div class="nw"><button type="button" class="nd gh" data-go="${P.sv ? 'staff' : 'boss'}" data-bn="${esc(o.n)}"${sug(o) ? ' data-sug="1"' : ''} aria-label="${esc(P.sv ? `${o.n}에 할 일 제안하기` : `${o.n}에 일 시키기`)}"><b><i>＋</i> ${P.sv ? '제안하기' : '일 시키기'}</b></button></div>`;
+const lone = (P, o) => `<div class="nw"><p class="nt">${o.off ? `${OFFSAY}.${found(o) ? ` ${o.say}` : ''}` : found(o) ? o.say : '아직 까닭을 못 찾았어요'}${o.act ? `<span><b>Claude가 권하는 일</b>${o.act}</span>` : ''}</p></div>${P.shut ? '' : `<div class="nw"><button type="button" class="nd gh" data-go="${P.sv ? 'staff' : 'boss'}" data-bn="${esc(o.n)}"${sug(o) ? ' data-sug="1"' : ''} aria-label="${esc(P.sv ? `${o.n}에 할 일 제안하기` : `${o.n}에 일 시키기`)}"><b><i>＋</i> ${P.sv ? '제안하기' : '일 시키기'}</b></button></div>`}`;
 
 /* ── 나무 ── */
 export function tree(P) {
   const L = P.L, stems = P.stems, lens = P.pick, idle = !!lens && lens.k === 'idle';
   const goal = `<button type="button" class="gl${P.T ? ` ${way(P.T.r7 - P.T.p7)}` : ''}" data-root="1" aria-label="매출 키우기, 어디서 늘고 줄었는지 보기"><span class="g1"><b>매출 키우기${BRUSH}</b><small>정한 ROAS 지키면서</small></span>${P.T ? `<small class="m">${P.T.old > 0 ? `${md(P.T.day)}까지 ` : '최근 '}7일 ${won(P.T.r7)} · 앞 7일보다 <em class="${way(P.T.r7 - P.T.p7)}">${dwon(P.T.r7 - P.T.p7)}</em></small>` : ''}</button>`;
+  /* P.shut: 직원의 적는 칸을 서버가 닫아 둠(D.write가 false). 적는 곳은 구글챗 작업 알림 방 하나이고 이 화면은 보고, 시작하고, 끝내는 곳이다 */
   /* 직원이 보는 화면: 시키는 것이 아니라 제안한다. 제안은 승인을 거치므로 뿌리에서 진행 중으로 바로 내려가는 점선이 없고, "＋ 제안하기"는 승인 기다림 띠에 선다 */
-  const sv = P.sv, by = (k) => L.filter((r) => band(r.c) === k), add = sv ? '<button type="button" class="nd gh" data-go="staff"><b><i>＋</i> 제안하기</b><small>승인되면 시작</small></button>' : '<button type="button" class="nd gh" data-go="boss"><b><i>＋</i> 일 시키기</b><small>바로 진행 중으로</small></button>';
+  const sv = P.sv, by = (k) => L.filter((r) => band(r.c) === k), add = P.shut ? '' : sv ? '<button type="button" class="nd gh" data-go="staff"><b><i>＋</i> 제안하기</b><small>승인되면 시작</small></button>' : '<button type="button" class="nd gh" data-go="boss"><b><i>＋</i> 일 시키기</b><small>바로 진행 중으로</small></button>';
   const none = lens && !stems.length ? '<p class="nt0">여기에 드는 것이 지금은 없어요. 위의 "전체 보기"를 누르면 나무가 돌아와요.</p>' : '';
   if (P.W <= 820) return phone(P, goal, add, none);
   /* 한 줄에 세우는 곳 수: 한 곳이 230px보다 좁아지면 "왜" 한 줄이 잘게 끊긴다. 남는 곳은 아래 줄로 */
@@ -263,7 +264,7 @@ export function tree(P) {
   const x0 = lane - 12, bar = (k, end) => `M${end ? 12 : 0} 9H${(x0 + gut + cw * (k - 0.5)).toFixed(1)}${Array.from({ length: k }, (_, i) => `M${(x0 + gut + cw * (i + 0.5)).toFixed(1)} 9V30`).join('')}`;
   /* 몇 번째 곳을 보는 중이고 아래에 몇 곳이 남았는지 */
   const tag = (ri) => { const a = ri * per + 1, b = Math.min(stems.length, a + per - 1), left = stems.length - b; return `<span class="rg">${ri ? '' : `${P.W >= 1080 && !lens ? '할 일이 있는 ' : ''}${stems.length}곳 중 `}${a === b ? a : `${a}~${b}`}번째${left ? ` · 아래에 ${left}곳 더` : ' · 마지막 줄'}</span>`; };
-  const HINT = sv ? { ask: '승인을 기다리는 일이 없어요. 제안하면 여기에 올라가요', work: '승인되면 여기로 내려와요. 누가 하고 있는지 보여요', watch: '끝낸 일은 여기서 며칠 동안 효과를 지켜봐요', end: '매출이 얼마나 달라졌는지 여기에 나와요' }
+  const HINT = sv ? { ask: `승인을 기다리는 일이 없어요${P.shut ? '' : '. 제안하면 여기에 올라가요'}`, work: '승인되면 여기로 내려와요. 누가 하고 있는지 보여요', watch: '끝낸 일은 여기서 며칠 동안 효과를 지켜봐요', end: '매출이 얼마나 달라졌는지 여기에 나와요' }
     : { ask: '모두 정하셨어요. 새로 올라오면 여기에 보여요', work: '승인하시면 여기로 내려와요. 누가 하고 있는지 보여요', watch: '끝낸 일은 여기서 며칠 동안 효과를 지켜봐요', end: '매출이 얼마나 달라졌는지 여기에 나와요' }, host = sv ? 'ask' : 'work';   // host: 오른쪽 끝의 "＋" 단추가 서는 띠(첫 줄에서는 비어 있어도 접지 않는다)
   const cols0 = `grid-template-columns:${gut}px repeat(${n},minmax(0,1fr)) ${side}px`, sel = `<div class="lsw" style="grid-row:1;grid-column:1">${lensSel(P)}${P.many ? finder(P) : ''}</div>`;
   /* 광고주 머리 뒤의 바탕: 머리가 위에 붙어 있는 동안 그 아래로 지나가는 할 일을 가린다 */
@@ -290,7 +291,7 @@ export function tree(P) {
         h += `<div class="ce${b === last ? ' last' : ''}" style="grid-row:${b + 2};grid-column:${ci + 2}">${nodes}${more || open ? fold(o, more, open, gc(show.length)) : ''}${b < last ? `<i class="fill${top[ci] > b ? ' gr' : ''}"></i>` : ''}</div>`;
       });
     });
-    if (full && !lens) h += sv ? `<div class="ce add pr" style="grid-row:2;grid-column:-2">${add}</div>` : `<i class="dv" style="grid-row:1 / 3;grid-column:-2"></i><div class="ce add" style="grid-row:3;grid-column:-2">${add}</div>`;
+    if (full && !lens && add) h += sv ? `<div class="ce add pr" style="grid-row:2;grid-column:-2">${add}</div>` : `<i class="dv" style="grid-row:1 / 3;grid-column:-2"></i><div class="ce add" style="grid-row:3;grid-column:-2">${add}</div>`;
     return `<div class="mx" style="${cols0}">${h}</div>`;
   };
   /* 할 일이 없는 곳만 모아 볼 때의 한 줄: 광고주 머리, 까닭 한 줄, 일 시키기 */
@@ -320,7 +321,7 @@ function phone(P, goal, add, none) {
     const a = o.v.slice().sort((x, y) => bi(x.c) - bi(y.c) || x.i - y.i), open = P.wide[o.n] && a.length > CAPP, show = P.wide[o.n] ? a : a.slice(0, CAPP), more = a.length - show.length; let pb = -1;
     const g = upto(a) < 0 || !risen(o) ? -1 : upto(a) === upto(show) ? upto(show) : show.length, gc = (j) => (j < g ? ' gr' : j === g ? ' ge' : '');   // 좋아진 결과까지의 줄기는 초록
     return `<div class="pc">${head(P, o, od)}<div class="pk${g >= 0 ? ' gr' : ''}">${show.map((r, j) => { const b = bi(r.c), cap = b === pb ? '' : `<span class="bk b-${BN[b][0]}${j <= g ? ' gr' : ''}">${BN[b][1]}</span>`; pb = b; return `${cap}<div class="nw${gc(j)}">${node(P, r, o.own)}</div>`; }).join('')}${more || open ? fold(o, more, open, gc(show.length)) : ''}</div></div>`; }).join('');
-  return `<section class="tp" aria-label="업무 나무">${lens ? '' : `${cnt}${P.lanes ? `<div class="pps l3">${folks(P, pick)}</div>` : P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}`}${jump}${goal}${none}<div class="pl">${rows}${lens ? '' : `<div class="pc add${P.sv ? ' pr' : ''}">${add}</div>`}</div>${legend(P)}</section>`;
+  return `<section class="tp" aria-label="업무 나무">${lens ? '' : `${cnt}${P.lanes ? `<div class="pps l3">${folks(P, pick)}</div>` : P.who.length || d ? `<div class="pps">${who(P)}${d}</div>` : ''}`}${jump}${goal}${none}<div class="pl">${rows}${lens || !add ? '' : `<div class="pc add${P.sv ? ' pr' : ''}">${add}</div>`}</div>${legend(P)}</section>`;
 }
 
 /* ── 할 일이 없는 광고주: 이름은 빠짐없이, 작게. 최근 7일 매출이 앞 7일보다 10만 원 넘게 늘고 준 것으로 묶는다. 모아 보는 동안에는 그리지 않는다 ── */
