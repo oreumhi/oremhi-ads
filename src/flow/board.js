@@ -26,6 +26,7 @@ import { talks } from './talk.js';
 import { fire, big, chain } from './lanes.js';
 import { startQuick } from './quick.js';
 import { startBrief } from './brief.js';
+import { vals, valBox, valRest, valMemo } from './vals.js';
 
 export { adapt, strategies };   // 관제 화면에 붙는 진행도(wallflow.js)가 쓴다
 
@@ -88,7 +89,8 @@ export function startBoard(host, api, opt = {}) {
         prev = was; got = mine; was = now; }
     } catch (e) { if (my < rdone) return; err = e; if (opt.shut && opt.shut(e)) { gone = true; return; } }
     if (!err) await K.read();
-    if (!err && D.admin && opt.brief !== false) BR.read().then((ch) => { if (ch && !gone && !held()) render(); });   // 기다리지 않는다: 할 일이 먼저 보인다
+    if (!err && D.admin && opt.brief !== false) BR.read().then((ch) => { if (ch && !gone && !held()) render(); });
+    if (!err) ticks().then((ch) => { if (ch && !gone && !typing()) render(); });   // 기다리지 않는다: 할 일이 먼저 보인다
     if (!err && D.admin && shOK) { try { SH = await api.sheet(); const a = SH && SH.on ? (SH.check || []).map((x) => x.row) : []; if (knownRow) rows = a.filter((x) => !knownRow.has(x)); knownRow = new Set([...(knownRow || []), ...a]); } catch (e) { if (e.none) { shOK = false; SH = null; } } }
     if (fresh.length || rows.length || came.length || told) {   // 새로 들어온 일은 잠깐 눈에 띄게: 빛나고, "방금" 표시가 붙고, 조용히 읽은 것이면 알림도 뜬다. 광고주 이름을 못 알아본 시트 줄도 같다
       const up = new Set(D.cards.filter((y) => y.parent && y.source !== 'boss' && alive(y)).map((y) => y.parent)), vis = fresh.filter((i) => !up.has(i) && !came.includes(i));   // 승인 카드가 올라온 지시는 따로 세지 않는다. 나에게 온 일은 따로 알린다
@@ -174,6 +176,14 @@ export function startBoard(host, api, opt = {}) {
   /* 지시에 Claude의 의견(대표 화면에만). 서버가 열어 주기 전에는 아무것도 나오지 않고 일 시키기는 바로 간다 */
   const BR = startBrief({ api, host, run, done, D: () => D, render: () => render(), busy: (i) => (i === -1 ? !!busy || lock : !!busy || lock || typing() || tab === 'reg' || !!sel || !!bsel || root || !!tip || K.open()), boss: () => ((D && D.people || []).find((p) => p.boss) || {}).name || '진형', note: (t, i) => { toast = { t, br: i }; }, every: opt.briefEvery });
 
+  /* 바꿀 값이 적힌 일: 값이 맨 위에, 까닭은 그 아래에 늘 펼쳐서(vals.js). 광고에 바로 바뀌는 카드(apply)는 제 표가 있다
+     TK: 줄마다 바꿨다는 표시(서버 flow_ticks). 그 함수가 없으면 이 창에서만 기억한다 */
+  const VC = new Map(), TK = new Map(); let tkOff = false;
+  const valsOf = (x) => { if (!x || x.apply || !/\d\s*(원|%|점|시)?\s*(→|->|⇒)/.test(x.change || '')) return null; const k = `${x.title}\n${x.change}`; if (!VC.has(k)) VC.set(k, vals(x.change, x.title)); return VC.get(k); };
+  const doneOf = (x) => (x.status === '완료' ? valsOf(x).rows.map((_, i) => i) : TK.get(x.id) || []), quick1 = (x) => { const v = valsOf(x); return v && v.sure ? v : null; };
+  async function ticks() { if (tkOff || !D || !D.cards.some((x) => x.status === '진행중' && valsOf(x))) return false; const was = JSON.stringify([...TK]);
+    try { const t = await api.call('flow_ticks', {}); TK.clear(); Object.entries(t || {}).forEach(([k, a]) => TK.set(+k, a)); return was !== JSON.stringify([...TK]); } catch (e) { if (/미리보기|없는 기능/.test((e && e.message) || '')) tkOff = true; return false; } }
+
   /* 얼마나 좋아졌는지: 확인할 때 저장한 숫자(하루 평균)만 쓴다. 없으면 아무 말도 하지 않는다 */
   function gain(c) {
     const g = gainOf(c.raw); if (!g) return '';
@@ -201,6 +211,8 @@ export function startBoard(host, api, opt = {}) {
     if (pan && sel === i && ask === '완료') return `${er}<p class="q">무엇을 했는지 적어 주세요. ${D.admin ? '나중에 결과를 볼 때 그대로 보여요' : '대표님 화면에 그대로 보여요'}</p><textarea class="ip" rows="3" data-m="1" maxlength="500" aria-label="결과" placeholder="무엇을 얼마로 바꿨는지, 몇 시에 했는지">${memo}</textarea><div class="btns"><button type="button" class="bt ok" data-st="완료">완료로 저장</button><button type="button" class="bt" data-askx="1">그만두기</button></div>`;
     if (pan && sel === i && ask === '보류') return `${er}<p class="q">왜 멈추나요? 고르거나 적어 주세요</p><div class="why2">${STAY.map((y) => `<button type="button" class="chip" aria-pressed="${(f.memo || '') === y}" data-why="${esc(y)}">${esc(y)}</button>`).join('')}</div><input class="ip" data-m="1" maxlength="200" aria-label="보류하는 이유" placeholder="보류하는 이유" value="${memo}"><div class="btns"><button type="button" class="bt ok" data-st="보류">보류로 저장</button><button type="button" class="bt" data-askx="1">그만두기</button></div>`;
     if (c.stage === 'stop') return `${er}<div class="btns one"><button type="button" class="bt ok" data-st="진행중">다시 시작</button></div>`;
+    if (quick1(x)) return pan ? `${er}<div class="btns v3"><button type="button" class="bt ok" data-vka="1">다 바꿨어요</button><button type="button" class="bt" data-sa="완료">다르게 했어요</button><button type="button" class="bt" data-sa="보류">보류</button></div>`
+      : `${er}<div class="btns"><button type="button" class="bt ok" data-open="${i}">바꿀 값 보기</button><button type="button" class="bt" data-sa="보류">보류</button></div>`;
     return `${er}<div class="btns">${x.status === '진행중' ? '<button type="button" class="bt ok" data-sa="완료">완료</button>' : '<button type="button" class="bt ok" data-st="진행중">시작</button>'}<button type="button" class="bt" data-sa="보류">보류</button></div>`;
   }
   /* 직원이 보는 맨 위 가운데 칸의 단추: 지금 어떤지 한 줄(시작 전인지, 언제까지인지, 며칠 늦었는지)과 위의 단추 */
@@ -244,12 +256,13 @@ export function startBoard(host, api, opt = {}) {
     const redo = c.redo ? (adm ? `<p class="st"><b>되돌리라고 시키셨어요</b> ${brief(c.redo)} <button type="button" class="lnk" data-open="${c.redo.id}">시킨 일 보기</button></p>` : `<p class="st"><b>대표님이 되돌리라고 시키셨어요</b> ${brief(c.redo)} <button type="button" class="lnk" data-open="${c.redo.id}">그 일 보기</button></p>`) : '';
     /* 직원 제안: 누가 제안했는지(자료에 그 직원이 있을 때만. 까닭 줄에 이미 이름이 있으면 되풀이하지 않는다) */
     const by = x.source === 'staff' ? ((D.people || []).find((p) => p.id === x.asked_by) || {}).name || '' : '';
-    const top = `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>${adm ? '시키신 말' : '대표님이 시키신 말'}</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by && c.own !== 'did' && flat(x.asked_text) !== flat(c.ez) ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && c.own !== 'did' && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
+    const vv = valsOf(x), mine = r.me || mineB(c), wyv = c.w && !(x.source === 'boss' && /^대표님이 시키신 일$/.test(c.w)) ? `<p class="wy">${esc(c.w)}</p>` : '';
+    const top = vv ? `<h3 tabindex="-1">${esc(c.ez)}</h3>${valBox(vv, { done: doneOf(x), can: !!(mine && doing && c.stage === 'work' && vv.sure && !busy), show: vv.sure && !can && !c.dec && c.stage !== 'ask' })}<h4 class="vh">이유와 나머지</h4>${wyv}${valRest(vv)}` : `<h3 tabindex="-1">${esc(c.ez)}</h3>${c.ask ? `<p class="qt"><small>${adm ? '시키신 말' : '대표님이 시키신 말'}</small>"${esc(c.ask)}"</p>` : x.asked_text && c.by && c.own !== 'did' && flat(x.asked_text) !== flat(c.ez) ? `<p class="qt">"${esc(x.asked_text)}"</p>` : ''}${c.w && !(x.asked_text && c.own !== 'did' && flat(x.asked_text).includes(flat(c.w))) ? `<p class="wy">${esc(c.w)}</p>` : ''}`;
     /* 바뀔 값의 표. 되돌린 뒤에는 되돌린 방향(바꾼 값 → 원래 값)으로 보인다 */
     const tbl = !ap ? '' : x.reverted_at && x.revert && x.revert.rows && x.revert.rows.length ? `<h4>원래 값으로 되돌렸어요</h4>${rows(x.revert)}` : rows(ap) + (can && ap.ok && ap.live_at ? `<p class="dimp">${hm(ap.live_at)}에 읽은 값이에요. 누르시면 한 번 더 확인하고, 다르면 바꾸지 않아요.</p>` : '');
     return `<div class="pn" role="dialog" aria-label="${esc(c.ez)}" data-id="${i}"><header><span class="br">${esc(c.brand)}</span>${mark(c)}${!adm && x.asked_by === D.me && ['staff', 'client'].includes(x.source) ? `<span>${c.own ? '내가 바로 한 일' : '내가 올린 일'}</span>` : by && !String(c.w).includes(by) ? `<span>${esc(by)} 님이 ${c.own ? '바로 한 일' : '제안'}</span>` : ''}${wt && r.a.lv < 2 ? `<span class="${late ? 'no' : ''}">${esc(wt)}</span>` : ''}<button type="button" class="cx" data-close="1" aria-label="닫기">✕</button></header>${V.lanes ? big(chain(V, c)) : ''}
     ${top}${tbl}
-    ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${r.me ? '내 일' : nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(c)}`}${redo}${rule ? `<p class="nxt"><b>약속한 기준</b>${esc(rule)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${x.asked_text || ''} ${c.ask || ''} ${rule} ${can ? '' : state(c)}`)}${K.body(x)}${pre}${pf(`${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}`)}</div>`;
+    ${can ? '' : `<p class="${bad ? 'bad' : good ? 'good' : 'st'}">${x.worker && doing ? `${r.me ? '내 일' : nim0(c.who)}: ` : ''}${st}${lateN ? ` · ${lateN}일 늦음` : ''}${memo ? `<small>${memo}</small>` : ''}</p>${gain(c)}`}${redo}${rule ? `<p class="nxt"><b>약속한 기준</b>${esc(rule)}</p>` : ''}${more(x, can, `${c.ez} ${c.w} ${vv ? x.change : ''} ${x.asked_text || ''} ${c.ask || ''} ${rule} ${can ? '' : state(c)}`)}${K.body(x)}${pre}${pf(`${msg && !inline ? `<p class="bad" role="alert">${esc(msg)}</p>` : ''}${foot}`)}</div>`;
   }
   /* 왜: 관제 화면 글에 이미 있는 한 줄과 짚은 까닭(확인, 추정 표시 그대로), 가장 크게 움직인 광고 자리. 지어내지 않는다
      줄었는데 까닭을 못 찾았으면 그 말만 쓴다(자리는 숫자라 그대로 보인다). 광고가 꺼진 곳은 위의 빨간 줄이 먼저라, 못 찾았다는 말을 겹쳐 쓰지 않는다 */
@@ -535,6 +548,12 @@ export function startBoard(host, api, opt = {}) {
     if (d.rv2) { const i = sel, p = rv.print; return run(() => api.call('flow_revert', { p_id: i, p_print: p }), async () => { await done('되돌리는 중이에요'); follow(i, (x) => x.reverted_at, '되돌리는 중이에요'); render(); }); }
     /* 직원: 내 차례인 일. 완료와 보류는 적는 칸이 있는 말풍선을 열고(맨 위 칸에서 눌렀으면 그 일의 말풍선을), 시작과 다시 시작은 바로 보낸다
        잘못 누른 시작은 알림에서 되돌릴 수 있다(시작 전으로). 완료와 보류에는 되돌리기를 붙이지 않는다: 서버가 곧 대표님께 알리고 확인할 날을 잡아서, 되돌려도 알림이 남는다. 잘못 누른 보류는 "다시 시작"으로 푼다 */
+    /* 값 한 줄을 바꿨다는 표시: 첫 표시가 곧 시작이다. 다 바꿨어요: 남은 줄까지 표시하고 끝낸다 */
+    if (d.vk !== undefined) { const i = cid, x = find(i), k = +d.vk, a = TK.get(i) || [], b = a.includes(k) ? a.filter((y) => y !== k) : [...a, k].sort((p, q) => p - q); if (!x || busy) return; TK.set(i, b); render(); const f1 = $(`.pn [data-vk="${k}"]`); if (f1) f1.focus({ preventScroll: true });
+      const back = () => { TK.set(i, a); }, local = async () => { tkOff = true; if (x.status === '대기') await api.status(i, '진행중', null); };
+      try { if (tkOff) { if (x.status === '대기') await local(); } else await api.call('flow_tick', { p_id: i, p_done: b }).catch((e) => { if (/미리보기|없는 기능/.test(e.message || '')) return local(); throw e; }); } catch (e) { back(); msg = e.message; at0 = i; return render(); }
+      if (x.status === '대기') await load(true); return undefined; }
+    if (d.vka) { const i = cid, v = quick1(find(i)); if (!v) return; return run(() => api.status(i, '완료', valMemo(v)), () => done('저장했어요. 잘 됐는지는 정한 날에 다시 봐요', [i]), i); }
     if (d.sa) { const i = cid; if (sel !== i) { btop = !!o.closest('.h2'); sel = i; bsel = ''; root = false; tab = 'main'; clear(); toast = null; } ask = d.sa; msg = ''; f.memo = ''; render(); const t = $('.pn [data-m]'); return t && t.focus({ preventScroll: true }); }
     if (d.st) { const i = cid, s = d.st, c0 = find(i), m = s === '완료' || s === '보류' ? (f.memo || '').trim() : null, was = c0 ? c0.status : '';
       if (s === '완료' && !m) { msg = '바꾼 값과 시각을 적어 주세요'; at0 = i; return render(); }

@@ -164,3 +164,32 @@
 .fb .pn.dr.brp{padding-bottom:0}
 .fb .pn.dr.brp .pf{margin:auto -22px 0;padding:10px 22px 18px;background:#262626}
 .fb.ph .pn.dr.brp .pf{margin:auto -16px 0;padding:10px 16px 18px}
+
+/* 바꿀 값(vals.js): 글자 크기는 다른 글과 같고, 바꿀 값만 오름히 초록(#00ff00). 까닭은 그 아래에 늘 펼쳐 둔다 */
+.fb .vl{border:1px solid rgba(255,255,255,.22);border-radius:12px;background:#1c1c1c;padding:12px 14px}
+.fb .vl .vw{margin:0 0 4px;color:#ededed}
+.fb .vl h4{display:flex;justify-content:space-between;gap:10px;margin:0;font-size:15px;color:#fff}
+.fb .vl h4 small{font-size:14px;font-weight:500;color:#c4c4c4}
+.fb .vl ul{list-style:none;margin:6px 0 0;padding:0}
+.fb .vl li{border-top:1px solid rgba(255,255,255,.14)}
+.fb .vl li>button,.fb .vl li>div{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;width:100%;min-height:44px;padding:8px 0;background:none;border:0;color:#ededed;font:inherit;text-align:left}
+.fb .vl li>button{cursor:pointer}
+.fb .vl li span{flex:1 1 8em;overflow-wrap:anywhere}
+.fb .vl li b{flex:none;font-size:inherit;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fb .vl li b i{font-style:normal;font-weight:500;color:#a6a6a6}
+.fb .vl li b em{font-style:normal;color:#00ff00}
+.fb .vl li s{flex:none;position:relative;width:20px;height:20px;border:1.5px solid #a6a6a6;border-radius:5px;text-decoration:none}
+.fb .vl li.on s{background:#ededed;border-color:#ededed}
+.fb .vl li.on s::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #141414;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fb .vl li.on span{color:#a6a6a6}
+.fb .vl .vf{margin:4px 0 0;padding-top:9px;border-top:1px solid rgba(255,255,255,.14);color:#ffb04a}
+.fb .vl .vf b{display:block;font-size:14px}
+.fb .pn .vh{margin:0;color:#c4c4c4}
+.fb .vy{display:grid;gap:8px}
+.fb .vy p{margin:0;overflow-wrap:anywhere}
+.fb .vy p b{display:block;color:#c4c4c4;font-size:14px}
+.fb .btns.v3 .ok{grid-column:1/-1}
+.fb .bri .pr2{font-size:15px}
+.fb .bri .pr2 strong{color:#00ff00}
+.fb .ap b{font-size:inherit}
+.fb .ap b em{color:#00ff00}
