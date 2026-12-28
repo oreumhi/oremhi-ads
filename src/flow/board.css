@@ -78,7 +78,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .offs>b{color:#ff6b74}
 .fb .asof{margin:10px 0 56px;font-size:13px;color:#a6a6a6;text-align:right}
 .fb .asof b{font-weight:400}
-.fb .ts{position:fixed;z-index:30;left:50%;top:calc(14px + var(--top) + var(--cut));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);border:0;border-radius:8px;background:#f2f2f2;color:#212121;font-weight:600;font-size:15px;padding:6px 8px 6px 18px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.fb .ts{position:fixed;z-index:30;left:calc(50% + var(--lft,0px)/2);top:calc(14px + var(--top) + var(--cut));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - var(--lft,0px) - 24px);border:0;border-radius:8px;background:#f2f2f2;color:#212121;font-weight:600;font-size:15px;padding:6px 8px 6px 18px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
 .fb .ts .lnk{color:#212121;font-weight:700;text-decoration-color:#212121}
 .fb .ts.bad{background:#ffe1e3;color:#6e0b14}
 
@@ -457,7 +457,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 
 /* ── 말풍선. 누른 동그라미 옆에 뜬다(자리는 board.js). 등록하기(.dr)는 오른쪽에서 나온다 ── */
 .fb .dimb{position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.6);touch-action:none}
-.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:400px;max-width:calc(100vw - 20px);max-height:min(680px,calc(100vh - 20px - var(--btm,0px) - var(--cut)));overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5c5c5c transparent;display:flex;flex-direction:column;gap:10px;border:1px solid rgba(255,255,255,.36);border-radius:16px;background:#2a2a2a;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:12px 18px 0}
+.fb .pn{position:fixed;z-index:22;top:96px;right:24px;width:400px;max-width:calc(100vw - var(--lft,0px) - 20px);max-height:min(680px,calc(100vh - 20px - var(--btm,0px) - var(--cut)));overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5c5c5c transparent;display:flex;flex-direction:column;gap:10px;border:1px solid rgba(255,255,255,.36);border-radius:16px;background:#2a2a2a;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:12px 18px 0}
 .fb .pn>*{flex:none}
 .fb .pn.dr{top:var(--cut);right:0;bottom:var(--btm,0px);width:480px;max-height:none;border-width:0 0 0 1px;border-radius:0;background:#262626;padding:18px 22px 26px}
 .fb .pn header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:#a6a6a6;font-size:14px;padding-right:40px;min-height:34px}
@@ -664,12 +664,12 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .tp .lgd{margin-top:12px}
 .fb.ph .lgd button[aria-pressed],.fb.ph .tb{min-height:40px}
 .fb.ph .bd header .bt{margin-left:0;flex:1 1 100%}
-.fb.ph .pn{top:auto;left:0;right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 16px - var(--top) - var(--cut) - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 0}
+.fb.ph .pn{top:auto;left:var(--lft,0px);right:0;bottom:var(--btm,0px);width:auto;max-width:none;max-height:calc(100dvh - 16px - var(--top) - var(--cut) - var(--btm,0px));border-width:1px 0 0;border-radius:18px 18px 0 0;padding:12px 16px 0}
 .fb.ph .pn.dr{padding-bottom:20px}
 .fb.ph .pf{margin:0 -16px;padding:10px 16px 20px}
 .fb.ph .pf:empty{padding:0 0 10px}
 /* 알림은 아래에서 뜬다: 위에 뜨면 붙어 다니는 광고주 머리와 매출 숫자를 가린다. 구석의 단추(맨 위로)는 알림이 떠 있는 동안 그 위로 비킨다 */
-.fb.ph .ts{left:12px;right:12px;top:auto;bottom:calc(12px + var(--btm,0px));transform:none;width:auto}
+.fb.ph .ts{left:calc(12px + var(--lft,0px));right:12px;top:auto;bottom:calc(12px + var(--btm,0px));transform:none;width:auto}
 .fb.ph:has(.ts) .dk{bottom:calc(74px + var(--btm,0px))}
 /* 모아 보는 줄: 휴대폰에서는 흰 통판을 줄인다. 어두운 바탕에 흰 테두리, 안의 단추만 흰색 */
 .fb.ph .lz{padding:4px 4px 4px 12px;font-size:14px;gap:2px 8px;border:1px solid #f2f2f2;background:#2a2a2a;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.6)}
