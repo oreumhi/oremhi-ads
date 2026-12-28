@@ -5,6 +5,7 @@
 //   match 모아 보기(그 일만 남겨 나무를 다시 그림)에 드는 일인지 · sets 어제오늘 승인하거나 시키신 일의 뒷소식
 //   sug 그 광고주에 지금 시킬 만한 일(Claude가 권하는 일, 꺼진 곳은 충전 확인) · asked 그 이름으로 이미 시키셨는지
 //   verdict 확인해 보니 어땠는지 · toneOf 앞뒤 숫자 짝의 색 · rose 좋아진 결과인지 · wonPair 앞뒤 금액의 짝
+//   직원이 보는 화면(me = 직원 번호): mineOf 내 차례인 일 · queueMine 내가 지금 할 순서 · 번호는 늦었거나 오늘까지인 내 일에 붙는다. 대표 화면(me가 빈 글자)의 계산은 그대로다
 // ============================================
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -114,10 +115,18 @@ function urg(c, now) {
 }
 /* 대표님 차례이면서 급한 것: 정하실 것, 담당 없는 것, 멈춘 것, 승인했는데 광고가 안 바뀐 것 */
 const hot = (r) => !!r.u && (r.a.lv === 0 || !!(r.c.raw && r.c.raw.apply && r.c.raw.apply.stuck));
-/* 급한 순서. 같은 급이면 최근 7일 매출이 더 많이 빠진 광고주가 먼저(drop: 광고주 → 늘고 준 금액) */
-export function rank(cards, now, drop = () => 0) {
+/* 직원이 보는 화면에서 "내 차례"인 일: 승인되어 나에게 온 일 가운데 아직 안 끝낸 것(시작 전, 하는 중, 내가 멈춰 둔 것). 누를 수 있는 것은 이것뿐이다
+   광고에 바로 바뀌는 일과 Claude가 맡은 일은 뺀다. me는 직원 번호 */
+/* 직원이 읽는 말로: 대표님이 "되돌리라고 시키기"로 만든 일의 까닭은 대표 화면이 "…되돌리라고 시키신 일"이라고 적어 둔다. 직원에게는 누가 시켰는지를 앞에 밝힌다 */
+const told = (t) => (t && /되돌리라고 시키신 일/.test(t) && !/대표님이 되돌리라고 시키신 일/.test(t) ? t.replace('되돌리라고 시키신 일', '대표님이 되돌리라고 시키신 일') : t);
+export const mineOf = (c, me) => !!me && !c.dec && ['work', 'stop'].includes(c.stage) && c.raw.owner_id === me && !c.raw.apply && c.raw.worker !== 'Claude';
+/* 급한 순서. 같은 급이면 최근 7일 매출이 더 많이 빠진 광고주가 먼저(drop: 광고주 → 늘고 준 금액)
+   me(직원 번호)가 있으면 직원이 보는 화면이다: 번호는 대표님이 정할 것이 아니라 "오늘 꼭 할 내 일"(늦었거나 오늘까지인 내 일)에 붙고, 할 일마다 내 차례인지(me)를 적어 둔다 */
+export function rank(cards, now, drop = () => 0, me = '') {
   const a = cards.map((c) => ({ c, a: at(c), u: urg(c, now) })).sort((x, y) => (y.u ? y.u.p : 0) - (x.u ? x.u.p : 0) || x.a.lv - y.a.lv || (x.c.due || '9').localeCompare(y.c.due || '9') || drop(x.c.brand) - drop(y.c.brand) || x.c.id - y.c.id);
-  let n = 0; a.forEach((x, i) => { x.i = i; x.n = x.u && !x.c.dec && hot(x) ? ++n : 0; }); return a;   // 번호는 대표님이 정할 급한 것에만
+  let n = 0; a.forEach((x, i) => { x.i = i; x.n = x.u && !x.c.dec && hot(x) ? ++n : 0; });   // 번호는 대표님이 정할 급한 것에만
+  if (me) { n = 0; a.forEach((x) => { const c = x.c, ask = !c.dec && band(c) === 'ask'; c.w = told(c.w); c.y = told(c.y); x.me = mineOf(c, me); x.n = x.me && c.stage === 'work' && x.u ? ++n : 0; x.mw = ask && c.raw.owner_id === me; x.ma = ask && c.raw.asked_by === me; x.md = !c.dec && ['watch', 'end'].includes(c.stage) && c.raw.owner_id === me && c.raw.worker !== 'Claude'; }); }   // mw 승인되면 나에게 올 일, ma 내가 올려 승인을 기다리는 일, md 내가 끝낸 일
+  return a;
 }
 /* 그림의 어느 띠에 놓이는지 */
 export const BANDS = [['ask', '정하실 것'], ['work', '진행 중'], ['watch', '지켜보는 중'], ['end', '결과']];
@@ -127,6 +136,11 @@ export const band = (c) => (c.dec || c.stage === 'ask' || c.stage === 'noone' ? 
 export function queue(R, today) {
   const L = R.filter((r) => !r.c.dec), news = (r) => !r.u && r.c.bad && r.c.news && gap(today, r.c.news) <= 2;
   return [...L.filter(hot), ...L.filter(news), ...L.filter((r) => !r.u && r.a.lv === 0), ...L.filter((r) => r.u && !hot(r))];
+}
+/* 직원이 지금 할 순서: 번호 붙은 것(늦었거나 오늘까지인 내 일, 많이 늦은 것부터) → 시작 안 한 내 일 → 하고 있는 내 일 → 내가 멈춰 둔 일(다시 시작할 수 있다). 같은 묶음 안에서는 기한이 빠른 것부터 */
+export function queueMine(R) {
+  const L = R.filter((r) => r.me), by = (a, b) => (a.c.due || '9').localeCompare(b.c.due || '9') || a.c.id - b.c.id, on = (r) => r.c.raw.status === '진행중', work = (r) => !r.n && r.c.stage === 'work';
+  return [...L.filter((r) => r.n), ...L.filter((r) => work(r) && !on(r)).sort(by), ...L.filter((r) => work(r) && on(r)).sort(by), ...L.filter((r) => r.c.stage === 'stop').sort(by)];
 }
 /* 직원마다 맡은 일과 늦은 일. 승인돼서 아직 안 끝난 일만 센다 */
 export function people(R, today) {
@@ -151,14 +165,20 @@ export function match(p, r, today) {
   if (p.k === 'set') return !c.dec && !!c.apv && gap(today, c.apv) <= 1;
   if (p.k === 'new') return isNew(r, today);
   if (p.k === 'dec') return c.dec === v;
+  /* 직원이 보는 화면에서만 쓰는 것: 내 차례인 일 · 그 가운데 멈춰 둔 것 · 내가 끝낸 일 · 승인되면 나에게 올 일 · 내가 올려 승인을 기다리는 일(rank가 적어 둔 것) */
+  if (p.k === 'my') return !!r.me;
+  if (p.k === 'mystop') return !!r.me && c.stage === 'stop';
+  if (p.k === 'mydone') return !!r.md;
+  if (p.k === 'wait') return !!r.mw;
+  if (p.k === 'asked') return !!r.ma;
   return false;
 }
-/* 어제오늘 승인하거나 시키신 일이 어디까지 갔는지. 기록에 있는 시각(approved_at)으로만 센다. 없으면 null */
-export function sets(R, today) {
+/* 어제오늘 승인하거나 시키신 일이 어디까지 갔는지. 기록에 있는 시각(approved_at)으로만 센다. 없으면 null. sv: 직원이 읽는 말로(승인하신 것은 대표님이다) */
+export function sets(R, today, sv = false) {
   const L = R.filter((r) => match({ k: 'set' }, r, today)); if (!L.length) return null;
   const st = ({ c }) => (c.stage === 'stop' ? '멈춤' : c.stage === 'noone' ? '담당 없음' : c.wait ? '값 확인 중' : c.stage === 'work' ? (c.raw.status === '진행중' || c.raw.apply ? '하는 중' : '시작 전') : c.out === '되돌림' ? '되돌림' : '끝남');
   const n = {}, y = L.some((r) => r.c.apv < today), t = L.some((r) => r.c.apv === today), ord = L.filter((r) => r.c.ord).length; L.forEach((r) => { const k = st(r); n[k] = (n[k] || 0) + 1; });
-  return { n: L.length, when: y && t ? '어제오늘' : y ? '어제' : '오늘', what: !ord ? '승인하신 일' : ord === L.length ? '시키신 일' : '승인하고 시키신 일', parts: ['끝남', '하는 중', '값 확인 중', '시작 전', '멈춤', '담당 없음', '되돌림'].filter((k) => n[k]).map((k) => [k, n[k]]) };
+  return { n: L.length, when: y && t ? '어제오늘' : y ? '어제' : '오늘', what: sv ? (!ord ? '승인된 일' : ord === L.length ? '대표님이 시키신 일' : '승인되거나 대표님이 시키신 일') : !ord ? '승인하신 일' : ord === L.length ? '시키신 일' : '승인하고 시키신 일', parts: ['끝남', '하는 중', '값 확인 중', '시작 전', '멈춤', '담당 없음', '되돌림'].filter((k) => n[k]).map((k) => [k, n[k]]) };
 }
 
 export const un = (s) => String(s || '').replace(/&(amp|lt|gt|quot);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"' }[k]));
@@ -171,10 +191,11 @@ export const sug = (o) => (o.act ? { t: un(o.act), w: un(o.actWhy) } : o.off ? {
 /* 그 이름으로 이미 시키신 일(아직 안 끝난 것). 서버가 첫 줄을 80자까지 이름으로 삼으므로 이름으로 알아본다. 두 번 시키지 않게 쓴다 */
 export const going = (r) => !r.c.dec && ['work', 'stop', 'noone'].includes(r.c.stage);   // 승인됐거나 시키셔서 아직 안 끝난 일
 const head1 = (t) => String(t || '').trim().split('\n')[0].trim().slice(0, 80);   // 첫 줄(서버가 이름으로 삼는 것)
-export const asked = (o, t) => o.r.filter((r) => r.c.src === 'boss' && going(r) && head1(r.c.full) === head1(t)).pop() || null;
+export const asked = (o, t, me = '') => o.r.filter((r) => ((r.c.src === 'boss' && going(r)) || (!!me && r.c.raw.asked_by === me && !r.c.dec && band(r.c) === 'ask')) && head1(r.c.full) === head1(t)).pop() || null;   // 직원(me)에게는 내가 올려 승인을 기다리는 일도: 같은 것을 두 번 올리지 않게
 /* 광고주마다 한 줄(C)과 급한 순서로 세운 할 일(R). W 관제 화면이 계산한 광고주(이름이 이미 HTML로 바뀌어 있어 되돌린다), extra 이름만 아는 곳
-   kind: data 매출 자료 있음, none 자료 없음, new 새로 맡음, co 광고주가 아닌 회사 일, all 모든 광고주에게 해당하는 일("전체"). d 최근 7일 매출이 앞 7일보다 늘고 준 금액 */
-export function clients(W, extra, cards, now) {
+   kind: data 매출 자료 있음, none 자료 없음, new 새로 맡음, co 광고주가 아닌 회사 일, all 모든 광고주에게 해당하는 일("전체"). d 최근 7일 매출이 앞 7일보다 늘고 준 금액
+   직원이 보는 화면(me 직원 번호, mine 담당 브랜드): out 담당이 아닌 곳(나에게 온 일이나 내가 올린 일 때문에만 나무에 선다. 매출 자료는 받지 않았으므로 "자료 없음"이 아니다) */
+export function clients(W, extra, cards, now, me = '', mine = null) {
   const m = new Map(), put = (n, o) => { if (!m.has(n)) m.set(n, { n, own: '', kind: 'none', r: [], ...o }); return m.get(n); };
   W.forEach((b) => {
     const n = un(b.name); if (!b.day) return put(n, { last: b.l && b.l !== '없음' ? b.l : '' });
@@ -185,8 +206,9 @@ export function clients(W, extra, cards, now) {
       why: { auto: !!s.auto, sus: (s.sus || []).filter((x) => x && x[1]).slice(0, 3).map((x) => [x[0] || '', x[1], x[2] || '']), ev: s.ev || '', G } });
   });
   (extra || []).forEach((e) => { const o = put(e.brand, {}); if (o.kind === 'data') return; if (e.state === '자료 없음') o.seen = e.seen_on || ''; else { o.kind = 'new'; o.starts = e.starts_on || ''; } });
-  const R = rank(cards, now, (n) => (m.has(n) && m.get(n).d) || 0);
+  const R = rank(cards, now, (n) => (m.has(n) && m.get(n).d) || 0, me);
   R.forEach((r) => put(r.c.brand, r.c.brand === '공통' ? { kind: 'co' } : r.c.brand === '전체' ? { kind: 'all' } : {}).r.push(r));
+  if (mine) m.forEach((o) => { if (o.kind === 'none' && !mine.includes(o.n)) o.kind = 'out'; });
   return { C: [...m.values()], R };
 }
 /* 전체 매출. day 자료의 마지막 날. y 그날, w 지난주 같은 요일(둘 다 자료가 있는 곳끼리 견준다), r7 최근 7일과 p7 앞 7일 */
