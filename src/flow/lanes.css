@@ -105,3 +105,62 @@
 .fb .ql q small{display:block;font-size:13px;color:#a6a6a6}
 .fb .ql .own{margin-top:8px}
 .fb .ql .ok svg{color:#fff}.fb .ql .why svg,.fb .ql .why span{color:#ffa133}.fb .ql .no svg,.fb .ql .no span{color:#ff8a91}
+/* 보내기 전 지시(brief.js): Claude가 먼저 읽고 지시서로 만들어 온다. 대표 화면에만 */
+.fb .brz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0 0 12px;padding:10px 18px;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:#2a2a2a}
+.fb .brz h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;font-size:15px;color:#fff}
+.fb .brz h3 b{font-family:var(--num);font-size:20px}
+.fb .brz h3 small{font-size:13.5px;font-weight:400;color:#c4c4c4}
+.fb .brs{flex:1;display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.fb .brc{display:flex;align-items:center;gap:14px;min-width:0;max-width:100%;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:#212121;color:#ededed;padding:7px 8px 7px 14px;text-align:left;cursor:pointer}
+.fb .brc:hover{background:#333}
+.fb .brt{min-width:0;max-width:260px}
+.fb .brt b{display:block;font-size:13.5px;font-weight:700;color:#c4c4c4;line-height:1.3}
+.fb .brt i{display:block;font-style:normal;font-size:15px;font-weight:700;color:#fff;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb .brc em{flex:none;font-style:normal;font-size:14px;color:#c4c4c4;padding:0 8px;line-height:34px;white-space:nowrap}
+.fb .brc.got{border-color:#fff}
+.fb .brc.got em{background:#fff;color:#212121;border-radius:6px;font-weight:700;padding:0 13px}
+/* 여러 줄로 시키신 말은 줄을 그대로 살린다(지시서가 한 덩어리로 붙지 않게) */
+.fb .pn .qt{white-space:pre-line}
+.fb .brp .bts{display:grid;gap:8px;margin:2px 0 0}
+.fb .brp .bts q{display:block;quotes:none;padding-left:11px;border-left:2px solid rgba(255,255,255,.4);font-size:15px;line-height:1.45;color:#ededed;white-space:pre-wrap}
+.fb .brp .bts q.c{border-left-style:dashed;color:#c4c4c4}
+.fb .brp .bts small{display:block;font-size:13px;color:#a6a6a6}
+.fb .brp .brh{margin:6px 0 0}
+.fb .brp .pf footer .bt{flex:3 1 0}
+.fb .brp .pf footer .bt.sm{flex:1 1 0}
+.fb .brp .brw{margin:3px 0 0;font-size:15px;color:#ffa133;font-weight:700}
+.fb .bri{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.16)}
+.fb .bri li{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.16)}
+.fb .bri li>b{display:block;font-size:15.5px;color:#fff;line-height:1.35}
+.fb .bri p{margin:2px 0 0;font-size:15px;line-height:1.45}
+.fb .bri small{display:block;font-size:14px;line-height:1.45;color:#b8b8b8;margin-top:2px}
+.fb .bri .pr2{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-family:var(--num);font-size:19px;font-weight:700;margin-top:1px}
+.fb .bri .pr2 strong{color:#fff;font-weight:800}
+.fb .bri u{display:block;text-decoration:none;font-size:14px;color:#ffa133;margin-top:2px}
+.fb .brp>.tri{display:grid;gap:8px;margin:4px 0 0;font-size:15px;line-height:1.45;color:#d6d6d6}
+.fb .brp>.tri i{display:block;-webkit-line-clamp:none;overflow:visible}
+.fb .brp>.tri small{width:46px;line-height:22px}
+.fb .brp details{margin-top:2px}
+.fb .brp summary small{font-size:13px;color:#a6a6a6;margin-left:6px}
+.fb .brp .brb{margin:8px 0 0;font-size:14.5px;line-height:1.55;color:#c4c4c4;white-space:pre-wrap}
+.fb .bra{margin:4px 0 0;border:1px solid #ffa133;border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fb .bra.no{border-color:rgba(255,255,255,.22)}
+.fb .bra p{flex:1 1 100%;display:flex;gap:10px;margin:0;font-size:15.5px;line-height:1.45;color:#fff}
+.fb .bra p svg{flex:none;color:#ffa133}
+.fb .bra textarea{flex:1 1 220px;margin:0;min-height:52px}
+.fb .bra .bt{white-space:nowrap}
+.fb .brp .bre{min-height:260px;line-height:1.55}
+.fb .brp .qr.wt svg{color:#fff}
+.fb.ph .brz{padding:10px 14px}
+.fb.ph .brs{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr)}
+.fb.ph .brc{flex-wrap:wrap;gap:4px 10px;padding:9px 10px 9px 14px}
+.fb.ph .brt{flex:1 1 100%;max-width:none}
+.fb.ph .brc em{margin-left:auto}
+.fb.ph .bra .bt{flex:1 1 100%}
+@media (prefers-reduced-motion:no-preference){
+.fb .brc:not(.got) em{animation:brw 1.8s ease-in-out infinite}
+@keyframes brw{50%{opacity:.45}}
+}
+.fb .pn.dr.brp{padding-bottom:0}
+.fb .pn.dr.brp .pf{margin:auto -22px 0;padding:10px 22px 18px;background:#262626}
+.fb.ph .pn.dr.brp .pf{margin:auto -16px 0;padding:10px 16px 18px}
