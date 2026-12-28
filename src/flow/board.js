@@ -120,7 +120,7 @@ export function startBoard(host, api, opt = {}) {
 
   /* 서버가 직원에게 바로 하는 일을 열어 줬는지(lanes). 닫혀 있으면 아래 어느 것도 나오지 않는다 */
   const laned = () => !!D && !D.admin && D.lanes === true;
-  const QK = startQuick({ api, host, stay: async (t, ids) => { flash = ids || []; await load(true); msg = t; render(); }, F: () => f, D: () => D, run, done, propose: (q) => (K.on() ? K.propose(q) : api.call('flow_add', { p: { source: 'staff', ...q } })) });
+  const QK = startQuick({ api, host, stay: async (t, ids) => { toast = null; flash = ids || []; await load(true); msg = t; render(); }, F: () => f, D: () => D, run, done, propose: (q) => (K.on() ? K.propose(q) : api.call('flow_add', { p: { source: 'staff', ...q } })) });
 
   /* ── 누르면 열리는 칸에 들어가는 조각 ── */
   const rows = (a) => `<div class="ap">${a.rows.map((r) => `<div><small>${esc(r.name)}, ${esc(r.item)}</small><b><i>${esc(r.from)}</i> → <em>${esc(r.to)}</em></b><small>${esc(r.scope)}${r.why ? `. ${esc(r.why)}` : ''}</small>${r.status !== 'waiting' && r.note ? `<span class="x">${esc(r.note)}</span>` : ''}</div>`).join('')}</div>`;
