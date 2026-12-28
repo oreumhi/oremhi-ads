@@ -52,7 +52,7 @@ export function startQuick({ api, F, D, run, done, propose, host }) {
   function input(t) {
     const k = t.dataset.r, f = F(); if (!k) return false; f[k] = t.value;
     if (k === 'from' || k === 'to') { const v = num(t.value); if (v !== t.value) t.value = v; f[k] = v; }
-    if (k === 'why') { const e = host.querySelector('[data-qtip]'), w = (WHY.find(([z]) => z === t.value.trim()) || [])[1] || ''; if (e && e.textContent !== w) e.textContent = w; }
+    if (k === 'why') { const e = host.querySelector('[data-qtip]'), w = (WHY.find(([z]) => z === t.value.trim()) || [])[1] || ''; if (e && e.textContent !== w) e.textContent = w; host.querySelectorAll('[data-f="why"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === t.value.trim()))); }
     ask(); put(); return true;
   }
   const undo = (id) => ({ ids: [id], say: '적은 것을 거뒀어요. 네이버 값은 그대로예요', run: () => api.call('flow_now_undo', { p_id: id }) });

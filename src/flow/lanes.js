@@ -71,7 +71,7 @@ export function mini(F, w = 128) {
 /* 급한 일: 충전한 돈이 떨어져 광고가 꺼진 곳과, 승인하셨는데 아직 안 바뀐 광고. 꺼진 곳은 이미 누가 하고 있으면 그 사람에게 불이 켜진다 */
 export function fires(P) {
   const off = (P.offs || []).map((h) => { const o = P.C.find((y) => esc(y.n) === h), run = o ? o.r.filter(going) : [], s = o && sug(o), had = s && asked(o, s.t), r = had || run.find((y) => /충전|비즈머니|꺼/.test(y.c.full)) || null, w = r ? (r.c.stage === 'noone' ? '' : r.c.who) : '';
-    return { h, o, r, F: { red: 1, at: r ? 1 : 0, st: [I('plug', '꺼짐'), r ? man(P, w, w ? w : '담당 없음') : man(P, (o && o.own) || boss(P)), I('ok', '켜짐')] } }; });
+    return { h, o, r, F: { red: 1, at: r ? 1 : 0, st: [I('plug', '꺼짐'), r ? man(P, w, w ? w : '담당 없음') : man(P, P.sv ? P.myName : (o && o.own) || boss(P)), I('ok', '켜짐')] } }; });
   const stuck = P.R.filter((r) => !r.c.dec && r.c.raw.apply && r.c.raw.apply.stuck).map((r) => ({ r, F: { ...chain(P, r.c), red: 1 } }));
   return { off, stuck, n: off.length + stuck.length };
 }

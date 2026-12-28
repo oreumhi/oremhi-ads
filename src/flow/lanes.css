@@ -68,7 +68,7 @@
 .fb .h3 .qb .bt{margin:0;white-space:nowrap}
 .fb.ph .h3 .qb{grid-template-columns:repeat(3,1fr);flex:1 1 100%}
 .fb.ph .h3 .qb .bt{padding:0 4px;min-height:44px}
-.fb .qr{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;margin:4px 0 14px;color:#c4c4c4}
+.fb .qr{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;margin:12px 0 14px;color:#c4c4c4}
 .fb .qr svg{flex:none;margin-top:1px}
 .fb .qr div{min-width:0}
 .fb .qr b{display:block;font-size:15.5px;color:#fff;line-height:1.35}
