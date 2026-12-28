@@ -1,0 +1,65 @@
+/* 의견, 직원 제안, Claude의 대신 답, 배운 것(talk.js). 색과 모양은 board.css를 따른다: 숯색 바탕에 흰 글씨, 초록과 빨강은 숫자의 오름과 내림에만 */
+.fb .tkn{border:0;margin:-6px 0 10px;padding:0 20px}
+.fb.ph .tkn{padding:0 4px}
+.fb .nz.fr>b{color:#fff}
+.fb .nd .tkd{position:absolute;right:10px;top:-10px;border-radius:9px;background:#fff;color:#212121;font-size:12px;font-weight:700;line-height:18px;padding:0 8px}
+/* 오간 말 */
+.fb .tks{display:flex;flex-direction:column;gap:8px}
+.fb .tks>.lnk{align-self:flex-start;min-height:30px;padding:0;font-size:13.5px}
+.fb .tk{max-width:92%;align-self:flex-start;border-radius:4px 12px 12px 12px;background:#383838;padding:7px 12px 8px}
+.fb .tk p{margin:2px 0 0;font-size:15px;line-height:1.5;color:#fff;overflow-wrap:anywhere}
+.fb .tk small{font-size:12.5px;color:#b5b5b5}
+.fb .tk small b{color:#ededed}
+.fb .tk small i{margin-left:7px;border:1px solid rgba(255,255,255,.38);border-radius:4px;padding:0 5px;font-style:normal;color:#ededed}
+.fb .tk.boss{align-self:flex-end;border-radius:12px 4px 12px 12px;background:#474747}
+.fb .tk.claude{background:transparent;border:1px solid rgba(255,255,255,.38)}
+.fb .tkw{margin:0;font-size:14px;color:#c4c4c4}
+/* 지난 제안과 하신 말씀 */
+.fb .tkp{display:grid;gap:3px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:10px 13px 11px}
+.fb .tkp>b{font-size:14.5px;color:#fff}
+.fb .tkp>span{font-size:15px;color:#ededed}
+.fb .tkp small,.fb .tka small,.fb .tkl small{font-size:13px;color:#a6a6a6}
+.fb q{display:block;quotes:none;margin:5px 0 1px;border-left:2px solid #fff;padding:0 0 0 11px;font-size:15px;line-height:1.5;color:#fff;overflow-wrap:anywhere}
+.fb [data-sim]:not(:empty){display:grid;gap:10px;margin-top:14px}
+.fb [data-sim] .fl2{margin-top:2px}
+.fb [data-sim] .btns{display:block}
+.fb [data-sim] .btns .bt{width:100%}
+/* 글 칸: 적기 시작하면 아래에 Claude만 보기와 보내기가 나온다 */
+.fb .tkb{display:grid;gap:6px}
+.fb .tkb textarea.ip{min-height:46px;padding:10px 12px;line-height:1.5;resize:none;max-height:190px}
+.fb .tkh{margin:0;font-size:13.5px;color:#c4c4c4}
+.fb .tkr2{display:none;align-items:center;justify-content:space-between;gap:10px}
+.fb .tkb.on .tkr2{display:flex}
+.fb .tkr2 label{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:14px;color:#c4c4c4;cursor:pointer}
+.fb .tkr2 input{width:18px;height:18px;accent-color:#fff}
+.fb .pn .tkr2 .bt{flex:none;min-height:42px;padding:0 14px;font-size:14.5px}
+/* 오른쪽 칸: 대신 답한 것, 배운 것 */
+.fb .pn .wy{flex:none}
+.fb .tka{display:grid;gap:5px;border-top:1px solid rgba(255,255,255,.16);padding:14px 0 6px}
+.fb .tka>b{font-size:16px;color:#fff;white-space:pre-line}
+.fb .tka p{margin:0;font-size:14.5px;color:#d6d6d6}
+.fb .tka footer{margin-top:6px}
+.fb .tkbs{display:flex;flex-wrap:wrap;gap:6px}
+.fb .tkbs button{border:1px solid rgba(255,255,255,.3);border-radius:17px;background:transparent;color:#d6d6d6;min-height:36px;padding:0 13px;font-size:14px;cursor:pointer}
+.fb .tkbs button:hover{background:#383838}
+.fb .tkbs button[aria-pressed=true]{border-color:#fff;background:#fff;color:#212121;font-weight:700}
+.fb .tkbs i{font-style:normal;font-weight:700}
+.fb .pn.dr h4{margin-top:10px;color:#fff;font-size:15.5px}
+.fb .tkl{display:grid;gap:4px;border-top:1px solid rgba(255,255,255,.16);padding:11px 0 5px}
+.fb .tkl p{margin:0;font-size:15.5px;line-height:1.5;color:#fff}
+.fb .tkl.g{border-top-style:dashed;border-top-color:rgba(255,255,255,.4)}
+.fb .tkl details small{display:block}
+.fb .tkl details{border:0;padding:0}
+.fb .tkl summary::after{content:none}
+.fb .tkl summary{display:inline-flex;align-items:center;min-height:30px;font-size:13.5px;color:#c4c4c4;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.4)}
+.fb .tkr3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.fb .pn .tkr3 .bt{min-height:38px;padding:0 15px;font-size:14.5px}
+.fb .tkr3 .lnk{font-size:13.5px;color:#c4c4c4}
+.fb .tkc{font-size:13.5px;color:#a6a6a6}
+.fb .tkl .no{color:#ffb3b8}
+.fb .tkt{display:grid;gap:9px;margin-top:14px;border-top:1px solid rgba(255,255,255,.38);padding-top:6px}
+.fb.ph .tkbs button{min-height:42px}
+@media (max-width:820px){.fb .pn.dr{width:auto;left:0}}
+.fb .tkis{display:grid;gap:8px;margin-top:18px}
+.fb .tkis>b{font-size:14.5px}
+.fb .tkis small.r{color:#fff}

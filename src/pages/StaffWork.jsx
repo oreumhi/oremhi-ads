@@ -8,9 +8,10 @@
 // ============================================
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import '../flow/board.css';
+import '../flow/talk.css';
 import { startBoard } from '../flow/board.js';
 import { C } from '../config';
-import { flowList, flowCall, flowPulse, cardStatus, wallToday, staffShut } from '../ops';
+import { flowList, flowCall, flowPulse, flowTalks, cardStatus, wallToday, staffShut } from '../ops';
 import Work from './Work';
 
 let LAST = '';   // 이 창에서 마지막으로 확인한 쪽: 'tree' 나무 화면, 'old' 예전 화면. 다른 메뉴에 다녀와도 깜빡이지 않는다
@@ -27,7 +28,7 @@ function Tree({ first, onShut }) {
        직원 화면은 시트 상태(flow_sheet)를 부르지 않는다: 서버가 대표님에게만 준다. 승인, 미루기, 맡기기도 서버가 막고 화면에 단추가 없다 */
     /* 읽은 답이 직원용 모양이 아니면 닫힌 것으로 본다(서버가 하는 말과 같은 말로 알려 아래 shut이 예전 화면으로 돌린다). 나무는 담당 브랜드를 모르는 채로 그리지 않는다 */
     const list = async () => { const d0 = first.current; first.current = null; const d = d0 || await flowList(); if (!forStaff(d)) throw new Error('아직 대표님만 쓰는 화면이에요'); return d; };
-    const b = startBoard(host.current, { list, call: flowCall, status: cardStatus, wall: wallToday, pulse: flowPulse }, { shut: (e) => { if (!staffShut(e)) return false; onShut(); return true; } });
+    const b = startBoard(host.current, { list, call: flowCall, status: cardStatus, wall: wallToday, pulse: flowPulse, talks: flowTalks }, { shut: (e) => { if (!staffShut(e)) return false; onShut(); return true; } });
     return () => b.stop();
   }, [first, onShut]);
   return <div ref={host} />;
