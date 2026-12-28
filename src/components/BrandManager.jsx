@@ -49,7 +49,7 @@ export default function BrandManager({ users, onChanged }) {
     setBusy(true); setMsg('삭제 중...');
     const r = await deleteBrandEverywhere(delTarget.brand);
     setBusy(false); setDelTarget(null); setDelTyped('');
-    setMsg(r.ok ? '✅ 삭제 완료 — ' + r.msg : '❌ 삭제 실패');
+    setMsg(r.ok ? '✅ 삭제 완료 — ' + r.msg : '❌ ' + (r.msg || '삭제 실패'));
     load(); if (onChanged) onChanged();
   };
 

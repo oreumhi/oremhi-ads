@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { C } from '../config';
-import { sb } from '../store';
+import { sb, readStoredJson } from '../store';
 
 const PATH = 'ai/questions.json';
 
@@ -25,21 +25,12 @@ function splitMetrics(t) {
   return out;
 }
 
-async function loadQuestions() {
-  if (!sb) return null;
-  const { data } = sb.storage.from('attachments').getPublicUrl(PATH);
-  try {
-    const r = await fetch(data.publicUrl + '?t=' + Date.now());
-    if (!r.ok) return { questions: [] };
-    return await r.json();
-  } catch { return { questions: [] }; }
-}
+// 못 읽으면 null — 이때는 화면에 있던 질문에 답을 붙여 저장합니다(빈 목록으로 덮지 않게)
+const loadQuestions = () => readStoredJson(PATH);
 
 async function saveQuestions(doc) {
   if (!sb) return false;
   const blob = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' });
-  // 저장소 정책상 '수정'이 막혀 있어 지우고 새로 올립니다 (updater.py와 같은 방식)
-  try { await sb.storage.from('attachments').remove([PATH]); } catch { /* ignore */ }
   const { error } = await sb.storage.from('attachments').upload(PATH, blob, { contentType: 'application/json', upsert: true });
   if (error) { console.error('[AI질문] 저장 실패:', error.message); return false; }
   return true;
@@ -60,7 +51,7 @@ export default function Questions({ currentUser, allowedBrands }) {
   const [showDone, setShowDone] = useState(false);
   const [msg, setMsg] = useState('');
 
-  useEffect(() => { loadQuestions().then(setDoc); }, []);
+  useEffect(() => { loadQuestions().then(d => setDoc(d || { questions: [] })); }, []);
 
   const patch = useCallback(async (qid, fields, okMsg) => {
     if (!doc || saving) return;

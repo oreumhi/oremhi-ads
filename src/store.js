@@ -871,21 +871,27 @@ export const fetchReportDemo = (ownerId, f, t) => fetchDimTable('report_demo', o
 
 const REGISTRY_PATH = 'config/brand_registry.json';
 
-export async function fetchBrandRegistry() {
-  if (!sb) return { brands: [] };
-  const { data } = sb.storage.from('attachments').getPublicUrl(REGISTRY_PATH);
+// 보관함의 설정 파일(json) 읽기 — 로그인한 권한으로만. 못 읽으면 null
+//   1분만 쓰는 주소를 그때그때 만들어 읽습니다. 방금 저장한 것이 바로 보이게 하려는 것입니다
+export async function readStoredJson(path) {
+  if (!sb) return null;
   try {
-    const r = await fetch(data.publicUrl + '?t=' + Date.now());
-    if (!r.ok) return { brands: [] };
-    return await r.json();
-  } catch { return { brands: [] }; }
+    const { data, error } = await sb.storage.from('attachments').createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) return null;
+    const r = await fetch(data.signedUrl + (data.signedUrl.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+export async function fetchBrandRegistry() {
+  // failed: 못 읽음. 이때 저장하면 명부가 비워지므로 등록과 삭제는 멈춥니다
+  return await readStoredJson(REGISTRY_PATH) || { brands: [], failed: true };
 }
 
 export async function saveBrandRegistry(doc) {
   if (!sb) return false;
   const next = { ...doc, updated_at: new Date().toISOString() };
   const blob = new Blob([JSON.stringify(next, null, 1)], { type: 'application/json' });
-  try { await sb.storage.from('attachments').remove([REGISTRY_PATH]); } catch { /* ignore */ }
   const { error } = await sb.storage.from('attachments').upload(REGISTRY_PATH, blob, { contentType: 'application/json', upsert: true });
   if (error) { console.error('[브랜드명부] 저장 실패:', error.message); return false; }
   return true;
@@ -904,6 +910,7 @@ export async function registerBrand(info) {
 
   // 1) 명부 갱신 (같은 이름 있으면 계정 병합)
   const reg = await fetchBrandRegistry();
+  if (reg.failed) return { ok: false, msg: '브랜드 명부를 읽지 못해 멈췄습니다. 바뀐 것은 없습니다. 잠시 뒤 다시 시도하세요' };
   const brands = reg.brands || [];
   let entry = brands.find(b => b.brand === brand);
   if (!entry) {
@@ -978,6 +985,7 @@ export async function deleteBrandEverywhere(brand) {
   if (!sb || !brand) return { ok: false, msg: '' };
   const done = [];
   const reg = await fetchBrandRegistry();
+  if (reg.failed) return { ok: false, msg: '브랜드 명부를 읽지 못해 멈췄습니다. 바뀐 것은 없습니다. 잠시 뒤 다시 시도하세요' };
   const entry = (reg.brands || []).find(b => b.brand === brand);
 
   // 1) 수집 중지 — 이 브랜드만 쓰는 계정만 끈다 (벌크 계정 보호)
