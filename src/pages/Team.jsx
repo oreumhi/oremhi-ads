@@ -14,6 +14,7 @@ import {
   fetchOpenActions, fetchAllActions, fetchActionsByMeeting, addAction, toggleAction, deleteAction,
   fetchEventsRange, addCalEvent, updateCalEvent, removeCalEvent, resolveEvent, uploadAttachment,
 } from '../team';
+import { isImageAtt, loadAttachment, openAttachment } from '../attach';
 import { fmtNum } from '../utils';
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,11 +48,6 @@ function Section({ title, sub, right, children }) {
 }
 
 // ─── 첨부 공용 (일일보고·회의록에서 사용 — 사진과 파일 모두) ───
-const isImageAtt = (a) => {
-  const n = (a?.name || '').toLowerCase();
-  const e = (a?.ext || n.split('.').pop() || '').toLowerCase();
-  return ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(e);
-};
 const fileIcon = (a) => {
   const e = (a?.ext || (a?.name || '').split('.').pop() || '').toLowerCase();
   if (['xlsx', 'xls', 'xlsm', 'csv'].includes(e)) return '📊';
@@ -63,7 +59,34 @@ const fileIcon = (a) => {
 };
 const fmtSize = (n) => !n ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`;
 
+// 사진 한 장 — 로그인한 권한으로 받아서 보여 줍니다
+function AttachImage({ a }) {
+  const [st, setSt] = useState({});   // url: 보이는 중, bad: 못 받음
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    let alive = true, u = null;
+    setSt({});
+    loadAttachment(a).then(blob => {
+      if (!alive) return;
+      if (blob) u = URL.createObjectURL(blob);
+      setSt(blob ? { url: u, blob } : { bad: true });
+    });
+    return () => { alive = false; if (u) URL.revokeObjectURL(u); };
+  }, [a.path, again]);
+  const box = { height: 64, borderRadius: 6, cursor: 'pointer', border: `1px solid ${C.bd}` };
+  if (st.url) return <img src={st.url} alt={a.name} title={a.name} style={box} onClick={() => openAttachment(a, st.blob)} />;
+  return (
+    <div title={a.name} onClick={() => st.bad && setAgain(n => n + 1)}
+      style={{ ...box, width: 64, boxSizing: 'border-box', background: C.sf2, color: C.txd, fontSize: 11, lineHeight: 1.4,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', cursor: st.bad ? 'pointer' : 'default' }}>
+      {st.bad ? '다시 불러오기' : '여는 중'}
+    </div>
+  );
+}
+
 function AttachThumbs({ atts, onRemove }) {
+  const [opening, setOpening] = useState(null);
+  const open = async (a, i) => { if (opening !== null) return; setOpening(i); try { await openAttachment(a); } finally { setOpening(null); } };
   if (!atts || atts.length === 0) return null;
   const imgs = atts.map((a, i) => ({ a, i })).filter(x => isImageAtt(x.a));
   const docs = atts.map((a, i) => ({ a, i })).filter(x => !isImageAtt(x.a));
@@ -78,10 +101,8 @@ function AttachThumbs({ atts, onRemove }) {
       {imgs.length > 0 && (
         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
           {imgs.map(({ a, i }) => (
-            <div key={i} style={{ position: 'relative' }}>
-              <img src={a.url} alt={a.name} title={a.name}
-                style={{ height: 64, borderRadius: 6, cursor: 'pointer', border: `1px solid ${C.bd}` }}
-                onClick={() => window.open(a.url, '_blank')} />
+            <div key={a.path || i} style={{ position: 'relative' }}>
+              <AttachImage a={a} />
               {delBtn(i, '사진 삭제 (저장해야 반영)')}
             </div>
           ))}
@@ -90,15 +111,16 @@ function AttachThumbs({ atts, onRemove }) {
       {docs.length > 0 && (
         <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
           {docs.map(({ a, i }) => (
-            <div key={i} style={{ position: 'relative' }}>
-              <a href={a.url} target="_blank" rel="noreferrer" download={a.name} title={`${a.name} 내려받기`}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
+            <div key={a.path || i} style={{ position: 'relative' }}>
+              <button type="button" onClick={() => open(a, i)} title={`${a.name} 열기`}
+                style={{ display: 'inline-flex', cursor: 'pointer', fontFamily: 'inherit', alignItems: 'center', gap: 6, textDecoration: 'none',
                   background: C.sf2, border: `1px solid ${C.bd}`, borderRadius: 8, padding: '7px 11px',
                   color: C.tx, fontSize: 12, maxWidth: 260 }}>
                 <span style={{ fontSize: 15 }}>{fileIcon(a)}</span>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
-                {a.size ? <span style={{ color: C.txm, fontSize: 10.5, flexShrink: 0 }}>{fmtSize(a.size)}</span> : null}
-              </a>
+                {opening === i ? <span style={{ color: C.txm, fontSize: 10.5, flexShrink: 0 }}>여는 중</span>
+                  : a.size ? <span style={{ color: C.txm, fontSize: 10.5, flexShrink: 0 }}>{fmtSize(a.size)}</span> : null}
+              </button>
               {delBtn(i, '파일 삭제 (저장해야 반영)')}
             </div>
           ))}
@@ -867,14 +889,7 @@ function TeamCalendar({ users, currentUser, isAdmin }) {
                   {ev.status === 'resolved' && <span style={{ ...badge('rgba(61,217,160,0.15)', C.ok), marginLeft: 6 }}>조치완료</span>}
                   {ev.memo && <div style={{ fontSize: 12.5, color: C.txd, marginTop: 4, whiteSpace: 'pre-wrap' }}>{ev.memo}</div>}
                   {ev.status === 'resolved' && ev.resolve_memo && <div style={{ fontSize: 12.5, color: C.ok, marginTop: 4 }}>✅ 조치: {ev.resolve_memo} — {ev.resolved_by}</div>}
-                  {(ev.attachments || []).length > 0 && (
-                    <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-                      {ev.attachments.map((a, i) => (
-                        <img key={i} src={a.url} alt={a.name} title={a.name} style={{ height: 64, borderRadius: 6, cursor: 'pointer', border: `1px solid ${C.bd}` }}
-                          onClick={() => window.open(a.url, '_blank')} />
-                      ))}
-                    </div>
-                  )}
+                  <AttachThumbs atts={ev.attachments} />
                   {ev.etype === 'perf' && ev.status === 'needs_check' && (
                     <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
                       <input style={{ ...inp, fontSize: 12.5 }} placeholder="원인·조치 입력 (예: 성수기 종료, 소재 3종 교체 예정)"

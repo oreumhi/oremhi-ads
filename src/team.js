@@ -7,6 +7,7 @@
 
 import { sb } from './store';
 import { uid } from './utils';
+import { WORK_BUCKET } from './attach';
 
 // ─── 일일보고 ───
 
@@ -233,7 +234,7 @@ export async function fetchTodayPromises(dateStr) {
   return data || [];
 }
 
-// 첨부 업로드 → 공개 URL 반환
+// 첨부 업로드 → 첨부 정보 반환 (주소는 담지 않습니다. 볼 때는 attach.js)
 //   2026-07-27: 사진만 되던 것을 엑셀·PDF 등 모든 파일로 확장했습니다.
 //   확장자를 jpg/png로 강제하던 부분이 원인이라, 원래 확장자를 그대로 살립니다.
 const MIME = {
@@ -251,11 +252,10 @@ export async function uploadAttachment(blob, filename) {
   const ext = (name.includes('.') ? name.split('.').pop() : '').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
   const ym = new Date().toISOString().slice(0, 7);
   const path = `${ym}/${uid()}.${ext}`;
-  const { error } = await sb.storage.from('attachments').upload(path, blob, {
+  const { error } = await sb.storage.from(WORK_BUCKET).upload(path, blob, {
     contentType: blob.type || MIME[ext] || 'application/octet-stream',
     upsert: true,
   });
   if (error) { console.error('[storage] 업로드:', error.message); return null; }
-  const { data } = sb.storage.from('attachments').getPublicUrl(path);
-  return { url: data.publicUrl, path, name, size: blob.size || 0, ext };
+  return { path, name, size: blob.size || 0, ext };
 }
