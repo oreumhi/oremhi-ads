@@ -92,3 +92,16 @@
 .fb .flw .pu{animation:flwpu 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes flwpu{0%{opacity:.7;transform:scale(.85)}100%{opacity:0;transform:scale(1.25)}}
 }
+.fb .qk .qw textarea[data-r="lines"]{min-height:132px;line-height:1.5}
+.fb .ql{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.16)}
+.fb .ql:empty{display:none}
+.fb .ql li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.16);color:#c4c4c4}
+.fb .ql svg{flex:none;margin-top:1px}
+.fb .ql li>div{min-width:0;flex:1}
+.fb .ql b{color:#fff;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.fb .ql i{display:block;font-style:normal;font-family:var(--num);font-size:14.5px;color:#ededed;margin-top:1px}
+.fb .ql span{display:block;font-size:14px;line-height:1.45;margin-top:2px}
+.fb .ql q{display:block;quotes:none;margin-top:6px;padding-left:10px;border-left:2px solid rgba(255,255,255,.4);font-size:14px;color:#ededed}
+.fb .ql q small{display:block;font-size:13px;color:#a6a6a6}
+.fb .ql .own{margin-top:8px}
+.fb .ql .ok svg{color:#fff}.fb .ql .why svg,.fb .ql .why span{color:#ffa133}.fb .ql .no svg,.fb .ql .no span{color:#ff8a91}
