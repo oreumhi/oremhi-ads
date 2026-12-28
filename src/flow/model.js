@@ -8,6 +8,17 @@
 //   직원이 보는 화면(me = 직원 번호): mineOf 내 차례인 일 · queueMine 내가 지금 할 순서 · 번호는 늦었거나 오늘까지인 내 일에 붙는다. 대표 화면(me가 빈 글자)의 계산은 그대로다
 // ============================================
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* 문장 끝의 "한다, 이다, 있다"를 존댓말로("합니다, 입니다, 있습니다"). Claude가 적어 둔 글을 직원에게 보일 때 쓴다. 끝이 "다"가 아닌 글은 그대로 둔다 */
+export const polite = (s) => String(s || '').replace(/([가-힣%])다(?=\s*(?:[.?!)"]|\n|$))/g, (m, c, i, all) => {
+  if (c === '%') return '%입니다';
+  const jong = (c.charCodeAt(0) - 0xac00) % 28, put = (j) => String.fromCharCode(c.charCodeAt(0) - jong + j);
+  const pj = /[가-힣]/.test(all[i - 1] || '') ? (all.charCodeAt(i - 1) - 0xac00) % 28 : 0;
+  if (c === '니' && pj === 17) return m;                                                                            // 이미 "합니다"
+  if (c === '는' && pj) return '습니다';                                                                             // 찾는다, 않는다
+  if (/(먼저|때|거|하나|[해라어에]서)$/.test(all.slice(0, i + 1))) return `${c}입니다`;                                           // 이름말 뒤에서 "이"가 준 것
+  if (jong === 0 || jong === 4 || jong === 8) return `${put(17)}니다`;                                               // 한다, 이다, 길다
+  return `${c}습니다`;                                                                                               // 있다, 좋다, 했다
+});
 const WK = '일월화수목금토', DAY = 864e5, num = (n) => Math.round(n).toLocaleString('ko-KR');
 const dt = (s) => new Date(`${s}T00:00:00`);
 export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

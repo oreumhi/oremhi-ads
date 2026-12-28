@@ -4,7 +4,7 @@
 //   한 칸이면 된다: 말풍선 아래의 글 칸 하나. 승인, 미루기, 하지 않기를 누르면 적은 말이 함께 가고, 말만 보낼 수도 있다
 //   누가 무엇을 볼 수 있는지는 서버가 정한다. "Claude만 보기"로 하신 말은 서버가 직원에게 아예 주지 않는다
 // ============================================
-import { esc, mdw } from './model.js';
+import { esc, mdw, polite } from './model.js';
 
 const TOPIC = { 운영: '운영법', 관리: '관리법', 위기: '위기 대처법' };
 const ACT = { 승인: '승인하며', 보류: '미루며', 반려: '안 하기로 하며', '대신 답': '대신 답함', 올림: '그때와 달라진 점', 뒤집기: 'Claude의 답을 거두며', '다시 올림': '다시 올리며' };
@@ -83,8 +83,10 @@ export function talks(c) {
   function learned() {
     const A = adm(), L = K.learned || {}, bs = ['전체', ...Object.keys(L).filter((b) => b !== '전체').sort((a, b) => (L[b].guess > 0) - (L[a].guess > 0) || a.localeCompare(b, 'ko'))]; if (!bs.includes(lb)) bs.push(lb);
     const mine = (list || []).filter((x) => x.brand === lb), g = mine.filter((x) => x.state === '추정');
-    const row = (x) => { const ed = fix === x.id; return `<div class="tkl${x.state === '추정' ? ' g' : ''}">${ed ? `<textarea class="ip" rows="3" maxlength="500" data-fix="1" aria-label="고쳐 쓰기">${esc(fixT)}</textarea>` : `<p>${esc(x.body)}</p>`}${x.cond && !ed ? `<small>${esc(x.cond)}</small>` : ''}${x.was && !ed ? `<small>전에는: ${esc(x.was)}</small>` : ''}${x.old && !ed ? '<small class="no">다시 보기로 한 날이 지났어요. 지금도 맞나요?</small>' : ''}
-      ${!ed && x.src.length ? `<details><summary>${x.src.some((s) => s.quote) ? '하신 말씀 보기' : '어디서 배웠나'}</summary>${x.src.map((s) => `${s.quote ? `<q>${nl(s.quote)}</q>` : ''}<small>${s.on ? mdw(s.on) : ''}${s.origin ? ` ${esc(s.origin)}` : ''}</small>`).join('')}</details>` : ''}
+    /* 직원에게는 존댓말로. 대표님이 직접 적거나 고치신 글은 적으신 그대로 */
+    const own = (x) => (x.src || []).some((s) => /^진형 님이 (고치심|직접)/.test(s.origin || '')), P = (x, s) => (A || own(x) ? s : polite(s));
+    const row = (x) => { const ed = fix === x.id; return `<div class="tkl${x.state === '추정' ? ' g' : ''}">${ed ? `<textarea class="ip" rows="3" maxlength="500" data-fix="1" aria-label="고쳐 쓰기">${esc(fixT)}</textarea>` : `<p>${esc(P(x, x.body))}</p>`}${x.cond && !ed ? `<small>${esc(P(x, x.cond))}</small>` : ''}${x.was && !ed ? `<small>전에는: ${esc(P(x, x.was))}</small>` : ''}${x.old && !ed ? '<small class="no">다시 보기로 한 날이 지났어요. 지금도 맞나요?</small>' : ''}
+      ${!ed && x.src.length ? `<details><summary>${x.src.some((s) => s.quote) ? '하신 말씀 보기' : '어디서 배웠는지 보기'}</summary>${x.src.map((s) => `${s.quote ? `<q>${nl(s.quote)}</q>` : ''}<small>${s.on ? mdw(s.on) : ''}${s.origin ? ` ${esc(s.origin)}` : ''}</small>`).join('')}</details>` : ''}
       ${!A ? '' : ed ? `<div class="tkr3"><button type="button" class="bt ok" data-tk="fixok" data-i="${x.id}">고친 대로 두기</button><button type="button" class="lnk" data-tk="fixno">그만두기</button></div>` : `<div class="tkr3">${x.state === '추정' || x.old ? `<button type="button" class="bt ok" data-tk="yes" data-i="${x.id}">맞아요</button>` : '<span class="tkc">확인하심</span>'}<button type="button" class="lnk" data-tk="fix" data-i="${x.id}">고치기</button><button type="button" class="lnk" data-tk="cut" data-i="${x.id}">빼기</button>${x.state === '확인' ? `<button type="button" class="lnk" data-tk="${x.private ? 'show' : 'hide'}" data-i="${x.id}">${x.private ? '직원에게도 보이기' : '직원에게 숨기기'}</button>` : ''}</div>`}</div>`; };
     const groups = Object.entries(TOPIC).map(([k, t]) => { const y = mine.filter((x) => x.topic === k); return y.length ? `<h4>${t}</h4>${y.map(row).join('')}` : ''; }).join('');
     return `<div class="pn dr" role="dialog" aria-label="배운 것"><header><b class="dh">${A ? 'Claude가 배운 것' : '브랜드 운영법'}</b>${X}</header><p class="wy">${A ? '"맞아요"를 누르신 것만 직원에게 보여요. 확인 전인 것은 Claude가 참고만 해요.' : '대표님이 맞다고 확인하신 것이에요.'}</p><div class="tkbs">${bs.map((b) => `<button type="button" aria-pressed="${b === lb}" data-tk="brand" data-v="${esc(b)}">${b === '전체' ? '모든 브랜드' : esc(b)}${A && L[b] && L[b].guess ? ` <i>${L[b].guess}</i>` : ''}</button>`).join('')}</div>
