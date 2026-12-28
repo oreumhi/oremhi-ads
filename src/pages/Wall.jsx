@@ -11,7 +11,12 @@ import { startWall } from '../wall/engine.js';
 import { toFlow } from '../flow/wallflow.js';
 import { wallAll, wallLive } from '../ops';
 
-const read = async () => { const p = await wallAll(); return p && p.flow ? { ...p, flow: toFlow(p.flow) } : p; };   // 업무 진행도까지 붙은 자료
+// 업무 진행도까지 붙은 자료. 직원에게는 서버가 담당 브랜드만으로 줄여 보낸다("scope":"mine")
+const read = async () => { const p = await wallAll(); return p && p.flow ? { ...p, flow: toFlow(p.flow, new Date(), p.scope === 'mine') } : p; };
+/* 직원인데 보여 줄 브랜드가 없을 때: 담당 브랜드가 아직 없거나, 담당 브랜드에 매출 자료가 아직 없다. 빈 장면을 돌리지 않고 까닭을 말한다 */
+const empty = (p) => (p.scope !== 'mine' || (p.data.brands || []).length ? null : (p.data.none || []).length
+  ? { title: '담당 브랜드의 매출 자료가 아직 없어요', text: '자료가 들어오면 담당 브랜드만 여기에 보여요.' }
+  : { title: '아직 담당 브랜드가 없어요', text: '담당 브랜드는 설정에서 대표님이 정해요. 정해지면 담당 브랜드만 여기에 보여요.' });
 
 const FONTS = ['https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css', 'https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap'];
 
@@ -36,6 +41,8 @@ export default function Wall({ onExit }) {
         const p = await read();
         if (gone) return;
         if (!p || !p.data) { setState({ step: 'wait', title: '아직 계산된 자료가 없어요', text: '새벽 자료가 들어오면 아침 7시쯤 저절로 떠요.' }); again = setTimeout(() => setRound((n) => n + 1), 3e5); return; }
+        const none = empty(p);
+        if (none) { setState({ step: 'wait', ...none }); again = setTimeout(() => setRound((n) => n + 1), 3e5); return; }
         setState({ step: 'run' });
         wall = startWall(host.current, p, { onExit, load: read, live: wallLive });
       } catch (e) {

@@ -190,10 +190,10 @@ export default function Settings({ data, clearAdData, currentUser, isAdmin, allo
           </div>
 
           {/* 기존 계정 목록 */}
-          {users.filter(u => u.id !== currentUser?.id).length > 0 && (
+          {users.length > 0 && (
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontSize: 12, color: C.txd, marginBottom: 8 }}>등록된 직원</div>
-              {users.filter(u => u.id !== currentUser?.id).map(u => {
+              {[...users].sort((a, b) => (b.id === currentUser?.id) - (a.id === currentUser?.id)).map(u => {
                 let brands = [];
                 try { brands = JSON.parse(u.assigned_brands || '[]'); } catch { brands = []; }
                 const isEditing = editingUserId === u.id;
@@ -205,32 +205,32 @@ export default function Settings({ data, clearAdData, currentUser, isAdmin, allo
                           {u.name}
                           <span style={{ fontSize: 11, color: C.txd, fontWeight: 400, marginLeft: 6 }}>({u.username})</span>
                           <span style={{ fontSize: 10, color: u.role === 'admin' ? C.ac : C.txd, marginLeft: 6, padding: '1px 6px', borderRadius: 4, background: u.role === 'admin' ? C.ac + '18' : C.sf3 }}>
-                            {u.role === 'admin' ? '관리자' : '직원'}
+                            {u.id === currentUser?.id ? '나' : u.role === 'admin' ? '관리자' : '직원'}
                           </span>
                         </div>
                         <div style={{ fontSize: 11, color: brands.length > 0 ? C.txd : C.warn, marginTop: 2 }}>
-                          담당: {brands.length > 0 ? brands.join(', ') : '미배정'}
+                          {u.role === 'admin' ? '직접 맡는 브랜드: ' : '담당: '}{brands.length > 0 ? brands.join(', ') : u.role === 'admin' ? '없음' : '미배정'}
                         </div>
                       </div>
-                      {u.role !== 'admin' && (
+                      {(u.role !== 'admin' || u.id === currentUser?.id) && (
                         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                           <button onClick={() => isEditing ? setEditingUserId(null) : startEditBrands(u)} style={{ background: 'none', border: `1px solid ${C.ac}44`, borderRadius: 6, padding: '4px 10px', color: C.ac, cursor: 'pointer', fontSize: 11 }}>
                             {isEditing ? '취소' : '브랜드 수정'}
                           </button>
-                          <button onClick={() => handleDeleteUser(u.id, u.name)} style={{ background: 'none', border: `1px solid ${C.no}44`, borderRadius: 6, padding: '4px 10px', color: C.no, cursor: 'pointer', fontSize: 11 }}>
+                          {u.role !== 'admin' && <button onClick={() => handleDeleteUser(u.id, u.name)} style={{ background: 'none', border: `1px solid ${C.no}44`, borderRadius: 6, padding: '4px 10px', color: C.no, cursor: 'pointer', fontSize: 11 }}>
                             삭제
-                          </button>
+                          </button>}
                         </div>
                       )}
                     </div>
                     {/* 브랜드 수정 패널 */}
                     {isEditing && (
                       <div style={{ marginTop: 10, padding: 10, background: C.sf3, borderRadius: 8 }}>
-                        <div style={{ fontSize: 11, color: C.txd, marginBottom: 6 }}>담당 브랜드 선택:</div>
+                        <div style={{ fontSize: 11, color: C.txd, marginBottom: 6 }}>{u.role === 'admin' ? '직접 맡는 브랜드 선택 (직원에게는 보이지 않아요. 직원 담당에도 들어 있으면 직원 것이 됩니다):' : '담당 브랜드 선택:'}</div>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
                           {allBrands.length === 0 ? (
                             <span style={{ fontSize: 11, color: C.txm }}>매핑된 브랜드가 없습니다</span>
-                          ) : allBrands.map(b => (
+                          ) : [...new Set([...allBrands, ...brands])].map(b => (
                             <button key={b} onClick={() => toggleEditBrand(b)} style={{
                               padding: '4px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 11,
                               background: editBrands.includes(b) ? C.ac + '22' : C.sf,

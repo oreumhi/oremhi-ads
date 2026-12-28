@@ -760,7 +760,7 @@ export async function syncStaffAssignments() {
   //   모그라미가 사라졌습니다. → ① 예시 계정(id가 sample_ 로 시작)은 실제 데이터 담당에서 제외
   //   ② 같은 브랜드를 두 사람이 맡고 있으면, 지금 담당자가 후보 안에 있을 때는 바꾸지 않음(번갈아 뒤집히지 않게)
   const pairs = [];
-  (users || []).filter(u => u.role === 'staff' && !String(u.id || '').startsWith('sample_')).forEach(u => {
+  (users || []).filter(u => (u.role === 'staff' || u.role === 'admin') && !String(u.id || '').startsWith('sample_')).forEach(u => {
     let bs = []; try { bs = JSON.parse(u.assigned_brands || '[]'); } catch { /* ignore */ }
     bs.forEach(b => pairs.push({ brand: b, id: u.id, name: u.name }));
   });

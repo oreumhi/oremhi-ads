@@ -7,7 +7,7 @@ import { C, TABS } from '../config';
 import { hasSB } from '../store';
 import CollectHealth from './CollectHealth';
 
-export function Layout({ tab, setTab, currentUser, onLogout, children }) {
+export function Layout({ tab, setTab, currentUser, onLogout, staffTree, children }) {
   const [mobile, setMobile] = useState(false);
   const [menuOpen, setMenu] = useState(false);
 
@@ -21,9 +21,10 @@ export function Layout({ tab, setTab, currentUser, onLogout, children }) {
 
   const roleName = currentUser?.role === 'admin' ? '관리자' : '직원';
 
-  // 대표가 나무 화면(오늘의 작업)을 보고 있을 때만 메뉴와 휴대폰 위 띠를 나무 화면과 같은 숯색으로 (2026-12-28).
-  // 나무 화면은 회사 사이트에 맞춘 숯색인데 메뉴만 남색이면 이음매가 보인다. 다른 탭과 직원 화면은 지금 색 그대로다(나무를 떠나면 원래 색으로 돌아온다).
-  const oreum = tab === 'work' && currentUser?.role === 'admin';
+  // 나무 화면(오늘의 작업)을 보고 있을 때만 메뉴와 휴대폰 위 띠를 나무 화면과 같은 숯색으로 (2026-12-28).
+  // 나무 화면은 회사 사이트에 맞춘 숯색인데 메뉴만 남색이면 이음매가 보인다. 다른 탭은 지금 색 그대로다(나무를 떠나면 원래 색으로 돌아온다).
+  // 직원도 나무 화면을 볼 때는 같다(staffTree). 아직 예전 화면(Work.jsx)을 보는 직원은 지금 색 그대로다.
+  const oreum = tab === 'work' && (currentUser?.role === 'admin' || !!staffTree);
   const M = oreum
     ? { sf: '#1c1c1c', bd: 'rgba(255,255,255,0.12)', tx: '#ededed', txd: '#a6a6a6', txm: '#8f8f8f', ac: '#ffffff', on: 'rgba(255,255,255,0.1)' }
     : { sf: C.sf, bd: C.bd, tx: C.tx, txd: C.txd, txm: C.txm, ac: C.ac, on: C.ac + '18' };

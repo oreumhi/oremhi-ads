@@ -44,7 +44,7 @@ import Briefing from './pages/Briefing';
 import Settings from './pages/Settings';
 import Wall from './pages/Wall';
 import Flow from './pages/Flow';   // 대표 화면
-import Work from './pages/Work';   // 직원 화면
+import StaffWork from './pages/StaffWork';   // 직원 화면: 같은 나무를 담당 브랜드만으로. 아직 직원에게 열지 않았으면 예전 화면(pages/Work.jsx) 그대로
 
 // ─── 로딩 화면 ───
 function Loading() {
@@ -155,8 +155,16 @@ export default function App() {
   const [tab, setTab] = useState(() => sessionStorage.getItem('oha_tab') || 'home');
 
   // 현재 탭을 저장 → F5 새로고침해도 같은 화면 유지
-  // 로그인 전에는 저장하지 않는다 → 대표가 처음 들어올 때는 '오늘의 작업'(나무)이 첫 화면
+  // 로그인 전에는 저장하지 않는다 → 대표도 직원도 처음 들어올 때는 '오늘의 작업'(나무)이 첫 화면
   const [fresh] = useState(() => !sessionStorage.getItem('oha_tab'));
+  // 직원: 나무 화면을 아직 직원에게 열지 않은 동안에는 예전 그대로다. 저절로 '오늘의 작업'에 온 것이면 예전 첫 화면(홈)으로 돌려보내고, 직접 누른 것이면 예전 화면을 보여 준다
+  const [landed, setLanded] = useState(false);      // 로그인하자마자 저절로 '오늘의 작업'에 와 있는지
+  const [staffMode, setStaffMode] = useState('');   // 직원의 '오늘의 작업'이 지금 어느 쪽인지: 'tree' 나무 화면 · 'old' 예전 화면 · '' 아직 모름
+  useEffect(() => {
+    if (!landed) return;
+    if (tab !== 'work' || staffMode === 'tree') setLanded(false);
+    else if (staffMode === 'old') { setLanded(false); setTab('home'); }
+  }, [landed, staffMode, tab]);
   useEffect(() => { if (currentUser) try { sessionStorage.setItem('oha_tab', tab); } catch { /* ignore */ } }, [tab, currentUser]);
 
   const { data, loading: dataLoading, rangeLoading, ensureData, uploadAdData, addMapping, removeMapping, removeBrand, clearAdData, deleteAdDataByKeys, changeRange, changeCustomRange } = useStore(currentUser);
@@ -202,7 +210,7 @@ export default function App() {
   const enter = async () => {
     const me = await whoAmI();
     setUnknownEmail(me.state === 'unknown' ? me.email : '');
-    if (me.state === 'in') { if (me.user.role === 'viewer') setTab('wall'); else if (me.user.role === 'admin' && fresh) setTab('work'); setCurrentUser(me.user); setMode('app'); }
+    if (me.state === 'in') { if (me.user.role === 'viewer') setTab('wall'); else if (fresh) { setTab('work'); if (me.user.role !== 'admin') setLanded(true); } setCurrentUser(me.user); setMode('app'); }
     else setMode(me.state === 'slow' ? 'db_slow' : 'login');
   };
 
@@ -296,9 +304,9 @@ export default function App() {
   if (tab === 'wall') return <Wall onExit={leaveWall} />;
 
   return (
-    <Layout tab={tab} setTab={setTab} currentUser={currentUser} onLogout={handleLogout}>
+    <Layout tab={tab} setTab={setTab} currentUser={currentUser} onLogout={handleLogout} staffTree={!isAdmin && staffMode === 'tree'}>
       {tab === 'home' && <Home currentUser={currentUser} allowedBrands={allowedBrands} setTab={setTab} />}
-      {tab === 'work' && (isAdmin ? <Flow /> : <Work />)}
+      {tab === 'work' && (isAdmin ? <Flow /> : <StaffWork onMode={setStaffMode} landed={landed} />)}
       {tab === 'dashboard' && <Dashboard data={data} allowedBrands={allowedBrands} changeRange={changeRange} changeCustomRange={changeCustomRange} rangeLoading={rangeLoading} />}
       {tab === 'overview' && <Overview data={data} allowedBrands={allowedBrands} changeRange={changeRange} changeCustomRange={changeCustomRange} rangeLoading={rangeLoading} currentUser={currentUser} />}
       {tab === 'upload' && <Upload data={data} uploadAdData={uploadAdData} currentUser={currentUser} />}

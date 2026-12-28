@@ -20,7 +20,8 @@ export const workList = () => call('work_list');
 export const cardApprove = (id, approval, reason) => call('card_approve', { p_id: id, p_approval: approval, p_reason: reason || null });
 export const cardStatus = (id, status, memo) => call('card_status', { p_id: id, p_status: status, p_memo: memo || null });
 // 승인하기 화면(src/flow). 이름은 정해진 것만 부른다
-const FLOW = ['flow_approve', 'flow_hold', 'flow_reject', 'flow_undo', 'flow_revert_view', 'flow_revert', 'flow_resume', 'flow_assign', 'flow_add'];
+const FLOW = ['flow_approve', 'flow_hold', 'flow_reject', 'flow_undo', 'flow_revert_view', 'flow_revert', 'flow_resume', 'flow_assign', 'flow_add',
+  'flow_decide', 'flow_say', 'flow_seen', 'flow_similar', 'flow_propose', 'flow_same_ok', 'flow_appeal', 'flow_answer', 'flow_learned', 'flow_learned_set', 'flow_teach', 'flow_issue'];   // 의견, 직원 제안, 배운 것(src/flow/talk.js)
 const EARLY = '아직 미리보기예요. 정식으로 열리면 눌러져요';
 // 서버에 새 기능을 넣기 전에도 화면은 볼 수 있게, 지금 있는 할 일 목록으로 대신 보여 준다(누르기는 안 됨)
 export const flowList = () => call('flow_list').catch(async (e) => {
@@ -28,11 +29,14 @@ export const flowList = () => call('flow_list').catch(async (e) => {
   const w = await workList();
   return { ...w, on: false, at: new Date().toISOString(), people: [], brands: [], strategies: [], cards: w.cards.map((c) => ({ ...c, worker: c.owner_name || null, checks: [], log: [] })) };
 });
+// 직원에게 아직 열지 않은 동안 flow_list가 하는 말. 이 말이 오면 직원은 예전 "오늘의 작업"(pages/Work.jsx)을 그대로 본다
+export const staffShut = (e) => !!e && /아직 대표님만 쓰는 화면/.test(e.message || '');
 export const flowCall = (name, args) => (FLOW.includes(name) ? call(name, args).catch((e) => { throw e.none ? new Error(EARLY) : e; }) : Promise.reject(new Error('없는 기능이에요')));
 export const flowWall = () => call('flow_wall');
-// 대표 화면만 부른다. flowPulse는 달라졌는지만 알려 주는 짧은 글자, flowSheet는 구글 시트 "작업 지시"의 상태와 광고주 이름을 못 찾은 줄
+// flowPulse는 달라졌는지만 알려 주는 짧은 글자(직원에게는 내 담당과 내 일이 달라질 때만 바뀐다), flowSheet는 구글 시트 "작업 지시"의 상태와 광고주 이름을 못 찾은 줄(대표 화면만 부른다)
 // 서버에 아직 없으면(e.none) 화면이 예전처럼 60초마다 할 일을 읽는다
 export const flowPulse = () => call('flow_pulse');
 export const flowSheet = () => call('flow_sheet');
+export const flowTalks = () => call('flow_talks');   // 오간 의견, 지난 제안, Claude가 대신 답한 것. 서버에 없으면 화면은 예전 그대로
 // 관제 화면 자료에 업무 진행도를 붙인다. 진행도를 못 읽어도 관제 화면은 그대로 뜬다
 export const wallAll = async () => { const [p, f] = await Promise.all([wallToday(), flowWall().catch(() => null)]); return p && f ? { ...p, flow: f } : p; };
