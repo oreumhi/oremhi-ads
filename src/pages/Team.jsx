@@ -5,17 +5,18 @@
 //   스코어보드: 제출률·액션 완료율·지연·담당 브랜드 성과(최근7일 vs 이전7일) 자동 집계
 // ============================================
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { C } from '../config';
 import { fetchUsers, fetchAdDaily } from '../store';
 import {
-  fetchReportsByDate, fetchMyReports, fetchReportsRange, upsertDailyReport, setCeoComment,
+  fetchReportsByDate, fetchMyReports, fetchReportsRange, upsertDailyReport, setCeoComment, fetchMyDraft, fetchReportBoard,
   fetchMeetings, addMeeting, updateMeeting, deleteMeeting,
   fetchOpenActions, fetchAllActions, fetchActionsByMeeting, addAction, toggleAction, deleteAction,
   fetchEventsRange, addCalEvent, updateCalEvent, removeCalEvent, resolveEvent, uploadAttachment,
 } from '../team';
 import { isImageAtt, loadAttachment, openAttachment } from '../attach';
 import { fmtNum } from '../utils';
+import { StateBadge, Segs, Detail, Quiet, Works, After, cut, asSegs } from '../components/ReportDraft';
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const todayStr = () => ymd(new Date());
@@ -37,7 +38,7 @@ const badge = (bg, color) => ({ display: 'inline-block', padding: '2px 8px', bor
 function Section({ title, sub, right, children }) {
   return (
     <div style={{ ...card, marginBottom: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: sub ? 2 : 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap', marginBottom: sub ? 2 : 10 }}>
         <div style={{ fontSize: 14.5, fontWeight: 800 }}>{title}</div>
         {right}
       </div>
@@ -173,15 +174,29 @@ async function uploadFiles(files) {
 const SOFT_BR = '\u2028';
 const toDisplay = s => (s || '').split(SOFT_BR).join('\n');   // 저장값 → 화면(textarea)용
 const toStore = s => (s || '').split('\n').join(SOFT_BR);     // 화면값 → 저장용
+// 칸 높이를 글 길이에 맞춘다(휴대폰에서 긴 초안이 잘리지 않게)
+const fit = (el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; } };
 const splitItems = (s, minLen = 3) => {
   const arr = (s || '').split('\n').map(x => toDisplay(x).replace(/^\s*[-·•\d.]+\s*/, '').trim());
   while (arr.length < minLen) arr.push('');
   return arr.length ? arr : Array(minLen).fill('');
 };
 
+// 클로드 초안: 칸마다 광고주(b)와 어느 초안 줄에서 왔는지(d)를 함께 들고 있는다. 직접 더한 칸은 d가 null
+const row = (v = '', d = null, b = '') => ({ v, d, b });
+const lineOf = (x) => { const v = x.v.trim(); return v && x.b ? `${x.b} : ${v}` : v; };
+const toRow = (line, d = null) => { const m = /^([^:\n]{1,16}?) : ([\s\S]+)$/.exec(line); return m ? row(m[2], d, m[1]) : row(line, d); };
+const blankRows = () => [row(), row(), row()];
+const flat = (s) => (s || '').normalize('NFKC').toLowerCase().replace(/[^가-힣a-z0-9]/g, '');
+const onlyName = (v) => /^[^:]{1,16}\s*:\s*$/.test(v);   // '세진 :' 처럼 이름만 있고 비어 있는 칸은 올리지 않는다
+
 function MyDaily({ currentUser, onSaved }) {
   const [form, setForm] = useState({ done: '', tomorrow: '', blocker: '' });
-  const [doneItems, setDoneItems] = useState(['', '', '']);   // 오늘 한 일 — 항목별 입력
+  const [doneItems, setDoneItems] = useState(blankRows);   // 오늘 한 일 — 항목별 입력
+  const [draft, setDraft] = useState(null);         // 클로드 초안(원본은 서버에)
+  const [late, setLate] = useState(null);           // 쓰는 중에 올라온 초안
+  const [rstate, setRstate] = useState(null);       // 확인 전 · 수정 없음 · 직접 쓴 글자 수
+  const listRef = useRef(null);
   const [history, setHistory] = useState([]);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -193,22 +208,55 @@ function MyDaily({ currentUser, onSaved }) {
   const editing = editDate !== td;
 
   const load = useCallback(async () => {
-    const list = await fetchMyReports(currentUser.id, 14);
-    setHistory(list);
+    const [list, mine] = await Promise.all([fetchMyReports(currentUser.id, 14), fetchMyDraft(editDate)]);
+    const dr = mine?.draft || null;
+    setHistory(list); setDraft(dr); setRstate(mine?.state || null); setLate(null);
     const cur = list.find(r => r.report_date === editDate);
     if (cur) {
       setForm({ done: cur.done || '', tomorrow: cur.tomorrow || '', blocker: cur.blocker || '' });
-      setDoneItems(splitItems(cur.done, 3));
+      // 초안이 있던 날: 서버가 견준 결과(o)로 고친 줄도 원래 초안 줄에 잇는다
+      const at = dr ? (mine.state?.lines || []).filter(l => l.f === 'done').map(l => l.o) : [], items = splitItems(cur.done, dr ? 1 : 3);
+      setDoneItems(!dr ? items.map(v => row(v)) : items.map((v, i) => { const o = at.length === items.length ? at[i] : dr.items.findIndex(x => x.line === v) + 1; return toRow(v, o > 0 && o <= dr.items.length ? o - 1 : null); }));
       setExistingAtts(cur.attachments || []);
     } else {
-      setForm({ done: '', tomorrow: '', blocker: '' });
-      setDoneItems(['', '', '']);
+      setForm({ done: '', tomorrow: dr?.tomorrow || '', blocker: dr?.blocker || '' });
+      setDoneItems(dr && dr.items.length ? dr.items.map((x, i) => toRow(x.line, i)) : blankRows());
       setExistingAtts([]);
     }
   }, [currentUser.id, editDate]);
   useEffect(() => { load(); }, [load]);
 
   const submitted = history.some(r => r.report_date === editDate);
+  useEffect(() => {
+    const all = () => listRef.current?.querySelectorAll('textarea').forEach(fit);
+    all(); window.addEventListener('resize', all); document.fonts?.ready.then(all);
+    return () => window.removeEventListener('resize', all);
+  }, [doneItems]);
+
+  // 화면을 열어 둔 채 17:30이 지나면 초안이 올라온다. 비어 있으면 채우고, 이미 쓰는 중이면 건드리지 않고 알리기만 한다
+  const typed = doneItems.some(x => x.v.trim()) || !!form.tomorrow.trim() || !!form.blocker.trim() || files.length > 0;
+  useEffect(() => {
+    if (draft || late || submitted || editing) return undefined;
+    let alive = true;
+    const look = async () => { const m = await fetchMyDraft(td); if (!alive || !m?.draft) return; if (typed) setLate(m.draft); else load(); };
+    const t = setInterval(look, 60000); window.addEventListener('focus', look);
+    return () => { alive = false; clearInterval(t); window.removeEventListener('focus', look); };
+  }, [draft, late, submitted, editing, typed, td, load]);
+  const mergeLate = () => {
+    const dr = late; setDraft(dr); setLate(null);
+    setDoneItems(items => [...dr.items.map((x, i) => toRow(x.line, i)), ...items.filter(x => x.v.trim())]);
+    setForm(f => ({ ...f, tomorrow: f.tomorrow.trim() ? f.tomorrow : dr.tomorrow, blocker: f.blocker.trim() ? f.blocker : dr.blocker }));
+  };
+  // 기록 없음: 글에 이름이 나오면 빠진다
+  const written = flat([...doneItems.filter(x => !onlyName(x.v)).map(lineOf), form.tomorrow, form.blocker].join(' '));
+  const quiet = !draft ? [] : draft.quiet.filter(q => !(draft.words[q] || [flat(q)]).some(w => written.includes(w)));
+  // 그 광고주의 마지막 칸 뒤에 새 칸을 넣고 바로 쓰게 한다
+  const addBrand = (q) => {
+    const empty = doneItems.findIndex(x => x.b === q && !x.v.trim()), last = doneItems.map(x => x.b).lastIndexOf(q);
+    const at = empty >= 0 ? empty : last >= 0 ? last + 1 : doneItems.length;
+    if (empty < 0) setDoneItems(items => [...items.slice(0, at), row('', null, q), ...items.slice(at)]);
+    setTimeout(() => listRef.current?.querySelectorAll('textarea')[at]?.focus(), 30);
+  };
 
   const startEdit = (d) => {
     if (d === editDate) return;
@@ -218,8 +266,8 @@ function MyDaily({ currentUser, onSaved }) {
   const backToToday = () => { setEditDate(td); setFiles([]); setSavedMsg(''); };
 
   const save = async () => {
-    const done = doneItems.map(x => toStore(x.trim())).filter(Boolean).join('\n');
-    if (!done && !form.tomorrow.trim()) { alert('오늘 한 일 또는 내일 최우선 중 하나는 적어주세요.'); return; }
+    const done = doneItems.filter(x => !onlyName(x.v)).map(lineOf).filter(Boolean).map(toStore).join('\n');
+    if (!done && !form.tomorrow.trim()) { alert('오늘 한 일 또는 내일 할 일 중 하나는 적어주세요.'); return; }
     setSaving(true);
     const newAtts = await uploadFiles(files);
     const atts = [...existingAtts, ...newAtts];
@@ -236,52 +284,87 @@ function MyDaily({ currentUser, onSaved }) {
     <div>
       <Section title={editing ? `지난 보고 수정 — ${kdw(editDate)}` : `오늘 보고 쓰기 — ${kdw(td)}`}
         sub={editing ? '지난 날짜의 보고를 고치는 중입니다. 저장하면 그 날짜 보고가 덮어써집니다.'
+          : draft && submitted ? '올리셨습니다. 더 적을 일이 있으면 고친 뒤 다시 저장해 주세요.'
+          : draft ? '클로드가 오늘 기록으로 핵심을 먼저 적어 두었습니다. 다 읽어 보시고 빠진 일을 채워 주세요. 전화, 카톡, 보고서 작성처럼 기록에 없는 일은 클로드가 모릅니다. 바뀐 값은 저절로 붙으니 적지 않으셔도 됩니다.'
           : '3줄이면 충분합니다. 몇 시에 일했는지가 아니라 무엇이 진행됐는지를 공유하는 자리입니다. (Shift+Enter = 칸 안 줄바꿈)'}
         right={editing ? (
             <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
               <span style={badge('rgba(240,199,70,0.18)', C.yel)}>{kdw(editDate)} 수정 중</span>
               <button style={{ ...btn, padding: '4px 10px', fontSize: 12 }} onClick={backToToday}>오늘 보고로</button>
             </span>)
-          : submitted ? <span style={badge('rgba(61,217,160,0.15)', C.ok)}>제출 완료 · 수정 가능</span>
+          : submitted ? (draft && rstate ? <StateBadge s={rstate} /> : <span style={badge('rgba(61,217,160,0.15)', C.ok)}>제출 완료 · 수정 가능</span>)
+          : draft ? <StateBadge s={{ kind: '확인 전' }} />
           : [0, 6].includes(new Date(td + 'T00:00:00').getDay()) ? <span style={badge('rgba(136,144,166,0.15)', C.txd)}>주말 — 제출은 선택</span>
           : <span style={badge('rgba(240,112,112,0.15)', C.no)}>미제출</span>}>
         <div style={{ display: 'grid', gap: 10 }}>
-          <div>
-            <div style={label}>① 오늘 한 일 · 성과 <span style={{ color: C.txm, fontWeight: 400, fontSize: 11 }}>— 한 칸에 한 가지씩 적어주세요</span></div>
+          {late && (
+            <div style={{ background: 'rgba(91,141,239,0.1)', border: `1px solid ${C.ac}`, borderRadius: 10, padding: '10px 12px', fontSize: 13, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ flex: '1 1 200px' }}>쓰시는 동안 클로드 초안이 올라왔습니다. 쓰신 글은 그대로 두었습니다.</span>
+              <button style={btn} onClick={mergeLate}>초안을 위에 붙이기</button>
+            </div>
+          )}
+          <div ref={listRef}>
+            <div style={label}>① 오늘 한 일 · 성과 <span style={{ color: draft ? C.txd : C.txm, fontWeight: 400, fontSize: draft ? 12 : 11 }}>{draft ? '한 칸에 일 하나, "일의 이름 - 무엇을 왜 했는지"' : '— 한 칸에 한 가지씩 적어주세요'}</span></div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {doneItems.map((v, i) => (
-                <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: C.txd, width: 18, textAlign: 'right', flexShrink: 0 }}>{i + 1}.</span>
+              {doneItems.map((x, i) => {
+                const { v, d, b } = x, from = draft && d !== null ? draft.items[d] : null, same = from && from.line === lineOf(x);
+                return (
+                <div key={i}>
+                {b && b !== doneItems[i - 1]?.b && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: i ? '10px 0 4px' : '0 0 4px' }}>
+                    <span style={{ fontSize: 14, fontWeight: 800, color: C.ac }}>{b}</span>
+                    <button type="button" aria-label={`${b} 한 일 더하기`} onClick={() => addBrand(b)} style={{ background: 'none', border: 'none', color: C.txd, cursor: 'pointer', fontSize: 12, padding: '6px 8px', fontFamily: 'inherit' }}>+ 한 일 더하기</button>
+                  </div>)}
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  {!draft && <span style={{ fontSize: 12, color: C.txd, width: 18, textAlign: 'right', flexShrink: 0 }}>{i + 1}.</span>}
                   <textarea
-                    style={{ flex: 1, background: C.sf3, border: `1px solid ${C.bd}`, borderRadius: 8, padding: '9px 11px', color: C.tx, fontSize: 13, outline: 'none', resize: 'none', fontFamily: 'inherit', lineHeight: 1.5, overflow: 'hidden' }}
+                    aria-label={`오늘 한 일 ${i + 1}`}
+                    style={{ flex: 1, minWidth: 0, background: C.sf3, border: `1px solid ${draft && !same && v.trim() ? C.ok : C.bd}`, borderRadius: 8, padding: '9px 11px', color: C.tx, fontSize: 13, outline: 'none', resize: 'none', fontFamily: 'inherit', lineHeight: 1.5, overflow: 'hidden' }}
                     rows={Math.max(1, v.split('\n').length)}
                     value={v}
-                    placeholder={i === 0 ? '예) 모그라미 여름 프로모션 소재 3종 교체' : i === 1 ? '예) ROAS 낮은 키워드 12개 제외' : '한 가지씩 적어주세요'}
-                    onChange={e => setDoneItems(items => items.map((x, j) => j === i ? e.target.value : x))}
+                    placeholder={b ? '예) 소재 교체 - 새해 프로모션에 맞춰 바꿈' : i === 0 ? '예) 모그라미 여름 프로모션 소재 3종 교체' : i === 1 ? '예) ROAS 낮은 키워드 12개 제외' : '한 가지씩 적어주세요'}
+                    onChange={e => setDoneItems(items => items.map((x, j) => j === i ? { ...x, v: e.target.value } : x))}
                     onKeyDown={e => {
                       // Enter = 다음 칸 추가 · Shift+Enter = 칸 안에서 줄바꿈 (2026-08-26)
-                      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (i === doneItems.length - 1) setDoneItems(items => [...items, '']); }
+                      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (i === doneItems.length - 1) setDoneItems(items => [...items, row()]); }
                     }} />
                   {doneItems.length > 1 && (
                     <button title="이 줄 삭제" onClick={() => setDoneItems(items => items.filter((_, j) => j !== i))}
                       style={{ background: 'none', border: `1px solid ${C.bd}`, borderRadius: 7, width: 30, height: 32, color: C.txm, cursor: 'pointer', flexShrink: 0, fontSize: 14 }}>×</button>
                   )}
                 </div>
-              ))}
+                {from && (from.ask || from.detail.length > 0) && (
+                  <div style={{ marginRight: 36 }}>
+                    <Detail list={from.detail} />
+                    {from.ask && <div style={{ fontSize: 12, color: C.txd, padding: '0 0 4px' }}>○ 표시는 네이버 기록에서 온 값입니다. 직접 바꾸신 것이 아니면 이 칸에 적어 주세요.</div>}
+                  </div>
+                )}
+                </div>); })}
             </div>
-            <button onClick={() => setDoneItems(items => [...items, ''])}
+            <button onClick={() => setDoneItems(items => [...items, row()])}
               style={{ marginTop: 7, background: 'none', border: `1px dashed ${C.bd}`, borderRadius: 8, padding: '7px 14px', color: C.ac, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>+ 추가</button>
+            {quiet.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <div style={{ ...label, marginBottom: 6 }}>기록 없음 {quiet.length}곳 <span style={{ color: C.txd, fontWeight: 400, fontSize: 12 }}>한 일이 있으면 이름을 눌러 적어 주세요</span></div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {quiet.map(q => <button key={q} style={{ ...btn, minHeight: 36, padding: '6px 12px', borderRadius: 20 }} onClick={() => addBrand(q)}>+ {q}</button>)}
+                </div>
+              </div>
+            )}
           </div>
-          <div><div style={label}>② 내일 최우선 1가지</div>
-            <textarea style={{ ...ta, minHeight: 44 }} value={form.tomorrow} placeholder="예) 천비누솝 신규 캠페인 세팅 완료" onChange={e => setForm(f => ({ ...f, tomorrow: e.target.value }))} /></div>
+          <div><div style={label}>② 내일 할 일 <span style={{ color: C.txd, fontWeight: 400, fontSize: 12 }}>투두리스트처럼 한 줄에 하나씩, 여러 개도 괜찮습니다</span></div>
+            <textarea style={{ ...ta, minHeight: 44 }} rows={Math.max(3, form.tomorrow.split('\n').length + 1)} value={form.tomorrow} placeholder={'예) 천비누솝 신규 캠페인 세팅\n예) 광고주에게 주간 보고서 보내기'} onChange={e => setForm(f => ({ ...f, tomorrow: e.target.value }))} /></div>
           <div><div style={label}>③ 막힌 것 · 도움 필요한 것 (없으면 비워두세요)</div>
             <textarea style={{ ...ta, minHeight: 44 }} value={form.blocker} placeholder="예) GFA 소재 시안 컨펌 대기중 — 대표님 확인 부탁드립니다" onChange={e => setForm(f => ({ ...f, blocker: e.target.value }))} /></div>
           <div>
             <PhotoInput files={files} setFiles={setFiles} />
             <AttachThumbs atts={existingAtts} onRemove={i => setExistingAtts(a => a.filter((_, j) => j !== i))} />
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <button style={btnAc} disabled={saving} onClick={save}>{saving ? '저장 중…' : submitted ? '수정 저장' : '제출하기'}</button>
+          {draft && !submitted && (
+            <div style={{ fontSize: 12, color: C.txd, lineHeight: 1.6 }}>끝까지 읽고 빠진 일을 채우신 뒤 올려 주세요. 대표님 화면에는 "수정 없음" 또는 직접 쓰신 글자 수가 함께 보입니다.</div>
+          )}
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button style={btnAc} disabled={saving} onClick={save}>{saving ? '저장 중…' : submitted ? '수정 저장' : draft ? '확인하고 올리기' : '제출하기'}</button>
             {editing && <button style={btn} disabled={saving} onClick={backToToday}>취소 — 오늘 보고로 돌아가기</button>}
             {savedMsg && <span style={{ color: C.ok, fontSize: 13, fontWeight: 700 }}>{savedMsg}</span>}
           </div>
@@ -314,16 +397,31 @@ function MyDaily({ currentUser, onSaved }) {
   );
 }
 
+// 초안과 견준 보고: 광고주마다 일의 이름과 까닭, 바뀐 값은 눌러서. 직접 쓴 말은 초록, 지운 말은 가운데 줄
+function DraftView({ st, dr }) {
+  const of = (f) => st.lines.filter(l => l.f === f);
+  return (
+    <div>
+      <Works rows={of('done').map(l => ({ ...cut(l.segs), detail: dr.items[l.o - 1]?.detail }))} />
+      {st.gone.map((t, i) => <div key={'g' + i} style={{ fontSize: 13, marginBottom: 5, color: C.txd }}>지운 줄: <s>{t}</s></div>)}
+      <After tomorrow={of('tomorrow').map(l => l.segs)} blocker={of('blocker').map(l => l.segs)} />
+      <Quiet list={st.quiet} />
+    </div>
+  );
+}
+const linesOf = (t) => (t || '').split('\n').filter(x => x.trim()).map(asSegs);
+
 // ══════════════ 일일보고: 대표 모아보기 ══════════════
 function DailyAdmin({ users, currentUser }) {
   const [date, setDate] = useState(todayStr());
   const [reports, setReports] = useState([]);
   const [comments, setComments] = useState({});
+  const [board, setBoard] = useState(null);   // 클로드 초안과 견준 상태. 서버에 없으면 null → 예전 그대로
   const staff = users.filter(u => u.role !== 'admin');
 
   const load = useCallback(async () => {
-    const list = await fetchReportsByDate(date);
-    setReports(list);
+    const [list, bd] = await Promise.all([fetchReportsByDate(date), fetchReportBoard(date)]);
+    setReports(list); setBoard(bd);
     const c = {}; list.forEach(r => { c[r.id] = r.ceo_comment || ''; });
     setComments(c);
   }, [date]);
@@ -341,7 +439,7 @@ function DailyAdmin({ users, currentUser }) {
   return (
     <div>
       <Section title="일일보고 모아보기"
-        sub="미제출 직원은 빨간 뱃지로 표시됩니다. 코멘트를 남기면 직원 화면에 노출됩니다 — 읽고 있다는 신호가 보고를 오래가게 합니다."
+        sub={board && Object.values(board).some(b => b.draft) ? '초록 글은 직원이 직접 쓴 말이고, 가운데 줄이 그어진 글은 초안에서 지운 말입니다. 띄어쓰기와 문장부호는 글자 수에 넣지 않습니다.' : "미제출 직원은 빨간 뱃지로 표시됩니다. 코멘트를 남기면 직원 화면에 노출됩니다 — 읽고 있다는 신호가 보고를 오래가게 합니다."}
         right={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button style={btn} onClick={() => setDate(addDays(date, -1))}>◀</button>
@@ -352,22 +450,24 @@ function DailyAdmin({ users, currentUser }) {
         }>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 }}>
           {staff.map(u => {
-            const r = byOwner[u.id];
+            const r = byOwner[u.id], b = board?.[u.id], dr = b?.draft, st = dr ? b.state : null;   // 초안이 있는 날만 새 표시
+            const gap = st && st.quiet.length > 0 && st.kind === '수정 없음';
             return (
-              <div key={u.id} style={{ background: C.sf2, border: `1px solid ${r || isWknd ? C.bd : 'rgba(240,112,112,0.5)'}`, borderRadius: 10, padding: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+              <div key={u.id} style={{ background: C.sf2, border: `1px solid ${gap || (dr && !r) ? 'rgba(245,164,69,0.6)' : r || isWknd ? C.bd : 'rgba(240,112,112,0.5)'}`, borderRadius: 10, padding: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 800, fontSize: 14 }}>{u.name}</span>
-                  {r ? <span style={badge('rgba(61,217,160,0.15)', C.ok)}>제출</span>
+                  {st ? <StateBadge s={st} strong />
+                    : r ? <span style={badge('rgba(61,217,160,0.15)', C.ok)}>제출</span>
                     : isWknd ? <span style={badge('rgba(136,144,166,0.15)', C.txd)}>주말</span>
                     : <span style={badge('rgba(240,112,112,0.15)', C.no)}>미제출</span>}
                 </div>
                 {r ? (
                   <div>
-                    {r.done && (r.done.split('\n').filter(x => x.trim()).map((line, i) => (
+                    {st ? <DraftView st={st} dr={dr} /> : r.done && (r.done.split('\n').filter(x => x.trim()).map((line, i) => (
                       <div key={i} style={{ fontSize: 13, marginBottom: 4, whiteSpace: 'pre-wrap' }}>✅ {toDisplay(line.trim())}</div>
                     )))}
-                    {r.tomorrow && <div style={{ fontSize: 13, color: C.txd, marginBottom: 4, whiteSpace: 'pre-wrap' }}>▶ 내일: {r.tomorrow}</div>}
-                    {r.blocker ? <div style={{ fontSize: 13, color: C.warn, marginBottom: 4, whiteSpace: 'pre-wrap' }}>⚠ {r.blocker}</div>
+                    {!st && r.tomorrow && <div style={{ fontSize: 13, color: C.txd, marginBottom: 4, whiteSpace: 'pre-wrap' }}>▶ 내일: {r.tomorrow}</div>}
+                    {st ? null : r.blocker ? <div style={{ fontSize: 13, color: C.warn, marginBottom: 4, whiteSpace: 'pre-wrap' }}>⚠ {r.blocker}</div>
                       : <div style={{ fontSize: 12, color: C.txm, marginBottom: 4 }}>막힌 것 없음</div>}
                     <AttachThumbs atts={r.attachments} />
                     <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
@@ -379,6 +479,13 @@ function DailyAdmin({ users, currentUser }) {
                       <button style={btn} onClick={() => saveComment(r.id)}>💬</button>
                     </div>
                     {r.ceo_comment && <div style={{ fontSize: 12, color: C.yel, marginTop: 6, whiteSpace: 'pre-wrap' }}>현재 코멘트: {r.ceo_comment}</div>}
+                  </div>
+                ) : dr ? (
+                  <div>
+                    <div style={{ fontSize: 12, color: C.warn, marginBottom: 12 }}>직원이 아직 확인하지 않은 클로드 초안입니다.</div>
+                    <Works rows={dr.items.map(x => ({ ...cut(asSegs(x.line)), detail: x.detail }))} />
+                    <After tomorrow={linesOf(dr.tomorrow)} blocker={linesOf(dr.blocker)} />
+                    <Quiet list={st.quiet} />
                   </div>
                 ) : <div style={{ fontSize: 13, color: C.txm }}>이 날짜의 보고가 없습니다.</div>}
               </div>

@@ -63,6 +63,17 @@ export async function setCeoComment(id, comment) {
   return !error;
 }
 
+// ─── 클로드 초안 (2026-12-29) ───
+//   초안 원본은 서버에 따로 있고 보고는 직원이 확인을 눌러야 생긴다. 서버에 아직 없으면 null → 화면은 예전 그대로
+async function draftCall(name, day) {
+  if (!sb || !day) return null;
+  const { data, error } = await sb.rpc(name, { p_day: day });
+  if (error) { if (error.code !== 'PGRST202') console.error('[일일보고 초안]', error.message); return null; }
+  return data;
+}
+export const fetchMyDraft = (day) => draftCall('report_mine', day);        // { draft, state }
+export const fetchReportBoard = (day) => draftCall('report_board', day);   // { 직원 id: { state, draft } } 대표만
+
 // ─── 회의록 ───
 
 export async function fetchMeetings(limit = 30) {
