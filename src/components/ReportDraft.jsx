@@ -11,7 +11,7 @@ const ORANGE = ['rgba(245,164,69,0.15)', C.warn], GREEN = ['rgba(61,217,160,0.15
 export const stateText = (s) => {
   if (!s) return '';
   if (s.kind === '고침') return [s.added > 0 && `직접 쓴 글자 ${s.added}자`, s.removed > 0 && `지운 글자 ${s.removed}자`].filter(Boolean).join(' · ');
-  if (s.kind === '직접 작성') return `초안 없이 직접 작성 ${s.added}자`;
+  if (s.kind === '직접 작성') return `직접 작성 ${s.added}자`;
   return s.kind;
 };
 // strong: 대표 화면. 기록 없는 곳이 있는데 하나도 안 고쳤으면 눈에 띄게

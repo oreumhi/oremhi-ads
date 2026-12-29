@@ -400,9 +400,16 @@ function MyDaily({ currentUser, onSaved }) {
 // 초안과 견준 보고: 광고주마다 일의 이름과 까닭, 바뀐 값은 눌러서. 직접 쓴 말은 초록, 지운 말은 가운데 줄
 function DraftView({ st, dr }) {
   const of = (f) => st.lines.filter(l => l.f === f);
+  // 바뀐 값: 초안에서 온 줄은 그 줄의 것, 직원이 새로 쓴 줄은 광고주 이름으로 찾는다(한 번씩만)
+  const used = new Set(of('done').map(l => l.o));
+  const rows = of('done').map(l => {
+    const x = cut(l.segs); if (l.o > 0) return { ...x, detail: dr.items[l.o - 1]?.detail };
+    const names = x.brand.split(/[,·/]/).map(n => n.trim());
+    return { ...x, detail: dr.items.flatMap((d, i) => { if (used.has(i + 1) || !d.detail.length || !names.includes(d.brand)) return []; used.add(i + 1); return d.detail; }) };
+  });
   return (
     <div>
-      <Works rows={of('done').map(l => ({ ...cut(l.segs), detail: dr.items[l.o - 1]?.detail }))} />
+      <Works rows={rows} />
       {st.gone.map((t, i) => <div key={'g' + i} style={{ fontSize: 13, marginBottom: 5, color: C.txd }}>지운 줄: <s>{t}</s></div>)}
       <After tomorrow={of('tomorrow').map(l => l.segs)} blocker={of('blocker').map(l => l.segs)} />
       <Quiet list={st.quiet} />
