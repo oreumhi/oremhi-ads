@@ -43,12 +43,12 @@ function Values({ list }) {
       {groups.map(g => (
         <div key={g.k} style={{ marginBottom: 8 }}>
           {g.k && <div style={{ fontWeight: 700, color: C.txd, marginBottom: 2 }}>{g.k} 그룹</div>}
-          {g.rows.map((x, i) => x.raw ? <div key={i} style={{ padding: '4px 0' }}>{x.raw} <span style={{ color: C.txd }}>{x.at}</span></div> : (
-            <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '4px 0', borderTop: i ? `1px solid ${C.bd}` : 'none' }}>
-              <span style={{ flex: 1, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{x.n === '그룹 전체' ? `그룹 ${x.w}` : x.w === '입찰가' ? x.n : `${x.n} ${x.w}`}</span>
-              <span style={{ whiteSpace: 'nowrap', textAlign: 'right' }}><span style={{ color: C.txd }}>{x.a === '그룹 기본 입찰가' ? '기본' : x.a} → </span><b>{x.z}</b></span>
+          {g.rows.map((x, i) => { const name = x.n === '그룹 전체' ? `그룹 ${x.w}` : x.w === '입찰가' ? x.n : `${x.n} ${x.w}`; return x.raw ? <div key={i} style={{ padding: '4px 0' }}>{x.raw} <span style={{ color: C.txd }}>{x.at}</span></div> : (
+            <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: '0 8px', alignItems: 'baseline', padding: '4px 0', borderTop: i ? `1px solid ${C.bd}` : 'none' }}>
+              <span style={{ flex: name.length > 16 ? '1 1 280px' : '1 1 0', minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{name}</span>
+              <span style={{ whiteSpace: 'nowrap', textAlign: 'right', marginLeft: 'auto' }}><span style={{ color: C.txd }}>{x.a === '그룹 기본 입찰가' ? '기본' : x.a} → </span><b>{x.z}</b></span>
               <span style={{ width: 62, flexShrink: 0, textAlign: 'right', color: C.txd, fontSize: 11 }}>{x.u ? '○ ' : ''}{x.at.replace(/~.*/, '')}</span>
-            </div>))}
+            </div>); })}
         </div>
       ))}
       {list.some(x => x.u) && <div style={{ fontSize: 11, color: C.txd }}>○ 네이버 기록에서 온 값이라 누가 바꿨는지는 모릅니다</div>}
