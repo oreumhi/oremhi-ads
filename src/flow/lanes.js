@@ -36,6 +36,7 @@ export function chain(P, c) {
   const x = c.raw, ord = c.ord && !x.apply, by = (P.folk || []).find((p) => p.id === x.asked_by), look = (x.checks || []).some((k) => k.status !== '취소') || c.stage === 'watch';
   const who = x.apply ? I('adj', '광고 바꿈') : c.stage === 'noone' || !x.worker ? { p: '?', l: '담당 없음' } : man(P, x.worker, c.stage === 'stop' ? '멈춤' : c.stage === 'work' ? (x.status === '진행중' ? '하는 중' : '시작 전') : x.worker);
   /* 직원이 바로 한 일(quick.js): 승인을 거치지 않는다. 값 바꿈은 바꾼 사람 → 지켜봄 → 끝, 광고주 부탁과 꺼진 광고는 시작한 곳 → 맡은 사람 → 끝 */
+  if (c.own === 'naver') return { st: [{ p: '?', l: '누군지 모름' }, I('adj', '네이버에서 바꿈'), I('ok', '기록됨')], at: 2, red: false };   // 네이버 설정 기록에서 저절로 올라온 것
   if (c.own) {
     const w = man(P, x.worker, c.own === 'did' ? '바꿈' : c.stage === 'stop' ? '멈춤' : c.stage === 'work' ? (x.status === '대기' ? '시작 전' : '하는 중') : x.worker), s = c.own === 'did' ? [w, I('eye', '지켜봄'), I('ok', '끝')] : [c.own === 'fire' ? I('plug', '꺼짐') : I('talk', '광고주'), w, I('ok', c.own === 'fire' ? '켜짐' : '끝')];
     return { st: s, at: c.stage === 'end' ? 2 : 1, red: c.stage === 'stop' || (c.stage === 'work' && !!c.due && c.due < P.today) };

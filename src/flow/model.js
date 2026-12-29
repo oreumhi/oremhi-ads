@@ -63,7 +63,7 @@ export const rose = (r) => verdict(r.c) === '좋아짐';
 /* DB 카드 한 장 → 그림에 쓰는 모양
    stage: ask 정하실 것, noone 승인했는데 담당 없음, work 진행 중, stop 직원이 멈춤, watch 지켜보는 중, end 끝 · dec: 보류, 반려 */
 export function adapt(c, today) {
-  const v = c.view || {}, open = c.checks.filter((k) => k.status === '대기'), last = c.checks.filter((k) => k.verdict).slice(-1)[0], direct = ['boss', 'client'].includes(c.source);
+  const v = c.view || {}, open = c.checks.filter((k) => k.status === '대기'), last = c.checks.filter((k) => k.verdict).slice(-1)[0], direct = ['boss', 'client'].includes(c.source) || v.from === 'naver';   // naver: 네이버 설정 기록에서 저절로 올라온 것(누가 바꿨는지 모른다)
   let stage = 'ask', dec = '', dect = '', out = '';
   if (c.rejected_at) dec = '반려';
   else if (c.reverted_at && c.closed_at) { stage = 'end'; out = '되돌림'; }
@@ -79,7 +79,7 @@ export function adapt(c, today) {
   const more = first(said.startsWith(name) ? said.slice(name.length) : said);
   const y = (['watch', 'end'].includes(stage) && !dec && first((last && last.result) || c.result)) || (PLAIN.test(w0) ? more : (WROTE.test(w0) && more) || first(w0));
   return { id: c.id, raw: c, brand: c.brand, s: direct ? '' : `${c.brand}|${c.strategy || ''}`, t: v.short || c.title, full: c.title, ez: (v.easy && v.easy.t) || c.title, w: (v.easy && v.easy.w) || v.one || firstLine(c.why), y, k: c.kind || '', who: c.worker || '담당 없음', hold: c.worker || '담당 없음', stage, dec, dect, out, due: c.due || '',
-    by: c.source === 'boss' || c.source === 'staff' || c.source === 'client' ? c.source : '', src: ['boss', 'staff', 'client', 'move'].includes(c.source) ? c.source : 'claude',
+    by: c.source === 'boss' || c.source === 'staff' || c.source === 'client' ? c.source : '', src: v.from === 'naver' ? 'naver' : ['boss', 'staff', 'client', 'move'].includes(c.source) ? c.source : 'claude',
     from: v.from === 'sheet' ? 'sheet' : '', wait: !!v.ad && stage === 'work' && !c.apply && c.worker === 'Claude',   // from 구글 시트에서 온 일, wait 광고 값을 바꾸라고 시키신 일인데 아직 승인 카드가 안 올라옴(값 확인 중)
     lose: v.lose || 0, lt: v.lt || v.one || '', look: !!v.look, chk: open.filter((k) => k.on).map((k) => ({ n: k.days <= 1 ? 'day' : k.days < 25 ? 'week' : 'month', d: k.on, t: k.what })),
     next: open.filter((k) => k.on).map((k) => k.on).sort()[0] || '', mid: last ? last.verdict : '', news: last && last.at ? iso(new Date(last.at)) : '', bad: !c.reverted_at && !!last && last.verdict === '나빠짐',
@@ -173,7 +173,7 @@ export function match(p, r, today) {
   if (p.k === 'src') return !c.dec && c.src === v;
   if (p.k === 'ask') return !c.dec && band(c) === 'ask' && c.src === v;   // 누가 올린 일 가운데 정하실 것에 있는 것만(직원 제안)
   if (p.k === 'from') return !c.dec && c.from === v;
-  if (p.k === 'own') return !c.dec && !!c.own && iso(new Date(c.raw.made_at)) === today;   // 직원이 승인 없이 바로 한 일 가운데 오늘 것(quick.js)
+  if (p.k === 'own') return !c.dec && !!c.own && c.own !== 'naver' && iso(new Date(c.raw.made_at)) === today;   // 직원이 승인 없이 바로 한 일 가운데 오늘 것(quick.js)
   if (p.k === 'set') return !c.dec && !!c.apv && gap(today, c.apv) <= 1;
   if (p.k === 'new') return isNew(r, today);
   if (p.k === 'tell') return !c.dec && c.tell === '준비' && ['watch', 'end'].includes(c.stage) && (r.md === undefined || r.md);   // 끝났는데 광고주에게 아직 안 알린 일(tell.js). 직원 화면에서는 내가 끝낸 일만
