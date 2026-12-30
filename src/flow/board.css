@@ -62,6 +62,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .m-boss,.fb .o-boss{background:#fff}
 .fb .m-staff,.fb .o-staff{border-color:#a6a6a6;background:#212121;color:#ededed}
 .fb .m-client,.fb .o-client{border-color:#fff;background:#212121;color:#fff}
+.fb .m-ask,.fb .o-ask{border:1px dashed #c4c4c4;background:#212121;color:#ededed}
 .fb .m-naver,.fb .o-naver{border-color:#7d7d7d;background:#212121;color:#c4c4c4}
 .fb .m-sheet{background:#555;color:#ededed}
 .fb .mk .sg{vertical-align:-1px}
@@ -412,6 +413,7 @@ html:has(.fb)::-webkit-scrollbar-thumb{background:#4a4a4a}
 .fb .og{position:absolute;right:8px;top:-10px;display:inline-flex;align-items:center;height:19px;border:1px solid transparent;border-radius:999px;padding:0 8px;font-style:normal;font-weight:700;font-size:13px;line-height:17px;color:#212121;letter-spacing:0}
 .fb .og.o-staff{border-color:#a6a6a6;color:#ededed}
 .fb .og.o-client{border-color:#fff;color:#fff}
+.fb .og.o-ask{border:1px dashed #c4c4c4;color:#ededed}
 .fb .og.o-naver{border-color:#7d7d7d;color:#c4c4c4}
 .fb .o-claude{background:#555;color:#ededed;padding:0 6px}
 .fb .sg{flex:none;width:11px;height:11px;margin-left:4px;fill:none;stroke:currentColor;stroke-width:1.4}

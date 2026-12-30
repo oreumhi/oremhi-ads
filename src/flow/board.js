@@ -105,7 +105,7 @@ export function startBoard(host, api, opt = {}) {
       if (quiet && !lock && (!toast || (!toast.undo && !toast.keep))) {   // 내가 누른 것이 가는 중(lock)이면 띄우지 않는다: 그 일의 알림은 끝난 뒤에 따로 뜬다
         const one = (c0) => `${c0.brand}, ${nick(c0)}`, same = (L) => (L.every((y) => y && y.brand === L[0].brand) ? `: ${L[0].brand}` : ''), kid = c && c.parent && D.cards.some((y) => y.id === c.parent);
         const a = !c ? '' : vis.length > 1 ? `새 일 ${vis.length}건이 들어왔어요${same(vis.map(card))}` : `${kid ? (D.admin ? '값 확인이 끝났어요. 승인해 주세요' : '값 확인이 끝났어요. 승인을 기다려요') : '새 일이 들어왔어요'}: ${one(c)}`, see = vis.length > 1 ? { born: true } : c ? { see: c.id } : {};
-        if (came.length) { const k = card(came[0]), o0 = prev && prev.get(k.id), why = !o0 ? (['boss', 'move'].includes(k.source) ? '대표님이 시키셨어요' : '승인됐어요') : o0.a === '승인' ? '새로 맡았어요' : '승인됐어요';
+        if (came.length) { const k = card(came[0]), o0 = prev && prev.get(k.id), why = !o0 ? (['boss', 'move'].includes(k.source) ? '대표님이 시키셨어요' : k.kind === '클로드 부탁' ? '클로드가 부탁드렸어요' : '승인됐어요') : o0.a === '승인' ? '새로 맡았어요' : '승인됐어요';
           toast = came.length > 1 ? { t: `내가 할 일 ${came.length}건이 새로 왔어요${same(came.map(card))}`, born: true } : { t: `${why}: ${one(k)}`, see: k.id }; }
         else if (told) { const a1 = told.rejected_at ? '반려' : told.approval; toast = { t: `${a1 === '승인' ? `내가 올린 일이 승인됐어요${told.worker ? `. ${told.worker === 'Claude' ? 'Claude가' : `${told.worker} 님이`} 해요` : ''}` : a1 === '반려' ? '내가 올린 일은 하지 않기로 정해졌어요' : '내가 올린 일이 미뤄졌어요'}: ${one(told)}`, see: a1 === '승인' ? told.id : 0 }; }
         else if (c || x) toast = c && x ? { t: `${a} · 광고주 이름을 못 알아본 시트 줄도 ${rows.length}줄 있어요`, ...see, row: x.row } : c ? { t: a, ...see } : { t: `시트에 적으신 줄의 광고주 이름을 못 알아봤어요: '${x.brand}'${rows.length > 1 ? ` 외 ${rows.length - 1}줄` : ''}`, row: x.row }; }
@@ -157,7 +157,7 @@ export function startBoard(host, api, opt = {}) {
     return `<div class="ck"><h4>끝난 뒤 확인하는 날 ${can ? `<button type="button" class="lnk" data-ed="1">${edit ? '그대로 둘게요' : '고치기'}</button>` : ''}</h4>${k.map((x, i) => `<div class="cr"><i class="m ${kn(x.days)}"></i><b>${x.on ? mdw(x.on) : x.days <= 1 ? '다음 날' : `${+x.days}일 뒤`}</b>${edit ? `<textarea rows="2" aria-label="${+x.days}일 뒤 기준" data-i="${i}">${esc(edit[i])}</textarea>` : `<span>${esc(x.what)}: ${esc(x.rule)}${x.verdict ? `<br><b style="width:auto">${esc(x.verdict)}</b> ${esc(x.result || '')}` : ''}</span>`}</div>`).join('')}</div>`;
   }
   const chips = (a, k) => a.map((x) => `<button type="button" class="chip" data-${k}="${esc(x)}">${esc(x)}</button>`).join('');
-  const mark = (c) => (SRC[c.src][0] && !(c.own && c.src === 'staff') ? `<span class="mk m-${c.src}">${srcOf(V)[c.src][1]}</span>` : '') + (c.from === 'sheet' && D.admin && !(SH && SH.on === false) ? '<span class="mk m-sheet">구글 시트</span>' : '');
+  const mark = (c) => (SRC[c.src][0] && !(c.own && c.src === 'staff') ? `<span class="mk m-${c.src}">${srcOf(V)[c.src][c.src === 'ask' ? 0 : 1]}</span>` : '') + (c.from === 'sheet' && D.admin && !(SH && SH.on === false) ? '<span class="mk m-sheet">구글 시트</span>' : '');
   const when = (r) => { const { c, u } = r, d = today(); return u && c.lose && !r.a.lv ? [`하루 ${c.lose}만 원 비는 중${u.t2 ? ` · ${u.t2}` : ''}`, 1] : !c.due ? ['', 0] : c.due < d ? [`${mdw(c.due)}까지였어요`, 1] : c.due === d ? ['오늘까지', 1] : [`${mdw(c.due)}까지`, 0]; };
   /* 누르면 누가 무엇을 하는지 한 줄 */
   const after = (c) => { const x = c.raw; return x.apply ? '승인하시면 네이버 광고에 바로 바뀌어요' : !x.worker ? '맡을 사람을 정해 주세요' : x.owner_id === D.me && x.worker !== 'Claude' ? '승인하시면 직접 하실 일로 넘어가요' : `승인하시면 ${nim(x.worker)} 해요`; };
@@ -250,7 +250,7 @@ export function startBoard(host, api, opt = {}) {
       if (c.dec && !K.live(i)) b.push('<button type="button" class="bt" data-undo="1">다시 정하기</button>');
       else if (ap && ap.stuck) b.push('<button type="button" class="bt ok" data-resume="1">이어서 바꾸기</button>');
       else if (x.applied_at && !x.reverted_at) b.push(`<button type="button" class="bt${c.bad ? ' ok' : ''}" data-rv="1">원래 값으로 되돌리기</button>`);
-      else if (doing) { if (c.stage === 'work' && x.status === '대기') b.push(c.src === 'boss' ? '<button type="button" class="bt" data-drop="1">시킨 일 거두기</button>' : '<button type="button" class="bt" data-undo="1">승인 취소하기</button>'); b.push('<button type="button" class="bt" data-re="1">다른 사람에게 맡기기</button>'); }
+      else if (doing) { if (c.stage === 'work' && x.status === '대기') b.push(c.src === 'boss' ? '<button type="button" class="bt" data-drop="1">시킨 일 거두기</button>' : c.src === 'ask' ? '<button type="button" class="bt" data-undo="1">클로드 부탁 거두기</button>' : '<button type="button" class="bt" data-undo="1">승인 취소하기</button>'); b.push('<button type="button" class="bt" data-re="1">다른 사람에게 맡기기</button>'); }
       if (c.bad && !ap && !c.dec) b.push(redoBtn(c, ' ok'));
       if (c.own === 'did' && c.stage === 'watch' && !c.bad && !c.redo) b.push(redoBtn(c));   // 직원이 바로 바꾼 값: 결과를 기다리지 않고도 되돌리라고 하실 수 있다
       if (next && !c.redo) b.push(`<button type="button" class="bt" data-go="boss" data-bn="${esc(c.brand)}" data-nx="${i}">새 일 시키기</button>`);
@@ -545,7 +545,7 @@ export function startBoard(host, api, opt = {}) {
     if (d.re) { re = cid; msg = ''; pause(); return render(); }
     if (d.later) return run(() => K.decide('보류', { said, p_id: cid, p_reason: LATER, p_until: plus(3) }), () => done(`미뤘어요. ${mdw(plus(3))}에 다시 올릴게요`, [cid]), cid);
     if (d.never) return run(() => K.decide('반려', { said, p_id: cid, p_reason: NOT }), () => done('하지 않기로 했어요', [cid]), cid);
-    if (d.undo) { const i = sel; return run(() => api.call('flow_undo', { p_id: i }), () => done('정하실 것으로 돌렸어요', [i], false)); }
+    if (d.undo) { const i = sel, y = D.cards.find((q) => q.id === i); return run(() => api.call('flow_undo', { p_id: i }), () => done(y && y.kind === '클로드 부탁' ? '클로드가 부탁한 일을 거뒀어요' : '정하실 것으로 돌렸어요', [i], false)); }
     if (d.drop) { const i = sel; return run(async () => { await api.call('flow_undo', { p_id: i }); await api.call('flow_reject', { p_id: i, p_reason: DROP }); },   // 시작 전인 지시: 승인 대기로 돌린 뒤 하지 않기로. 알림에서 되돌리면 다시 시킨다
       () => done('시킨 일을 거뒀어요. "안 하기로 한 것"에서 다시 꺼낼 수 있어요', [i], { ids: [i], say: '다시 시켰어요', run: async () => { await api.call('flow_undo', { p_id: i }); await api.call('flow_approve', { p_id: i, p_print: null, p_checks: null, p_owner: null }); } })); }
     if (d.undos) { const u = toast && toast.undo; return u ? run(u.run, () => done(u.say, u.ids, false)) : undefined; }   // 알림의 되돌리기: 그 알림이 아는 법으로
